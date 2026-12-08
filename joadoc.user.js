@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.0
+// @version      0.3.1
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.0', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.1', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -115,7 +115,9 @@ function baseOf(rs) {
 function judge(r, prev, prev2, base) {
   const out = [], last = r.ss[r.ss.length - 1] || '';
   if (r.ss.some(s => RE_EVENT.test(s)) && (!base || base.사건 < 0.35)) out.push('사건');
-  if (endsQ(last) && (RE_PICK.test(last) || (prev && prev2 && endsQ(prev.ss[prev.ss.length - 1] || '') && endsQ(prev2.ss[prev2.ss.length - 1] || '') && (!base || base.질문 < 0.5)))) out.push('질문');
+  // 양자택일은 최근 3답 중 2번 이상 · 질문 끝맺음은 3답 연속일 때만(한 번은 버릇 아님)
+  const endOf = x => x ? x.ss[x.ss.length - 1] || '' : '', pick = x => endsQ(endOf(x)) && RE_PICK.test(endOf(x));
+  if (endsQ(last) && ((pick(r) && (pick(prev) || pick(prev2))) || (prev && prev2 && endsQ(endOf(prev)) && endsQ(endOf(prev2)) && (!base || base.질문 < 0.5)))) out.push('질문');
   if (base && base.어미 < 0.1 && haoIn(r.b)) out.push('어미');
   if (prev) { const a = new Set(prev.ss.filter(s => s.length > 8)), b = r.ss.filter(s => s.length > 8); if (b.length >= 3 && b.filter(s => a.has(s)).length / b.length >= 0.45) out.push('반복'); }
   if (r.ss.some(s => RE_GLOOM.test(s)) && (!base || base.음침 < 0.35)) out.push('음침');
@@ -301,8 +303,9 @@ const FIXED = {
 };
 function currentRx() {
   if (!S) return { text: '', from: '' };
-  if (S.R.rx) return { text: S.R.rx, from: 'ai' };
   const ks = [...new Set(S.rs.slice(-3).flatMap(r => r.cats))].filter(k => FIXED[k]);
+  // AI는 상태창(``` 안)을 안 보니까, AI 처방전이 있어도 이모티콘·상태창 굳음은 정해 둔 처방을 덧붙임
+  if (S.R.rx) return { text: [S.R.rx, ...ks.filter(k => k === '이모티콘' || k === '상태창').map(k => FIXED[k])].join('\n\n'), from: 'ai' };
   return { text: ks.map(k => FIXED[k]).join('\n\n'), from: ks.length ? 'fixed' : '' };
 }
 const RX_HEAD = '※ 조아닥 처방: 캐릭터 프롬·설정이 최우선 · 아래는 이 방에서 어긋난 것만 · 처방 내용은 출력 안 함';
@@ -332,7 +335,8 @@ function syncRx(R, users) { // 기기 연동: 방에 숨겨 보낸 처방전이 
     if (localStorage.getItem('joadoc:rx') === null) { rxOn = true; LS.set('rx', true); }
     const line = msgText(m).match(DOC_RE)[1], lines = line.startsWith(RX_HEAD + ' / ') ? line.slice(RX_HEAD.length + 3).split(' / ') : [];
     const fixed = new Set(Object.values(FIXED).flatMap(t => t.split('\n')));
-    if (lines.length && !lines.every(l => fixed.has(l)) && line !== hid(R.rx)) { R.rx = lines.join('\n'); R.rxAt = R.rxSet = at; R.clean = 0; toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
+    const own = lines.filter(l => !fixed.has(l)); // 덧붙인 정해 둔 처방 줄은 빼고 AI 처방만
+    if (own.length && hid(own.join('\n')) !== hid(R.rx)) { R.rx = own.join('\n'); R.rxAt = R.rxSet = at; R.clean = 0; toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
   }
   if (R.rx) R.rx = tidyRx(R.rx, users);
 }
@@ -503,7 +507,7 @@ css.textContent = `
 #jd-pop .hero{border-radius:18px;padding:14px 15px;display:flex;gap:13px;align-items:center;background:var(--hb)}
 #jd-pop .ring{width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--rc) 0 calc(var(--p)*1%),var(--rb) 0 100%);position:relative}
 #jd-pop .ring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--hb)}#jd-pop .ring span{position:relative;font-weight:800;font-size:15px}
-#jd-pop .hero .t{flex:1;min-width:0}#jd-pop .hero{position:relative}#jd-pop .jq{display:inline;font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;text-decoration:underline dotted;text-underline-offset:3px}#jd-pop .jq.on em{background:var(--rb);border-radius:4px}#jd-pop .jqm{display:inline-flex;width:17px;height:17px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#fff;color:var(--rc);border:1px solid var(--rb);vertical-align:2px}#jd-pop .jqb{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #E6E1F0;box-shadow:0 10px 30px rgba(34,30,46,.16);font-weight:400}#jd-pop .hero .jqb b{display:block;font-size:12.5px;line-height:1.4;margin-bottom:3px}#jd-pop .jqb p{margin:0;font-size:12px;line-height:1.55;color:#4A4458;white-space:pre-line}#jd-pop .hero b{display:block;font-size:16px;line-height:1.45}#jd-pop .hero b em{font-style:normal;color:var(--rc)}
+#jd-pop .hero .t{flex:1;min-width:0}#jd-pop .hero{position:relative}#jd-pop textarea.jw{width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.5;border:1px solid #E6E1F0;border-radius:12px;padding:9px 11px;resize:none;background:#fff;color:#221E2E}#jd-pop .jq{display:inline;font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;text-decoration:underline dotted;text-underline-offset:3px}#jd-pop .jq.on em{background:var(--rb);border-radius:4px}#jd-pop .jqm{display:inline-flex;width:17px;height:17px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#fff;color:var(--rc,#6F6981);border:1px solid var(--rb,#E6E1F0);vertical-align:2px}#jd-pop .jqb{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #E6E1F0;box-shadow:0 10px 30px rgba(34,30,46,.16);font-weight:400}#jd-pop .hero .jqb b{display:block;font-size:12.5px;line-height:1.4;margin-bottom:3px}#jd-pop .jqb p{margin:0;font-size:12px;line-height:1.55;color:#4A4458;white-space:pre-line}#jd-pop .hero b{display:block;font-size:16px;line-height:1.45}#jd-pop .hero b em{font-style:normal;color:var(--rc)}
 #jd-pop .hero small{display:block;color:#6F6981;font-size:12.5px;margin-top:3px}
 #jd-pop .lnk{color:#221E2E;font-weight:700;border-bottom:1px solid #CFC9D9;line-height:1.3}
 #jd-pop .h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#4A4558;margin:18px 0 8px}#jd-pop .h .r{margin-left:auto;font-weight:600;font-size:12px;color:#8C869C}
@@ -589,7 +593,7 @@ async function openPop() {
 function closePop() { open = false; mark = null; view = 'main'; wipeAsk = false; btn.classList.remove('on'); pop.remove(); }
 function head() {
   if (view === 'mark' && mark) { const r = S.rs[S.rs.length - 1 - mark.back]; return `<div class="hd"><span class="ic">${ICON}</span><b>${esc(turnOf(r).replace(/ 답$/, ''))} 답</b><span class="sub">${esc(modelName(r.m))}</span><span style="margin-left:auto;display:flex;gap:4px"><button class="b" data-a="mback" ${mark.back >= Math.min(4, S.rs.length - 1) ? 'disabled' : ''}>‹</button><button class="b" data-a="mfwd" ${mark.back ? '' : 'disabled'}>›</button></span></div>`; }
-  const sub = view === 'lang' ? '튄 글자 고치기' : view === 'share' ? '게시판에 올리기' : view === 'help' ? '사용법' : 'v' + VER;
+  const sub = view === 'lang' ? '튄 글자 고치기' : view === 'share' ? '처방 모음에 올리기' : view === 'help' ? '사용법' : 'v' + VER;
   return `<div class="hd">${view === 'main' ? `<span class="ic">${ICON}</span>` : '<button class="bk" data-a="back" aria-label="뒤로">‹</button>'}<b>조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}<span class="sub">${sub}</span>${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="${esc(newVer)} 업데이트 받기">↑ ${esc(newVer)}</a>` : ''}<button class="x" data-a="close" aria-label="닫기">×</button></div>`
     + (view === 'main' ? `<div class="seg">${[['dx', '진단'], ['model', '모델'], ['board', '처방 모음'], ['set', '설정']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>` : '');
 }
@@ -631,7 +635,7 @@ ${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join(''
 <div class="axis"><span>${esc(turnOf(strip[0]))}</span><span>색칠된 칸 = 버릇 나온 답</span><span>${esc(turnOf(strip[strip.length - 1]))}</span></div>
 <div class="h">처방전${rx.text && R.back && !R.rxPin ? `<span class="pl d">되풀이 ${R.back}번 · 더 오래 넣어요</span>` : ''}${rx.text ? (R.rxPin ? '<span class="pl d">고정</span>' : rxOn ? '<span class="pl g">넣는 중</span>' : '<span class="pl m">자동 꺼짐</span>') : ''}${eff ? `<span class="r"><span class="pl" style="--c:${effBad ? '#E5675A' : '#2E7D57'}">${esc(eff.replace('넣은 뒤 ', ''))}</span></span>` : ''}</div>
 ${rx.text ? `<div class="rx" style="margin-top:0">${rxHtml(rx.text)}</div>
-<div class="acts">${rx.from === 'ai' ? `<button class="b" data-a="pin">${R.rxPin ? '고정 풀기' : '고정하기'}</button>${BOARD && nums ? '<button class="b" data-a="share">게시판에 올리기</button>' : ''}` : '<span class="small">기본 처방 · AI 진단을 켜면 이 방 인물 이름을 넣어서 써요</span>'}${S.note ? '<span class="pl m" style="align-self:center">조아 인물 카드 반영</span>' : ''}</div>` : `<p class="small" style="margin:0">버릇이 보이면 이 방에 맞는 처방전이 여기 생겨요.</p>`}
+<div class="acts">${rx.from === 'ai' ? `<button class="b" data-a="pin">${R.rxPin ? '고정 풀기' : '고정하기'}</button>${BOARD ? '<button class="b" data-a="share">올리기</button>' : ''}` : '<span class="small">기본 처방 · AI 진단을 켜면 이 방 인물 이름을 넣어서 써요</span>'}${S.note ? '<span class="pl m" style="align-self:center">조아 인물 카드 반영</span>' : ''}</div>` : `<p class="small" style="margin:0">버릇이 보이면 이 방에 맞는 처방전이 여기 생겨요.</p>`}
 ${R.undo?.id && rs.slice(-15).some(r => r.id === R.undo.id) ? `<div class="acts" style="margin-top:10px"><button class="b" data-a="undo">${esc(turnOf(rs.find(r => r.id === R.undo.id)))} 튄 글자 고친 거 되돌리기</button></div>` : ''}${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r, i }) => { const it = (R.diag?.items || []).find(x => x.id === r.id); const q = it?.q || boxWhy(r, i) || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => r.cats.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${r.cats.slice(0, 3).map(k => pill(k)).join('')}<span class="tn">${esc(turnOf(r))}</span><button class="fx" data-a="fdel" data-v="${r.id}" aria-label="버릇 아님 · 빼기">×</button></div><div class="q">${esc(q)}</div>${r.cats.includes('외국어') ? `<div class="acts" style="margin-top:6px"><button class="b" data-a="lang" data-v="${r.id}">뜻 보고 고치기</button></div>` : ''}</div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
 ${(R.hist || []).length > 1 ? `<div class="h">지난 진단</div><div class="log">${R.hist.slice(1, 5).map(h => `<div><span>${esc(h.t)}</span>${esc(h.dx)}</div>`).join('')}</div>` : ''}`;
 }
@@ -666,20 +670,29 @@ function boardHtml() {
   for (const x of (B?.st || [])) { const o = byM[x.m] || (byM[x.m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
   const sm = cur && byM[cur], top3 = sm ? Object.entries(sm.k).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
   const liked = LS.get('liked', {}), pages = B?.pages || 1, p = B?.p || 1, lo = Math.max(1, Math.min(p - 2, pages - 4)), hi = Math.min(pages, lo + 4);
-  return `<div class="jcard" style="margin-top:0"><div class="tp"><b>${esc(modelName(cur))}</b><span class="small">랙시들이 거슬려 한 것</span></div>
+  return `<div class="jcard" style="margin-top:0"><div class="tp"><b>${esc(modelName(cur))}</b><span class="small">랙시들 방에서 자주 잡힌 버릇</span></div>
 <div class="pls">${top3.length && sm.n ? top3.map(([k, c]) => pill(k, ' ' + Math.round(100 * c / sm.n) + '%')).join('') : '<span class="small">아직 모인 숫자가 없어요 · 설정에서 「모델 버릇 통계에 보태기」를 켠 사람들 것이 모여요</span>'}</div></div>
-<div class="h"><span class="fl"><button class="b${bq.m === 'cur' ? ' on' : ''}" data-a="bm" data-v="cur">이 모델</button><button class="b${bq.m === 'all' ? ' on' : ''}" data-a="bm" data-v="all">전체</button></span><span class="r fl"><button class="b${bq.s === 'like' ? ' on' : ''}" data-a="bs" data-v="like">추천순</button><button class="b${bq.s === 'new' ? ' on' : ''}" data-a="bs" data-v="new">최신순</button></span></div>
-${bBusy ? '<p class="small">불러오는 중…</p>' : (B?.rx || []).length ? B.rx.map(x => `<div class="jcard"><div class="tp"><b>${esc(modelName(x.m))}</b>${x.k.slice(0, 3).map(k => pill(k)).join('')}</div>
-<div class="pls"><span class="pl" style="--c:#2E7D57">${x.b}% → ${x.a}% · ${x.n}턴</span></div>
-<div class="rx">${rxHtml(x.t)}</div>
-<div class="acts"><button class="b" data-a="bcopy" data-v="${esc(x.id)}">복사</button><button class="b" data-a="buse" data-v="${esc(x.id)}">이 방에 쓰기</button><button class="b${liked[x.id] ? ' on' : ''}" style="margin-left:auto" data-a="blike" data-v="${esc(x.id)}" ${liked[x.id] ? 'disabled' : ''}>추천 ${x.l + (liked[x.id] === 2 ? 1 : 0)}</button></div></div>`).join('') : '<p class="small">아직 올라온 처방전이 없어요.</p>'}
-${pages > 1 ? `<div class="pg">${p > 1 ? `<button data-a="bp" data-v="${p - 1}">‹</button>` : ''}${Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map(n => `<button class="${n === p ? 'on' : ''}" data-a="bp" data-v="${n}">${n}</button>`).join('')}${p < pages ? `<button data-a="bp" data-v="${p + 1}">›</button>` : ''}</div>` : ''}`;
+<div class="h"><span class="fl"><button class="b${bq.m === 'cur' ? ' on' : ''}" data-a="bm" data-v="cur">이 모델</button><button class="b${bq.m === 'all' ? ' on' : ''}" data-a="bm" data-v="all">전체</button><button class="b${bq.m === 'mine' ? ' on' : ''}" data-a="bm" data-v="mine">내가 올린 것</button></span><span class="r fl"><button class="b${bq.s === 'like' ? ' on' : ''}" data-a="bs" data-v="like">추천순</button><button class="b${bq.s === 'new' ? ' on' : ''}" data-a="bs" data-v="new">최신순</button></span></div>
+${bq.m === 'mine' ? mineHtml() : bBusy ? '<p class="small">불러오는 중…</p>' : (B?.rx || []).length ? B.rx.map(x => { const [w, body] = splitWhen(x.t); return `<div class="jcard"><div class="tp"><b>${esc(modelName(x.m))}</b>${x.k.slice(0, 3).map(k => pill(k)).join('')}${w ? `<button class="jqm" style="margin-left:auto;cursor:pointer" data-a="bwhen" data-v="${esc(x.id)}" aria-label="어떤 때 쓰는지">?</button>` : ''}</div>
+${w && bWhen === x.id ? `<div class="jnote" style="margin-top:8px"><b>어떤 때 쓰나</b><br>${esc(w)}</div>` : ''}<div class="pls"><span class="pl" style="--c:#2E7D57">${x.n >= 3 ? `${x.b}% → ${x.a}% · ${x.n}턴` : '효과 기록 전'}</span></div>
+<div class="rx">${rxHtml(body)}</div>
+<div class="acts"><button class="b" data-a="bcopy" data-v="${esc(x.id)}">복사</button><button class="b" data-a="buse" data-v="${esc(x.id)}">이 방에 쓰기</button><button class="b${liked[x.id] ? ' on' : ''}" style="margin-left:auto" data-a="blike" data-v="${esc(x.id)}" ${liked[x.id] ? 'disabled' : ''}>추천 ${x.l + (liked[x.id] === 2 ? 1 : 0)}</button></div></div>`; }).join('') : '<p class="small">아직 올라온 처방전이 없어요.</p>'}
+${pages > 1 && bq.m !== 'mine' ? `<div class="pg">${p > 1 ? `<button data-a="bp" data-v="${p - 1}">‹</button>` : ''}${Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map(n => `<button class="${n === p ? 'on' : ''}" data-a="bp" data-v="${n}">${n}</button>`).join('')}${p < pages ? `<button data-a="bp" data-v="${p + 1}">›</button>` : ''}</div>` : ''}`;
+}
+const WHEN = '언제: '; // 올린 처방전 첫 줄 · 어떤 때 쓰는 건지
+const splitWhen = t => { t = String(t); if (!t.startsWith(WHEN)) return ['', t]; const n = t.indexOf('\n'); return n < 0 ? [t.slice(WHEN.length), ''] : [t.slice(WHEN.length, n), t.slice(n + 1)]; };
+let bWhen = '', mDel = -1;
+function mineHtml() {
+  const mine = LS.get('mine', []);
+  if (!mine.length) return '<p class="small">아직 올린 처방전이 없어요 · 써 보고 마음에 들면 진단 탭 처방전 카드에서 [올리기]</p>';
+  return '<p class="small" style="margin:0 0 8px">이 기기에서 올린 것만 보여요</p>' + mine.map((x, i) => { const [w, body] = splitWhen(x.t); return `<div class="jcard"><div class="tp"><b>${esc(modelName(x.m))}</b>${(x.k || []).slice(0, 3).map(k => pill(k)).join('')}<span class="small" style="margin-left:auto">${new Date(x.at).toLocaleDateString()}</span></div>${w ? `<div class="jnote" style="margin-top:8px"><b>어떤 때 쓰나</b><br>${esc(w)}</div>` : ''}<div class="rx">${rxHtml(body)}</div><div class="acts"><button class="b" data-a="mcopy" data-v="${i}">복사</button><button class="b" data-a="muse" data-v="${i}">이 방에 쓰기</button><button class="b" style="margin-left:auto" data-a="mdel" data-v="${i}">${mDel === i ? '한 번 더 누르면 지워요' : '지우기'}</button></div></div>`; }).join('');
 }
 function shareHtml() {
-  const nums = shareNums(), t = anon(S.R.rx || '');
-  return `<div class="h" style="margin-top:0">이렇게 올라가요</div><div class="rx" style="margin-top:0">${rxHtml(t)}</div>
-<div class="pls"><span class="pl d">${esc(modelName(S.R.diag?.model))}</span><span class="pl" style="--c:#2E7D57">넣기 전 ${nums?.b ?? 0}% → 넣은 뒤 ${nums?.a ?? 0}% · ${nums?.n ?? 0}턴</span></div>
-<div class="jnote">인물 이름은 {{char}}, 유저 이름은 {{user}}로 바뀌어요 · 처방전·모델·숫자 말고는 아무것도 안 올라가요 · 이름이 남아 있으면 올리지 마세요</div>`;
+  const nums = shareNums(), t = anon(S.R.rx || ''), when = anon(String(S.R.diag?.dx || '').replace(/\*\*/g, '')).slice(0, 120);
+  return `<div class="h" style="margin-top:0">어떤 때 쓰는 건지</div><textarea class="jw" data-k="when" rows="2" maxlength="120" placeholder="예: {{char}}가 자꾸 양자택일로 끝낼 때">${esc(when)}</textarea>
+<div class="h">이렇게 올라가요</div><div class="rx" style="margin-top:0">${rxHtml(t)}</div>
+<div class="pls"><span class="pl d">${esc(modelName(S.R.diag?.model))}</span>${nums ? `<span class="pl" style="--c:#2E7D57">넣기 전 ${nums.b}% → 넣은 뒤 ${nums.a}% · ${nums.n}턴</span>` : '<span class="pl m">효과는 아직 몰라요 · 써 본 뒤 올리면 숫자가 붙어요</span>'}</div>
+<div class="jnote">인물 이름은 {{char}}, 유저 이름은 {{user}}로 바뀌어요 · 「어떤 때」 한 줄·처방전·모델·숫자만 올라가요 · 이름이 남아 있으면 고치거나 올리지 마세요</div>`;
 }
 function setHtml() {
   const mode = aiMode(), own = String(LS.get('key', '')).trim(), m = aiModelNow(), won = wonPer();
@@ -734,6 +747,7 @@ pop.addEventListener('click', async e => {
   if (a !== 'wipe') wipeAsk = false;
   if (a === 'close') return closePop();
   if (a !== 'tip') tipAt = -1;
+  if (a !== 'mdel') mDel = -1;
   if (a === 'tab') { tab = v; view = 'main'; pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'auto') { rxOn = !rxOn; LS.set('rx', rxOn); toast(rxOn ? '자동 관리를 켰어요 · 다음 메시지부터 처방전을 넣어요' : '자동 관리를 껐어요'); if (rxOn) maybeDiagnose(); }
   else if (a === 'dxnow') diagnose('manual');
@@ -768,13 +782,32 @@ pop.addEventListener('click', async e => {
   else if (a === 'aitest') { aiTest(); return; }
   else if (a === 'sst') LS.set('shareStats', !LS.get('shareStats', true));
   else if (a === 'share') view = 'share';
-  else if (a === 'sharego') { const nums = shareNums(); if (nums) { t.setAttribute('disabled', ''); await boardPost({ t: 'rx', m: S.R.diag?.model || S.rs[S.rs.length - 1]?.m, k: [...new Set((S.R.diag?.items || []).map(x => x.k))], x: anon(S.R.rx), ...nums }); toast('올렸어요 · 고마워요'); B = null; } view = 'main'; }
-  else if (a === 'bm' || a === 'bs' || a === 'bp') { if (a === 'bm') bq.m = v; if (a === 'bs') bq.s = v; bq.p = a === 'bp' ? +v : 1; pop.querySelector('.bd').scrollTop = 0; boardLoad(); return; }
+  else if (a === 'sharego') {
+    const nums = shareNums() || { b: 0, a: 0, n: 0 }, when = String(pop.querySelector('textarea[data-k="when"]')?.value || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    const m = S.R.diag?.model || S.rs[S.rs.length - 1]?.m, k = [...new Set((S.R.diag?.items || []).map(x => x.k))], x = (when ? WHEN + when + '\n' : '') + anon(S.R.rx);
+    const key = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+    t.setAttribute('disabled', ''); const res = await boardPost({ t: 'rx', m, k, x, key, ...nums }).then(r => r?.json()).catch(() => null);
+    LS.set('mine', [{ at: Date.now(), m, k, t: x, id: res?.id || '', key, ...nums }, ...LS.get('mine', [])].slice(0, 50)); toast('올렸어요 · 처방 모음 「내가 올린 것」에서 볼 수 있어요'); B = null; view = 'main';
+  }
+  else if (a === 'bm' || a === 'bs' || a === 'bp') { if (a === 'bm') bq.m = v; if (a === 'bs') bq.s = v; bq.p = a === 'bp' ? +v : 1; pop.querySelector('.bd').scrollTop = 0; if (bq.m === 'mine') { render(); return; } boardLoad(); return; }
+  else if (a === 'bwhen') bWhen = bWhen === v ? '' : v;
+  else if (a === 'mdel') {
+    if (mDel !== +v) { mDel = +v; render(); return; }
+    mDel = -1; const mine = LS.get('mine', []), x = mine[+v]; if (!x) return;
+    let gone = !x.id; if (x.id) { t.setAttribute('disabled', ''); const res = await fetch(BOARD + '?a=del&id=' + encodeURIComponent(x.id) + '&key=' + encodeURIComponent(x.key || '')).then(r => r.json()).catch(() => null); gone = !!res?.ok; }
+    mine.splice(+v, 1); LS.set('mine', mine); B = null; LS.set('bcache', {});
+    toast(gone ? '지웠어요' : '이 기기 목록에서만 지웠어요 · 처방 모음에선 못 지웠어요(예전에 올린 것이거나 서버가 옛 판)');
+  }
+  else if (a === 'mcopy' || a === 'muse') {
+    const x = LS.get('mine', [])[+v]; if (!x) return; const body = splitWhen(x.t)[1];
+    if (a === 'mcopy') { try { await navigator.clipboard.writeText(body); toast('복사했어요'); } catch (_) { toast('복사가 막혔어요'); } return; }
+    S.R.rx = unanon(body); S.R.rxAt = 0; S.R.rxSet = Date.now(); S.R.rxPin = true; saveRoom(); toast('이 방 처방전으로 넣고 고정했어요'); tab = 'dx';
+  }
   else if (a === 'breload') B = null;
   else if (a === 'bcopy' || a === 'buse') {
     const x = (B?.rx || []).find(y => y.id === v); if (!x) return;
-    if (a === 'bcopy') { try { await navigator.clipboard.writeText(x.t); toast('복사했어요'); } catch (_) { toast('복사가 막혔어요'); } return; }
-    S.R.rx = unanon(x.t); S.R.rxAt = 0; S.R.rxSet = Date.now(); S.R.rxPin = true; saveRoom(); toast('이 방 처방전으로 넣고 고정했어요'); tab = 'dx';
+    if (a === 'bcopy') { try { await navigator.clipboard.writeText(splitWhen(x.t)[1]); toast('복사했어요'); } catch (_) { toast('복사가 막혔어요'); } return; }
+    S.R.rx = unanon(splitWhen(x.t)[1]); S.R.rxAt = 0; S.R.rxSet = Date.now(); S.R.rxPin = true; saveRoom(); toast('이 방 처방전으로 넣고 고정했어요'); tab = 'dx';
   }
   else if (a === 'blike') { const lk = LS.get('liked', {}); if (lk[v]) return; lk[v] = 2; LS.set('liked', capObj(lk, 2000)); fetch(BOARD + '?a=like&id=' + encodeURIComponent(v)).catch(() => {}); }
   else if (a === 'wipe') { if (!wipeAsk) wipeAsk = true; else { wipeAsk = false; for (const k of Object.keys(localStorage)) if (k.startsWith('joadoc:') && !/^joadoc:(key|aiModel|aiMode|rx|shareStats|liked)$/.test(k)) localStorage.removeItem(k); LS.set('wipedAt', Date.now()); S = null; await analyze(true).catch(() => {}); toast('기록을 지웠어요'); } }
