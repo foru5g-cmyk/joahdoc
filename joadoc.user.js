@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.1.4
+// @version      0.1.5
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -121,6 +121,10 @@ const modelName = id => {
 let S = null;
 const room = c => LS.get('c:' + c, { hs: {}, marks: {}, undo: null, diag: null, hist: [], rx: '', rxAt: 0, rxPin: false, clean: 0, diagN: 0 });
 const saveRoom = () => { if (S) LS.set('c:' + S.c, S.R); };
+function pruneRooms() { // 방 기록이 끝없이 쌓여 저장 칸이 차는 걸 막음
+  const ks = Object.keys(localStorage).filter(k => k.startsWith('joadoc:c:')); if (ks.length <= 60) return;
+  ks.map(k => [k, LS.get(k.slice(7), {}).seen || 0]).sort((a, b) => a[1] - b[1]).slice(0, ks.length - 60).forEach(x => localStorage.removeItem(x[0]));
+}
 const joaTurn = id => { const b = document.querySelector(`.memo-turn-badge[data-for="${CSS.escape(String(id))}"]`); return (b?.textContent.match(/(\d+)턴/) || [])[1] || ''; };
 const turnOf = r => { const t = r && joaTurn(r.id); if (t) return t + '턴'; const n = S.rs.length - 1 - S.rs.indexOf(r); return n ? n + '턴 전' : '방금 답'; };
 
@@ -161,6 +165,7 @@ async function analyze(force) {
   for (const id of Object.keys(R.hs)) if (!live.has(id)) delete R.hs[id];
   for (const id of Object.keys(R.marks)) if (!live.has(id)) delete R.marks[id];
   const users = list.filter(m => m.role === 'user');
+  syncRx(R, users); R.seen = Date.now(); if (!S || S.c !== c) pruneRooms();
   const noteMsg = list.find(m => NOTE_RE.test(msgText(m)));
   S = { c, rs, base, R, at: Date.now(), list, users, note: noteMsg ? (msgText(noteMsg).match(NOTE_RE) || [])[1] || '' : '' };
   LS.set('c:' + c, R); LS.set('auto', capObj(auto, 4000)); LS.set('user', capObj(user, 3000));
@@ -172,7 +177,7 @@ async function analyze(force) {
 const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는 진단 담당이다. 이야기를 이어 쓰지 않는다.
 [볼 것] [답 1]~[답 N]은 같은 방의 최근 AI 답(뒤로 갈수록 최근) · 각 답 위 [유저]는 그 답 직전 유저 메시지. 아래 종류만 본다.
 사건: 흐름과 상관없이 끼어든 사건·인물 난입·위기 · 질문: 결정을 상대에게 넘기는 양자택일·의향 질문으로 끝냄 · 어미: 그 인물이 쓰던 어미 체계가 이유 없이 바뀜 · 표독: 이유 없이 말투가 날 서거나 비꼬거나 차가워짐 · 호칭: 부르던 호칭이 이유 없이 바뀜 · 대행: 유저 캐릭터의 대사·행동·속마음을 AI가 대신 씀 · 반복: 앞 답의 문장·묘사를 되풀이 · 고착: 답마다 같은 틀(같은 시작·같은 전개·같은 끝맺음)로 굳음 · 음침: 장면과 안 맞는 불길한 암시 · 모순: 앞 내용·설정과 어긋남 · 어휘: 장면·캐릭터에 안 맞는 저속하거나 과한 낱말 · 외국어 · 시점
-[문제 아님] 캐릭터 설정·[원래 모습]·[조아 인물 카드]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만).
+[문제 아님] 캐릭터 설정·[원래 모습]·[조아 인물 카드]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
 [사용자가 거슬려 한 문장]이 있으면 그게 왜 거슬렸는지를 먼저 판단하고(특정 낱말 하나 때문이면 그 낱말을 짚음) 같은 버릇을 다른 답에서도 찾는다. 사용자가 거슬려 한 건 캐릭터 설정보다 우선해서 처방전에 넣는다(낱말이면 그 낱말과 비슷한 표현까지 묶어서 금지).
 [지금 처방전]이 있으면 효과를 보고 고쳐 쓴다(나아졌으면 줄이고, 그대로면 더 구체적으로).
 [처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목(예: #레이 주도권). 명사형 종결. 기호 = → / · ( ) 사용. 금지는 블록당 한 줄 "금지: …". 캐릭터 실제 이름·호칭·장면을 넣어 구체적으로. 캐릭터 말투·성격 틀을 새로 정하지 않음. 문제 없는 것은 안 씀. 유저 메시지에 나온 행동·낱말은 금지하지 않음. 다음 장면·전개 방향(무엇에 집중할지)은 정하지 않고 굳은 버릇만 고침. "- " 목록·"~할 것" 문장·"다채롭게" 같은 두루뭉술한 말 안 씀. 블록 1~3개, 전체 8줄 이하. 큰따옴표 대신 「」.
@@ -218,7 +223,7 @@ function dxInput() {
   const cards = noteCards(); if (cards) parts.push('[조아 인물 카드]\n' + cards);
   if (base.length) parts.push('[원래 모습 · 이 방 앞쪽 대사]\n' + base.map(q => '「' + q + '」').join('\n'));
   if (marks.length) parts.push('[사용자가 거슬려 한 문장]\n' + marks.join('\n'));
-  if (S.R.rx) parts.push('[지금 처방전]\n' + S.R.rx + '\n(' + effectText() + ')');
+  if (S.R.rx) { parts.push('[지금 처방전]\n' + S.R.rx); const e = effectText(); if (e) parts.push('[지금 처방전 효과]\n' + e); }
   const userBefore = id => { const i = S.list.findIndex(m => m._id === id), u = S.list.slice(i + 1).find(m => m.role === 'user'); return u ? clean(msgText(u)).slice(0, 300) : ''; };
   recent.forEach((r, i) => { const u = userBefore(r.id); parts.push((u ? '[유저]\n' + u + '\n' : '') + `[답 ${i + 1} · ${turnOf(r)}]\n` + r.b.slice(0, 1400)); });
   return { text: parts.join('\n\n'), recent };
@@ -235,11 +240,11 @@ async function diagnose(why) {
     const pick = n => recent[Math.max(0, Math.min(recent.length - 1, (Number(n) || 1) - 1))];
     const items = (Array.isArray(o.items) ? o.items : []).filter(x => CATS[x.k]).slice(0, 8).map(x => ({ id: pick(x.n).id, k: x.k, q: String(x.q || '').slice(0, 120) }));
     const from = Number(o.from) > 0 ? pick(o.from).id : '';
-    const rx = String(o.rx || '').replace(/"/g, '」').trim().slice(0, 900);
+    const rx = tidyRx(String(o.rx || '').replace(/"/g, '」').trim().slice(0, 900), S.users);
     R.diag = { at: Date.now(), dx: String(o.dx || '').slice(0, 300), from, items, model: recent[recent.length - 1].m, turn: turnOf(recent[recent.length - 1]) };
     R.diagN = (R.diagN || 0) + 1;
-    if (rx) { if (!R.rxPin) { if (rx !== R.rx) { R.rx = rx; R.rxAt = 0; } } R.clean = 0; }
-    else if (R.rx && !R.rxPin && ++R.clean >= 2) { R.rx = ''; R.rxAt = 0; }
+    if (rx) { if (!R.rxPin) { if (rx !== R.rx) { R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); } } R.clean = 0; }
+    else if (R.rx && !R.rxPin && ++R.clean >= 2) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); }
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
     const auto = LS.get('auto', {}); for (const it of items) { const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.c.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
     if (o.names && typeof o.names === 'object') R.names = { user: String(o.names.user || '').slice(0, 30), chars: (Array.isArray(o.names.chars) ? o.names.chars : []).map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 12) };
@@ -273,7 +278,34 @@ function currentRx() {
   return { text: ks.map(k => FIXED[k]).join('\n\n'), from: ks.length ? 'fixed' : '' };
 }
 const RX_HEAD = '※ 조아닥 처방: 캐릭터 프롬·설정이 최우선 · 아래는 이 방에서 어긋난 것만 · 처방 내용은 출력 안 함';
-const rxHidden = () => { const t = currentRx().text; return t ? (RX_HEAD + ' / ' + t.split('\n').filter(Boolean).join(' / ')).replace(/"/g, '」').slice(0, 1000) : ''; };
+const hid = t => t ? (RX_HEAD + ' / ' + t.split('\n').filter(Boolean).join(' / ')).replace(/"/g, '」').slice(0, 1000) : '';
+const rxHidden = () => hid(currentRx().text);
+function tidyRx(t, users) { // AI가 양식을 어긴 줄을 방에 넣기 전에 걸러 냄
+  const said = users.map(u => clean(msgText(u))).join('\n');
+  const mine = q => { const w = q.split(/\s+/).filter(x => x.length >= 2); return w.length > 0 && w.filter(x => said.includes(x)).length > w.length / 2; };
+  const out = [];
+  for (let l of String(t).split('\n').map(x => x.trim())) {
+    const m = l.match(/([가-힣]) ?것\.?$/);
+    if (/^[()（）\s]*$/.test(l) || (m && (m[1].charCodeAt(0) - 0xAC00) % 28 === 8)) continue;
+    l = l.replace(/^[-•]\s+/, '');
+    if (/^금지\s*:/.test(l) && l.includes('「')) { l = l.replace(/「([^」]*)」/g, (a, q) => mine(q) ? '' : a); if (!l.includes('「')) continue; }
+    out.push(l);
+  }
+  return out.filter((l, i) => !l.startsWith('#') || (out[i + 1] && !out[i + 1].startsWith('#'))).slice(0, 8).join('\n');
+}
+const DOC_RE = /\[ \]\(# "MEMO_DOC ([^"\n]*)"\)/;
+function syncRx(R, users) { // 기기 연동: 방에 숨겨 보낸 처방전이 곧 사본이라, 다른 기기가 보낸 더 새 것을 받아 옴
+  // shortcut: 처방전이 '없어진 것'과 고정·거슬린 문장은 안 넘어감, 필요해지면 숨긴 줄에 표시를 더할 것
+  if (R.rxPin) return;
+  const m = users.find(u => DOC_RE.test(msgText(u))), at = m ? idTime(m._id) : 0;
+  if (m && at > Math.max(R.rxSet || 0, LS.get('wipedAt', 0))) {
+    if (localStorage.getItem('joadoc:rx') === null) { rxOn = true; LS.set('rx', true); }
+    const line = msgText(m).match(DOC_RE)[1], lines = line.startsWith(RX_HEAD + ' / ') ? line.slice(RX_HEAD.length + 3).split(' / ') : [];
+    const fixed = new Set(Object.values(FIXED).flatMap(t => t.split('\n')));
+    if (lines.length && !lines.every(l => fixed.has(l)) && line !== hid(R.rx)) { R.rx = lines.join('\n'); R.rxAt = R.rxSet = at; R.clean = 0; toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
+  }
+  if (R.rx) R.rx = tidyRx(R.rx, users);
+}
 function effectText() {
   const since = S?.R.rxAt; if (!since) return '';
   const after = S.rs.filter(r => idTime(r.id) >= since);
@@ -324,14 +356,15 @@ async function revive() {
   const undo = {}; let ok = 0;
   for (const { r, s } of ts) {
     let next = r.raw; for (const x of s) next = next.replace(x, '');
-    next = next.replace(/[ \t]{2,}/g, ' ').replace(/\n[ \t]+\n/g, '\n\n').replace(/\n{3,}/g, '\n\n').trim();
+    next = next.replace(/\n{3,}/g, '\n\n').trim();
     try {
       await api(S.c + '/messages/' + r.id, { method: 'PATCH', body: JSON.stringify({ message: next }) });
+      undo[r.id] = r.raw;
       const back = await api(S.c + '/messages/' + r.id), got = msgText(back?.data || back);
-      if (got && got.replace(/\r/g, '') === next) { undo[r.id] = r.raw; delete S.R.marks[r.id]; ok++; }
+      if (got && got.replace(/\r/g, '') === next) { delete S.R.marks[r.id]; ok++; }
     } catch (_) {}
   }
-  if (ok) { S.R.undo = undo; saveRoom(); }
+  if (Object.keys(undo).length) { S.R.undo = undo; saveRoom(); }
   toast(ok ? `답 ${ok}개에서 그 문장을 지웠어요 · 새로고침하면 화면에도 보여요` : '못 지웠어요 · 잠시 뒤 다시 해 주세요');
   view = 'main'; await analyze(true).catch(() => {}); render();
 }
@@ -452,7 +485,7 @@ css.textContent = `
 `;
 (document.head || document.documentElement).appendChild(css);
 
-const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v5a4 4 0 0 0 8 0V3"/><path d="M10 12v2.5a4.5 4.5 0 0 0 9 0V12"/><circle cx="19" cy="10" r="2"/></svg>';
+const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.7-7.5 10.3-7.5 10.3z"/><path d="M12 10.5v5M9.5 13h5"/></svg>';
 const btn = document.createElement('button');
 btn.type = 'button'; btn.id = 'jd-btn'; btn.setAttribute('aria-label', '조아닥'); btn.title = '조아닥'; btn.innerHTML = ICON;
 const pop = document.createElement('div'); pop.id = 'jd-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '조아닥');
@@ -513,20 +546,20 @@ function dxHtml() {
   const fromR = d?.from && rs.find(r => r.id === d.from);
   let src = -1; for (let i = rs.length - 1; i >= Math.max(0, rs.length - 6); i--) { if (rs[i].cats.length) src = i; else if (src >= 0) break; }
   const strip = rs.slice(-15), off = rs.length - strip.length;
-  const found = rs.map((r, i) => ({ r, i })).slice(-8).filter(x => x.r.cats.length).reverse().slice(0, 5);
+  const found = rs.map((r, i) => ({ r, i })).filter(x => x.r.cats.length).reverse().slice(0, 25), fpn = Math.ceil(found.length / 5), fp = Math.max(0, Math.min(fi, fpn - 1));
   const rx = currentRx(), eff = rx.text && R.rxAt ? effectText() : '', effBad = /다시 걸린/.test(eff);
   const nums = shareNums();
   return `<div class="hero" style="--hb:${tone[0]};--rc:${tone[1]};--rb:${tone[2]};--p:${bad5 * 20}"><div class="ring"><span>${bad5}/5</span></div><div class="t"><b>${title}</b>
 <small>${fromR ? `${esc(turnOf(fromR))} 답부터 굳었어요 · <button class="lnk" data-a="goto" data-v="${fromR.id}">그 답 보기</button>` : `최근 5턴 중 ${bad5}턴에 버릇`}${d && fresh ? ` · ${esc(d.turn)} AI 진단` : ''}</small>
 ${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join('')}</div>` : ''}</div></div>
 <div class="jcard"><div class="jrow"><div class="t"><b>자동 관리</b><small>버릇이 보이면 이 방에 맞는 처방전을 다음 메시지에 조용히 넣어요</small></div><button class="sw${rxOn ? ' on' : ''}" data-a="auto" role="switch" aria-checked="${rxOn}" aria-label="자동 관리"></button></div></div>
-<div class="h">번짐 · 최근 ${strip.length}턴<span class="r">${aiBusy ? 'AI가 보는 중…' : canAI() ? '<button class="lnk" data-a="dxnow">지금 AI 진단</button>' : '<button class="lnk" data-a="tab" data-v="set">AI 진단 켜기</button>'}</span></div>
+<div class="h">최근 ${strip.length}턴<span class="r">${aiBusy ? 'AI가 보는 중…' : canAI() ? '<button class="lnk" data-a="dxnow">지금 AI 진단</button>' : '<button class="lnk" data-a="tab" data-v="set">AI 진단 켜기</button>'}</span></div>
 <div class="strip" style="--n:${strip.length}">${strip.map((r, j) => `<div class="cell${off + j === src ? ' src' : ''}${R.marks[r.id] ? ' mk' : ''}" style="${r.cats.length ? 'background:' + col(r.cats[0]) + 'C0' : ''}" title="${esc(turnOf(r) + ' ' + r.cats.map(k => CATS[k]).join(', '))}"></div>`).join('')}</div>
-<div class="axis"><span>${esc(turnOf(strip[0]))}</span><span>${esc(turnOf(strip[strip.length - 1]))}</span></div>
+<div class="axis"><span>${esc(turnOf(strip[0]))}</span><span>색칠된 칸 = 버릇 나온 답</span><span>${esc(turnOf(strip[strip.length - 1]))}</span></div>
 <div class="h">처방전${rx.text ? (R.rxPin ? '<span class="pl d">고정</span>' : rxOn ? '<span class="pl g">넣는 중</span>' : '<span class="pl m">자동 꺼짐</span>') : ''}${eff ? `<span class="r"><span class="pl" style="--c:${effBad ? '#E5675A' : '#2E7D57'}">${esc(eff.replace('넣은 뒤 ', ''))}</span></span>` : ''}</div>
 ${rx.text ? `<div class="rx" style="margin-top:0">${rxHtml(rx.text)}</div>
 <div class="acts">${rx.from === 'ai' ? `<button class="b" data-a="pin">${R.rxPin ? '고정 풀기' : '고정하기'}</button>${BOARD && nums ? '<button class="b" data-a="share">게시판에 올리기</button>' : ''}` : '<span class="small">기본 처방 · AI 진단을 켜면 이 방 인물 이름을 넣어서 써요</span>'}${S.note ? '<span class="pl m" style="align-self:center">조아 인물 카드 반영</span>' : ''}</div>` : '<p class="small" style="margin:0">버릇이 보이면 이 방에 맞는 처방전이 여기 생겨요.</p>'}
-${found.length ? `<div class="h">찾은 것</div>${found.map(({ r }) => { const it = (R.diag?.items || []).find(x => x.id === r.id); const q = it?.q || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => r.cats.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${r.cats.slice(0, 3).map(k => pill(k)).join('')}<span class="tn">${esc(turnOf(r))}</span></div><div class="q">${esc(q)}</div></div>`; }).join('')}` : ''}
+${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r }) => { const it = (R.diag?.items || []).find(x => x.id === r.id); const q = it?.q || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => r.cats.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${r.cats.slice(0, 3).map(k => pill(k)).join('')}<span class="tn">${esc(turnOf(r))}</span></div><div class="q">${esc(q)}</div></div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
 ${(R.hist || []).length > 1 ? `<div class="h">지난 진단</div><div class="log">${R.hist.slice(1, 5).map(h => `<div><span>${esc(h.t)}</span>${esc(h.dx)}</div>`).join('')}</div>` : ''}`;
 }
 function markHtml() {
@@ -539,7 +572,7 @@ function reviveHtml() {
   return `<div class="h" style="margin-top:0">이 ${n}문장을 답에서 지워요</div>${ts.flatMap(x => x.s.map(s => `<div class="it"><div class="tp"><span class="tn" style="margin-left:0">${esc(turnOf(x.r))}</span></div><div class="q">${esc(s)}</div></div>`)).join('')}
 <div class="jnote">AI는 앞 답을 따라 써서, 거슬린 문장이 빠지면 다음 답부터 버릇이 풀려요 · 지운 건 되돌릴 수 있어요</div>`;
 }
-let mScope = 'room';
+let mScope = 'room', fi = 0;
 function modelHtml() {
   const st = modelStats(mScope === 'room' ? new Set(S.list.map(m => m._id)) : null), cur = S.rs[S.rs.length - 1]?.m, hb = LS.get('habit', {});
   const seg = `<div class="opt" style="margin:0 0 12px"><button class="${mScope === 'room' ? 'on' : ''}" data-a="mscope" data-v="room">이 방</button><button class="${mScope === 'all' ? 'on' : ''}" data-a="mscope" data-v="all">내 방 전체</button></div>`;
@@ -547,8 +580,7 @@ function modelHtml() {
   const list = [...st.filter(s => s.m === cur), ...st.filter(s => s.m !== cur)].slice(0, 6);
   return seg + `<p class="small" style="margin:0 0 10px">${mScope === 'room' ? '이 방 최근 답만 · 방마다 버릇이 달라서 따로 봐요' : '내가 연 방들을 다 합친 거예요'}</p>` + list.map(s => { const p = Math.round(100 * s.bad / Math.max(1, s.n)); return `<div class="mc${s.m === cur ? ' cur' : ''}"><div class="tp"><b>${esc(modelName(s.m))}</b>${s.m === cur ? '<span class="pl g">지금</span>' : ''}<span class="r">답 ${s.n}${s.u ? ` · 거슬림 ${s.u}` : ''}</span></div>
 <div class="jbar"><i><s style="width:${Math.min(100, p)}%"></s></i><b>${p}%</b></div>
-${s.n < 10 ? '<p>아직 답이 적어서 보는 중이에요.</p>' : `${s.top.length ? `<div class="pls">${s.top.map(([k, v]) => pill(k, ' ' + Math.round(100 * v / s.n) + '%')).join('')}</div>` : '<p>눈에 띄는 버릇 없음 👍</p>'}${hb[s.m]?.length ? `<p>${esc(hb[s.m][0])}</p>` : ''}`}</div>`; }).join('')
-    + '<div class="jnote">이 모델로 바꾸면 이 방 처방전이 없을 때도 그 모델 버릇에 맞는 기본 처방을 바로 넣어요</div>';
+${s.n < 10 ? '<p>아직 답이 적어서 보는 중이에요.</p>' : `${s.top.length ? `<div class="pls">${s.top.map(([k, v]) => pill(k, ' ' + Math.round(100 * v / s.n) + '%')).join('')}</div>` : '<p>눈에 띄는 버릇 없음 👍</p>'}${hb[s.m]?.length ? `<p>${esc(hb[s.m][0])}</p>` : ''}`}</div>`; }).join('');
 }
 function boardHtml() {
   if (!BOARD) return '<div class="jnote" style="margin-top:0">게시판 준비 중이에요 · 곧 열려요</div>';
@@ -559,7 +591,7 @@ function boardHtml() {
   const sm = cur && byM[cur], top3 = sm ? Object.entries(sm.k).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
   const liked = LS.get('liked', {}), pages = B?.pages || 1, p = B?.p || 1, lo = Math.max(1, Math.min(p - 2, pages - 4)), hi = Math.min(pages, lo + 4);
   return `<div class="jcard" style="margin-top:0"><div class="tp"><b>${esc(modelName(cur))}</b><span class="small">사람들이 거슬려 한 것</span></div>
-<div class="pls">${top3.length && sm.n ? top3.map(([k, c]) => pill(k, ' ' + Math.round(100 * c / sm.n) + '%')).join('') : '<span class="small">아직 모인 숫자가 없어요</span>'}</div></div>
+<div class="pls">${top3.length && sm.n ? top3.map(([k, c]) => pill(k, ' ' + Math.round(100 * c / sm.n) + '%')).join('') : '<span class="small">아직 모인 숫자가 없어요 · 설정에서 「모델 버릇 통계에 보태기」를 켠 사람들 것이 모여요</span>'}</div></div>
 <div class="h"><span class="fl"><button class="b${bq.m === 'cur' ? ' on' : ''}" data-a="bm" data-v="cur">이 모델</button><button class="b${bq.m === 'all' ? ' on' : ''}" data-a="bm" data-v="all">전체</button></span><span class="r fl"><button class="b${bq.s === 'like' ? ' on' : ''}" data-a="bs" data-v="like">추천순</button><button class="b${bq.s === 'new' ? ' on' : ''}" data-a="bs" data-v="new">최신순</button></span></div>
 ${bBusy ? '<p class="small">불러오는 중…</p>' : (B?.rx || []).length ? B.rx.map(x => `<div class="jcard"><div class="tp"><b>${esc(modelName(x.m))}</b>${x.k.slice(0, 3).map(k => pill(k)).join('')}</div>
 <div class="pls"><span class="pl" style="--c:#2E7D57">${x.b}% → ${x.a}% · ${x.n}턴</span></div>
@@ -577,7 +609,7 @@ function setHtml() {
   const mode = aiMode(), own = String(LS.get('key', '')).trim(), m = aiModelNow(), won = wonPer();
   const stOk = /^잘 돼요|쓸 수 있어요/.test(aiSt);
   return `<div class="jcard" style="margin-top:0">
-<div class="tp"><b>AI 진단</b><span class="small">말투 온도·유저 대행·호칭·같은 틀 반복까지</span></div>
+<div class="tp"><b>AI 진단</b><span class="small">낱말 검사로 못 잡는 버릇까지 AI가 봐요</span></div>
 <div class="h" style="margin-top:12px">Gemini · Vertex 키${own ? `<span class="pl ${isVertex(own) ? "d" : "g"}" style="margin-left:4px">${isVertex(own) ? "Vertex" : "Gemini"}</span>` : ""}</div>
 <div class="jkey" style="margin-top:0"><input type="password" data-k="key" placeholder="AIza… 또는 AQ.…" value="${esc(own)}" autocomplete="off" spellcheck="false"><button data-a="peek" style="background:#fff;color:#221E2E;border:1px solid #E6E1F0">보기</button><button data-a="keysave">저장</button></div>
 <p class="small" style="margin:6px 0 0">Gemini 키(AIza…)는 Google AI Studio, Vertex 키(AQ.…)는 구글 클라우드 콘솔에서 받아요 · 키 모양으로 알아서 골라요 · 한 번 저장하면 이 브라우저에 계속 남아요(기기마다 따로)</p>
@@ -588,7 +620,7 @@ function setHtml() {
 <div class="jcard"><div class="tp"><b>언제 볼까요?</b></div>
 <div class="opt">${[['off', '끄기'], ['tap', '누를 때만'], ['auto', '3턴마다']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-a="mode" data-v="${k}">${l}</button>`).join('')}</div>
 <p class="small" style="margin:8px 0 0">3턴마다는 자동 관리가 켜져 있을 때만 돌아요 · 거슬린 문장을 알려 주면 그때도 봐요</p></div>
-${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>게시판에 숫자 같이 모으기</b><small>진단에서 나온 버릇 종류 숫자만 보내요 · 글은 안 보내요</small></div><button class="sw${LS.get('shareStats', false) ? ' on' : ''}" data-a="sst" role="switch" aria-label="숫자 같이 모으기"></button></div></div>` : ''}
+${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>모델 버릇 통계에 보태기</b><small>AI 진단이 찾은 버릇 종류와 개수만 보내요(예: 울트라챗 · 반복 2) · 대화 글은 안 보내요 · 모이면 게시판 맨 위에 모델별로 나와요</small></div><button class="sw${LS.get('shareStats', false) ? ' on' : ''}" data-a="sst" role="switch" aria-label="모델 버릇 통계에 보태기"></button></div></div>` : ''}
 <div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>모델 기록·거슬린 문장·이 브라우저의 진단 · 키는 안 지워요</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
 }
 function foot() {
@@ -641,6 +673,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'undo') return undoRevive();
   else if (a === 'mode') LS.set('aiMode', v);
   else if (a === 'mscope') mScope = v;
+  else if (a === 'fp') fi = +v;
   else if (a === 'keysave') { const k = pop.querySelector('input[data-k="key"]')?.value.trim() || ''; LS.set('key', k); aiSt = ''; toast(k ? '키를 저장했어요 · 연결 테스트를 눌러 보세요' : '키를 지웠어요'); }
   else if (a === 'peek') { const i = pop.querySelector('input[data-k="key"]'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; t.textContent = i.type === 'password' ? '보기' : '숨기기'; } return; }
   else if (a === 'aitest') { aiTest(); return; }
@@ -652,10 +685,10 @@ pop.addEventListener('click', async e => {
   else if (a === 'bcopy' || a === 'buse') {
     const x = (B?.rx || []).find(y => y.id === v); if (!x) return;
     if (a === 'bcopy') { try { await navigator.clipboard.writeText(x.t); toast('복사했어요'); } catch (_) { toast('복사가 막혔어요'); } return; }
-    S.R.rx = unanon(x.t); S.R.rxAt = 0; S.R.rxPin = true; saveRoom(); toast('이 방 처방전으로 넣고 고정했어요'); tab = 'dx';
+    S.R.rx = unanon(x.t); S.R.rxAt = 0; S.R.rxSet = Date.now(); S.R.rxPin = true; saveRoom(); toast('이 방 처방전으로 넣고 고정했어요'); tab = 'dx';
   }
   else if (a === 'blike') { const lk = LS.get('liked', {}); if (lk[v]) return; lk[v] = 2; LS.set('liked', capObj(lk, 2000)); fetch(BOARD + '?a=like&id=' + encodeURIComponent(v)).catch(() => {}); }
-  else if (a === 'wipe') { if (!wipeAsk) wipeAsk = true; else { wipeAsk = false; for (const k of Object.keys(localStorage)) if (k.startsWith('joadoc:') && !/^joadoc:(key|aiModel|aiMode|rx|shareStats|liked)$/.test(k)) localStorage.removeItem(k); S = null; await analyze(true).catch(() => {}); toast('기록을 지웠어요'); } }
+  else if (a === 'wipe') { if (!wipeAsk) wipeAsk = true; else { wipeAsk = false; for (const k of Object.keys(localStorage)) if (k.startsWith('joadoc:') && !/^joadoc:(key|aiModel|aiMode|rx|shareStats|liked)$/.test(k)) localStorage.removeItem(k); LS.set('wipedAt', Date.now()); S = null; await analyze(true).catch(() => {}); toast('기록을 지웠어요'); } }
   render();
 });
 })();
