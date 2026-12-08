@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.2.0
+// @version      0.2.1
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.2.0', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.2.1', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -55,7 +55,7 @@ const HIDDEN = [
   /\n*<!--[\s\S]*?-->/g, /\[[^\]\n]*\]\(#\s*"[^"\n]*"\)/g, /^\[\/\/\]: # .*$/gm,
 ];
 const clean = t => HIDDEN.reduce((s, re) => s.replace(re, ''), String(t)).replace(/\n{3,}/g, '\n\n').trim();
-const body = t => t.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+const body = t => t.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '').replace(/^\s*\*\*\[[^\n]*\]\*\*\s*$/gm, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '');
 const sents = t => t.split('\n').flatMap(l => l.split(/(?<=[.!?…~。]["”」』)]?)\s+/)).map(s => s.trim()).filter(s => s.length > 1);
 const latin = s => (s.match(/[A-Za-z]/g) || []).length > (s.match(/[가-힣]/g) || []).length;
 function segs(t) {
@@ -127,7 +127,7 @@ function pruneRooms() { // 방 기록이 끝없이 쌓여 저장 칸이 차는 �
   ks.map(k => [k, LS.get(k.slice(7), {}).seen || 0]).sort((a, b) => a[1] - b[1]).slice(0, ks.length - 60).forEach(x => localStorage.removeItem(x[0]));
 }
 const joaTurn = id => { const b = document.querySelector(`.memo-turn-badge[data-for="${CSS.escape(String(id))}"]`); return (b?.textContent.match(/(\d+)턴/) || [])[1] || ''; };
-const turnOf = r => { const t = r && joaTurn(r.id); if (t) return t + '턴'; const n = S.rs.length - 1 - S.rs.indexOf(r); return n ? n + '턴 전' : '방금 답'; };
+const turnOf = r => { const t = r && joaTurn(r.id); if (t) return t + '턴'; const i = S.rs.indexOf(r), k = S.rs.findIndex((x, j) => j > i && joaTurn(x.id)); if (i >= 0 && k > i) return (+joaTurn(S.rs[k].id) - (k - i)) + '턴'; const n = S.rs.length - 1 - i; return n ? n + '턴 전' : '방금 답'; };
 
 async function analyze(force) {
   const c = chatId(); if (!c) return null;
@@ -147,6 +147,7 @@ async function analyze(force) {
   const base = baseOf(rs.slice(-35, -5));
   rs.forEach((r, i) => { r.cats = judge(r, rs[i - 1], rs[i - 2], base); });
   const R = room(c), auto = LS.get('auto', {}), user = LS.get('user', {});
+  const di = R.diag ? rs.findIndex(r => r.id === (R.diag.last || R.diagAt)) : -1, dxSeen = id => { const i = rs.findIndex(r => r.id === id); return di >= 0 && i <= di && i > di - 6; };
   for (const r of rs) {
     if (!auto[r.id]) auto[r.id] = { m: r.m, c: r.cats };
     const now = r.ss.map((s, i) => [hash(s), sentCats(s, i === r.ss.length - 1)]), old = R.hs[r.id];
@@ -155,7 +156,10 @@ async function analyze(force) {
       if (gone.length && gone.length < old.length) user[r.id] = { m: r.m, c: [...new Set([...(user[r.id]?.c || []), ...gone.flatMap(x => x[1].length ? x[1] : ['기타'])])], by: 'edit' };
     }
     R.hs[r.id] = now;
-    for (const it of R.diag?.items || []) if (it.id === r.id && !r.cats.includes(it.k)) r.cats.push(it.k);
+    const ai = (R.diag?.items || []).filter(it => it.id === r.id).map(it => it.k);
+    // AI가 읽은 답이면 글자 패턴의 사건·음침은 AI도 잡았을 때만 남김(장면 맥락은 AI가 앎)
+    if (dxSeen(r.id)) r.cats = r.cats.filter(k => !(k === '사건' || k === '음침') || ai.includes(k));
+    for (const k of ai) if (!r.cats.includes(k)) r.cats.push(k);
     if (R.ok?.[r.id]) r.cats = [];
   }
   for (const m of rerolled) {
@@ -178,13 +182,13 @@ async function analyze(force) {
 
 /* ---------- AI 진단 · 처방전 ---------- */
 const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는 진단 담당이다. 이야기를 이어 쓰지 않는다.
-[볼 것] [답 1]~[답 N]은 같은 방의 최근 AI 답(뒤로 갈수록 최근) · 각 답 위 [유저]는 그 답 직전 유저 메시지. 아래 종류만 본다.
-사건: 흐름과 상관없이 끼어든 사건·인물 난입·위기 · 질문: 결정을 상대에게 넘기는 양자택일·의향 질문으로 끝냄 · 어미: 그 인물이 쓰던 어미 체계가 이유 없이 바뀜 · 표독: 이유 없이 말투가 날 서거나 비꼬거나 차가워짐 · 호칭: 부르던 호칭이 이유 없이 바뀜 · 대행: 유저 캐릭터의 대사·행동·속마음을 AI가 대신 씀 · 반복: 앞 답의 문장·묘사를 되풀이 · 고착: 답마다 같은 틀(같은 시작·같은 전개·같은 끝맺음)로 굳음 · 음침: 장면과 안 맞는 불길한 암시 · 모순: [조아 인물 카드]나 앞 답에 적힌 사실과 정면으로 어긋남(설정을 짐작해서 잡지 않음 · 관계·감정이 변한 건 모순 아님 · 이름·정보를 안 밝힌 건 모순 아님 · "조아닥이 중간 생략"은 답 문제 아님) · 어휘: 장면·캐릭터에 안 맞는 저속하거나 과한 낱말 · 외국어 · 시점
-[문제 아님] 캐릭터 설정·[원래 모습]·[조아 인물 카드]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
+[볼 것] [답 1]~[답 N]은 같은 방의 최근 AI 답(뒤로 갈수록 최근) · 각 답 위 [유저]는 그 답 직전 유저 메시지. 아래 종류만 본다. 대부분의 답은 정상 · 확실한 것만 잡음 · 없으면 items 빈 배열·rx 빈 문자열이 정답.
+사건: 흐름과 상관없이 끼어든 사건·인물 난입·위기 · 질문: 결정을 상대에게 넘기는 양자택일·의향 질문으로 끝냄 · 어미: 그 인물이 쓰던 어미 체계가 이유 없이 바뀜 · 표독: 이유 없이 말투가 날 서거나 비꼬거나 차가워짐 · 호칭: 부르던 호칭이 이유 없이 바뀜 · 대행: 유저 캐릭터의 대사·행동·속마음을 AI가 대신 씀 · 반복: 앞 답의 문장·묘사를 되풀이 · 고착: 답마다 같은 틀(같은 시작·같은 전개·같은 끝맺음)로 굳음 · 음침: 장면과 안 맞는 불길한 암시 · "조아닥이 중간 생략"은 답 문제 아님 · 봇이 매 답 쓰는 고정 양식(상태창·이미지·「이름ㅣ대사」 꼴·대사 뒤 번역)은 틀 아님(고착은 전개·감정 흐름이 답마다 같을 때만) · 어휘: 장면·캐릭터에 안 맞는 저속하거나 과한 낱말 · 외국어 · 시점
+[문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것(서사 연속 · 사건 아님) · 캐릭터 설정·[원래 모습]·[조아 인물 카드]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
 [사용자가 거슬려 한 문장]이 있으면 그게 왜 거슬렸는지를 먼저 판단하고(특정 낱말 하나 때문이면 그 낱말을 짚음) 같은 버릇을 다른 답에서도 찾는다. 사용자가 거슬려 한 건 캐릭터 설정보다 우선해서 처방전에 넣는다(낱말이면 그 낱말과 비슷한 표현까지 묶어서 금지).
-[지금 처방전]이 있으면 효과를 보고 고쳐 쓴다(나아졌으면 줄이고, 그대로면 더 구체적으로).
+[지금 처방전]이 있으면 효과를 보고 고쳐 쓴다(나아졌으면 줄이고, 그대로면 더 구체적으로 · 이번 답들에 근거가 없는 줄은 버림).
 [처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목(예: #레이 주도권). 명사형 종결. 기호 = → / · ( ) 사용. 금지는 블록당 한 줄 "금지: …". 캐릭터 실제 이름·호칭·장면을 넣어 구체적으로. 캐릭터 말투·성격 틀을 새로 정하지 않음. 문제 없는 것은 안 씀. 유저 메시지에 나온 행동·낱말은 금지하지 않음. 다음 장면·전개 방향(무엇에 집중할지)은 정하지 않고 굳은 버릇만 고침. "- " 목록·"~할 것" 문장·"다채롭게" 같은 두루뭉술한 말 안 씀. 블록 1~3개, 전체 8줄 이하. 큰따옴표 대신 「」.
-[출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게"}],"habit":"이 모델 버릇 한 줄 · 없으면 빈 문자열","rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]}}`;
+[출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 찾은 버릇을 구체적으로(「점검해야」 같은 막연한 말 안 씀) · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게"}],"habit":"이 모델 버릇 한 줄 · 없으면 빈 문자열","rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]}}`;
 
 let aiBusy = false, aiSt = '';
 const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite (기본)'], ['gemini-3.1-flash-lite', '3.1 Flash-Lite (가장 쌈)'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash']];
@@ -234,17 +238,18 @@ function dxInput() {
 async function diagnose(why) {
   if (aiBusy || !S || !S.rs.length) return;
   if (!canAI()) { if (why === 'manual') toast('AI 진단은 키가 있어야 해요 · 설정을 봐 주세요'); return; }
-  aiBusy = true; const R = S.R, c = S.c, { text, recent } = dxInput();
-  R.diagAt = recent[recent.length - 1].id; LS.set('c:' + c, R); if (open) render();
+  aiBusy = true; const c = S.c, { text, recent } = dxInput();
+  S.R.diagAt = recent[recent.length - 1].id; LS.set('c:' + c, S.R); if (open) render();
   try {
     const raw = await askAI(DX_SYS, text);
     const o = JSON.parse(String(raw).replace(/^```(?:json)?|```$/g, '').trim());
     if (!S || S.c !== c) return;
+    const R = S.R;
     const pick = n => recent[Math.max(0, Math.min(recent.length - 1, (Number(n) || 1) - 1))];
-    const items = (Array.isArray(o.items) ? o.items : []).filter(x => CATS[x.k]).slice(0, 8).map(x => ({ id: pick(x.n).id, k: x.k, q: String(x.q || '').slice(0, 120) }));
+    const items = (Array.isArray(o.items) ? o.items : []).filter(x => CATS[x.k] && x.k !== '모순').slice(0, 8).map(x => ({ id: pick(x.n).id, k: x.k, q: String(x.q || '').slice(0, 120) }));
     const from = Number(o.from) > 0 ? pick(o.from).id : '';
-    const rx = tidyRx(String(o.rx || '').replace(/"/g, '」').trim().slice(0, 900), S.users);
-    R.diag = { at: Date.now(), dx: String(o.dx || '').slice(0, 300), from, items, model: recent[recent.length - 1].m, turn: turnOf(recent[recent.length - 1]) };
+    const rx = tidyRx(String(o.rx || '').replace(/"/g, '」').trim().slice(0, 900), S.users, recent, recent.flatMap(r => S.R.marks[r.id]?.s || []));
+    R.diag = { at: Date.now(), last: recent[recent.length - 1].id, dx: String(o.dx || '').slice(0, 300), from, items, model: recent[recent.length - 1].m, turn: turnOf(recent[recent.length - 1]) };
     R.diagN = (R.diagN || 0) + 1;
     if (rx) { if (!R.rxPin) { if (rx !== R.rx) { R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); } } R.clean = 0; }
     else if (R.rx && !R.rxPin && ++R.clean >= 2) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); }
@@ -283,15 +288,17 @@ function currentRx() {
 const RX_HEAD = '※ 조아닥 처방: 캐릭터 프롬·설정이 최우선 · 아래는 이 방에서 어긋난 것만 · 처방 내용은 출력 안 함';
 const hid = t => t ? (RX_HEAD + ' / ' + t.split('\n').filter(Boolean).join(' / ')).replace(/"/g, '」').slice(0, 1000) : '';
 const rxHidden = () => hid(currentRx().text);
-function tidyRx(t, users) { // AI가 양식을 어긴 줄을 방에 넣기 전에 걸러 냄
+function tidyRx(t, users, rs, marked) { // AI가 양식을 어긴 줄을 방에 넣기 전에 걸러 냄
   const said = users.map(u => clean(msgText(u))).join('\n');
   const mine = q => { const w = q.split(/\s+/).filter(x => x.length >= 2); return w.length > 0 && w.filter(x => said.includes(x)).length > w.length / 2; };
+  // 새로 쓸 때만(rs): 최근 답 2개 이상에 나온 표현이거나 사용자가 찍은 문장일 때만 금지로 남김 · 한 번 나온 건 버릇 아님
+  const once = q => !!rs && !marked.some(m => m.includes(q)) && rs.filter(r => r.b.includes(q)).length < 2;
   const out = [];
   for (let l of String(t).split('\n').map(x => x.trim())) {
     const m = l.match(/([가-힣]) ?것\.?$/);
     if (/^[()（）\s]*$/.test(l) || (m && (m[1].charCodeAt(0) - 0xAC00) % 28 === 8)) continue;
     l = l.replace(/^[-•]\s+/, '');
-    if (/^금지\s*:/.test(l) && l.includes('「')) { l = l.replace(/「([^」]*)」/g, (a, q) => mine(q) ? '' : a); if (!l.includes('「')) continue; }
+    if (/^금지\s*:/.test(l) && l.includes('「')) { l = l.replace(/「([^」]*)」/g, (a, q) => mine(q) || once(q) ? '' : a); if (!l.includes('「')) continue; }
     out.push(l);
   }
   return out.filter((l, i) => !l.startsWith('#') || (out[i + 1] && !out[i + 1].startsWith('#'))).slice(0, 8).join('\n');
@@ -549,7 +556,7 @@ function dxHtml() {
   const fromR = d?.from && rs.find(r => r.id === d.from);
   let src = -1; for (let i = rs.length - 1; i >= Math.max(0, rs.length - 6); i--) { if (rs[i].cats.length) src = i; else if (src >= 0) break; }
   const strip = rs.slice(-15), off = rs.length - strip.length;
-  const found = rs.map((r, i) => ({ r, i })).filter(x => x.r.cats.length).reverse().slice(0, 25), fpn = Math.ceil(found.length / 5), fp = Math.max(0, Math.min(fi, fpn - 1));
+  const found = rs.map((r, i) => ({ r, i })).slice(-15).filter(x => x.r.cats.length).reverse().slice(0, 25), fpn = Math.ceil(found.length / 5), fp = Math.max(0, Math.min(fi, fpn - 1));
   const rx = currentRx(), eff = rx.text && R.rxAt ? effectText() : '', effBad = /다시 걸린/.test(eff);
   const nums = shareNums();
   return `<div class="hero" style="--hb:${tone[0]};--rc:${tone[1]};--rb:${tone[2]};--p:${bad5 * 20}"><div class="ring"><span>${bad5}/5</span></div><div class="t"><b>${title}</b>
