@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.2.8
+// @version      0.2.9
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.2.8', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.2.9', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -234,7 +234,10 @@ const aiMode = () => LS.get('aiMode', 'auto');
 function noteCards() {
   if (!S.note) return '';
   const m = S.note.match(/■\s*인물[^\n]*\n([\s\S]*?)(?=\n■|$)/);
-  return (m ? m[1] : '').trim().slice(0, 1800);
+  // 인물이 많으면 최근 답에 나온 인물 카드부터 넣음(뒤 인물이 잘려 나가지 않게)
+  const all = (m ? m[1] : '').trim(), cards = all.split(/(?=【)/), recent = S.rs.slice(-6).map(r => r.b).join('\n');
+  const named = c => { const n = (c.match(/^【([^】]+)】/) || [])[1]; return n && recent.includes(n.replace(/\s*\(.*$/, '').trim()); };
+  return [...cards.filter(named), ...cards.filter(c => !named(c))].join('').trim().slice(0, 3000);
 }
 function dxInput() {
   const rs = S.rs, recent = rs.slice(-6), early = rs.slice(0, -8);
@@ -374,28 +377,6 @@ async function tidyOld() {
   try { await api(S.c + '/messages/' + old._id, { method: 'PATCH', body: JSON.stringify({ message: msgText(old).replace(/\n?\[ \]\(# "MEMO_DOC [^"\n]*"\)/g, '') }) }); } catch (_) { tidyOff = true; }
 }
 
-/* ---------- 되살리기 ---------- */
-function reviveTargets() {
-  if (!S) return [];
-  return S.rs.slice(-5).map(r => ({ r, s: (S.R.marks[r.id]?.s || []).filter(s => r.raw.includes(s)) })).filter(x => x.s.length);
-}
-async function revive() {
-  const ts = reviveTargets(); if (!ts.length) return;
-  const undo = {}; let ok = 0;
-  for (const { r, s } of ts) {
-    let next = r.raw; for (const x of s) next = next.replace(x, '');
-    next = next.replace(/\n{3,}/g, '\n\n').trim();
-    try {
-      await api(S.c + '/messages/' + r.id, { method: 'PATCH', body: JSON.stringify({ message: next }) });
-      undo[r.id] = r.raw;
-      const back = await api(S.c + '/messages/' + r.id), got = msgText(back?.data || back);
-      if (got && got.replace(/\r/g, '') === next) { delete S.R.marks[r.id]; ok++; }
-    } catch (_) {}
-  }
-  if (Object.keys(undo).length) { S.R.undo = undo; saveRoom(); }
-  toast(ok ? `답 ${ok}개에서 그 문장을 지웠어요 · 새로고침하면 화면에도 보여요` : '못 지웠어요 · 잠시 뒤 다시 해 주세요');
-  view = 'main'; await analyze(true).catch(() => {}); render();
-}
 let lang = null; // { id, busy, err, list: [{ s, w, mean, fixed }] }
 const LANG_SYS = '[조아닥] 한국어 롤플 문장에 섞여 튄 외국 글자를 고친다. 이야기를 이어 쓰지 않는다.\n[출력] JSON 하나만: {"list":[{"n":문장 번호,"w":"튄 글자 그대로","mean":"그 글자 뜻 · 한국어 짧게","fixed":"고친 문장"}]}\n[고치는 법] 튄 글자만 앞뒤 맥락에 맞는 한국어로 바꿈 · 나머지는 한 글자도 안 바꿈 · 캐릭터가 일부러 하는 외국어 대사는 그대로';
 async function langOpen(id) {
@@ -424,12 +405,20 @@ function domSwap(a, b) { // 화면에 보이는 답 글자도 바로 바꿈(새�
   }
   return false;
 }
+async function undoFix() {
+  const u = S?.R.undo; if (!u?.id) return;
+  try { await api(S.c + '/messages/' + u.id, { method: 'PATCH', body: JSON.stringify({ message: u.raw }) }); }
+  catch (_) { toast('되돌리지 못했어요 · 잠시 뒤 다시 해 주세요'); return; }
+  const shown = (u.sw || []).filter(([a, b]) => domSwap(a, b)).length;
+  S.R.undo = null; saveRoom(); toast(shown === (u.sw || []).length ? '되돌렸어요' : '되돌렸어요 · 화면엔 새로고침하면 보여요');
+  render(); analyze(true).then(() => { if (open) render(); }).catch(() => {});
+}
 async function langFix() {
   const rr = S.rs.find(x => x.id === lang?.id); if (!rr || !lang.list.length) return;
   const list = lang.list; let next = rr.raw; for (const x of list) next = next.replace(x.s, x.fixed);
   try { await api(S.c + '/messages/' + rr.id, { method: 'PATCH', body: JSON.stringify({ message: next }) }); }
   catch (_) { toast('못 고쳤어요 · 잠시 뒤 다시 해 주세요'); return; }
-  S.R.undo = { [rr.id]: rr.raw }; saveRoom();
+  S.R.undo = { id: rr.id, raw: rr.raw, sw: list.map(x => [x.fixed, x.s]) }; saveRoom();
   const shown = list.filter(x => domSwap(x.s, x.fixed)).length;
   toast(shown === list.length ? '고쳤어요' : '고쳤어요 · 화면엔 새로고침하면 보여요');
   view = 'main'; lang = null; render();
@@ -439,16 +428,9 @@ function langHtml() {
   if (lang.busy) return '<p class="small">AI가 뜻을 보는 중…</p>';
   if (lang.err) return `<p class="small">${esc(lang.err)}</p>`;
   return `<div class="h" style="margin-top:0">튄 글자 ${lang.list.length}곳 · 넣기 누르면 답을 고쳐요</div>${lang.list.map(x => `<div class="it"><div class="tp"><span class="tn" style="margin-left:0">${esc(x.w)} = ${esc(x.mean)}</span></div><div class="q">${esc(x.s)}</div><div class="q" style="margin-top:6px;color:#2E7D57">→ ${esc(x.fixed)}</div></div>`).join('')}
-<div class="jnote">튄 글자만 바꾸고 나머지는 그대로예요 · 고친 건 되살리기 창에서 되돌릴 수 있어요</div>`;
+<div class="jnote">튄 글자만 바꾸고 나머지는 그대로예요 · 고친 뒤 진단 탭에서 되돌릴 수 있어요</div>`;
 }
-async function undoRevive() {
-  const u = S?.R.undo; if (!u) return;
-  let ok = 0;
-  for (const [id, raw] of Object.entries(u)) { try { await api(S.c + '/messages/' + id, { method: 'PATCH', body: JSON.stringify({ message: raw }) }); ok++; } catch (_) {} }
-  S.R.undo = null; saveRoom();
-  toast(ok ? '되돌렸어요 · 새로고침하면 화면에도 보여요' : '되돌리기에 실패했어요');
-  await analyze(true).catch(() => {}); render();
-}
+
 
 /* ---------- 게시판 ---------- */
 let B = null, bq = { p: 1, m: 'cur', s: 'like' }, bBusy = false;
@@ -606,9 +588,9 @@ async function openPop() {
 function closePop() { open = false; mark = null; view = 'main'; wipeAsk = false; btn.classList.remove('on'); pop.remove(); }
 function head() {
   if (view === 'mark' && mark) { const r = S.rs[S.rs.length - 1 - mark.back]; return `<div class="hd"><span class="ic">${ICON}</span><b>${esc(turnOf(r).replace(/ 답$/, ''))} 답</b><span class="sub">${esc(modelName(r.m))}</span><span style="margin-left:auto;display:flex;gap:4px"><button class="b" data-a="mback" ${mark.back >= Math.min(4, S.rs.length - 1) ? 'disabled' : ''}>‹</button><button class="b" data-a="mfwd" ${mark.back ? '' : 'disabled'}>›</button></span></div>`; }
-  const sub = view === 'lang' ? '튄 글자 고치기' : view === 'revive' ? '방 되살리기' : view === 'share' ? '게시판에 올리기' : view === 'help' ? '사용법' : 'v' + VER;
+  const sub = view === 'lang' ? '튄 글자 고치기' : view === 'share' ? '게시판에 올리기' : view === 'help' ? '사용법' : 'v' + VER;
   return `<div class="hd">${view === 'main' ? `<span class="ic">${ICON}</span>` : '<button class="bk" data-a="back" aria-label="뒤로">‹</button>'}<b>조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}<span class="sub">${sub}</span>${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="${esc(newVer)} 업데이트 받기">↑ ${esc(newVer)}</a>` : ''}<button class="x" data-a="close" aria-label="닫기">×</button></div>`
-    + (view === 'main' ? `<div class="seg">${[['dx', '진단'], ['model', '모델'], ['board', '게시판'], ['set', '설정']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>` : '');
+    + (view === 'main' ? `<div class="seg">${[['dx', '진단'], ['model', '모델'], ['board', '처방 모음'], ['set', '설정']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>` : '');
 }
 const emph = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>');
 let tipAt = -1; // 지금 펼친 근거 번호
@@ -649,19 +631,13 @@ ${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join(''
 <div class="h">처방전${rx.text ? (R.rxPin ? '<span class="pl d">고정</span>' : rxOn ? '<span class="pl g">넣는 중</span>' : '<span class="pl m">자동 꺼짐</span>') : ''}${eff ? `<span class="r"><span class="pl" style="--c:${effBad ? '#E5675A' : '#2E7D57'}">${esc(eff.replace('넣은 뒤 ', ''))}</span></span>` : ''}</div>
 ${rx.text ? `<div class="rx" style="margin-top:0">${rxHtml(rx.text)}</div>
 <div class="acts">${rx.from === 'ai' ? `<button class="b" data-a="pin">${R.rxPin ? '고정 풀기' : '고정하기'}</button>${BOARD && nums ? '<button class="b" data-a="share">게시판에 올리기</button>' : ''}` : '<span class="small">기본 처방 · AI 진단을 켜면 이 방 인물 이름을 넣어서 써요</span>'}${S.note ? '<span class="pl m" style="align-self:center">조아 인물 카드 반영</span>' : ''}</div>` : '<p class="small" style="margin:0">버릇이 보이면 이 방에 맞는 처방전이 여기 생겨요.</p>'}
-${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r, i }) => { const it = (R.diag?.items || []).find(x => x.id === r.id); const q = it?.q || boxWhy(r, i) || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => r.cats.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${r.cats.slice(0, 3).map(k => pill(k)).join('')}<span class="tn">${esc(turnOf(r))}</span><button class="fx" data-a="fdel" data-v="${r.id}" aria-label="버릇 아님 · 빼기">×</button></div><div class="q">${esc(q)}</div>${r.cats.includes('외국어') ? `<div class="acts" style="margin-top:6px"><button class="b" data-a="lang" data-v="${r.id}">뜻 보고 고치기</button></div>` : ''}</div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
+${R.undo?.id && rs.slice(-15).some(r => r.id === R.undo.id) ? `<div class="acts" style="margin-top:10px"><button class="b" data-a="undo">${esc(turnOf(rs.find(r => r.id === R.undo.id)))} 튄 글자 고친 거 되돌리기</button></div>` : ''}${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r, i }) => { const it = (R.diag?.items || []).find(x => x.id === r.id); const q = it?.q || boxWhy(r, i) || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => r.cats.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${r.cats.slice(0, 3).map(k => pill(k)).join('')}<span class="tn">${esc(turnOf(r))}</span><button class="fx" data-a="fdel" data-v="${r.id}" aria-label="버릇 아님 · 빼기">×</button></div><div class="q">${esc(q)}</div>${r.cats.includes('외국어') ? `<div class="acts" style="margin-top:6px"><button class="b" data-a="lang" data-v="${r.id}">뜻 보고 고치기</button></div>` : ''}</div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
 ${(R.hist || []).length > 1 ? `<div class="h">지난 진단</div><div class="log">${R.hist.slice(1, 5).map(h => `<div><span>${esc(h.t)}</span>${esc(h.dx)}</div>`).join('')}</div>` : ''}`;
 }
 function markHtml() {
   const r = S.rs[S.rs.length - 1 - mark.back];
   const wordsOf = g => [...new Set(g.join(' ').split(/\s+/).map(w => w.replace(/^[^가-힣A-Za-z0-9]+|[^가-힣A-Za-z0-9]+$/g, '')).filter(w => w.length >= 2))];
   return `<p class="small" style="margin:0 0 10px">거슬린 문장을 톡 눌러요 · 낱말만 싫으면 아래에 뜨는 낱말도 골라요</p>${r.sg.map((g, i) => `<button class="sn${mark.sel.has(i) ? ' on' : ''}" data-a="sg" data-v="${i}">${g.map(esc).join('<br>')}</button>${mark.sel.has(i) ? `<div class="wds">${wordsOf(g).map(w => `<button class="b${mark.words.has(w) ? ' on' : ''}" data-a="wd" data-v="${esc(w)}">${esc(w)}</button>`).join('')}</div>` : ''}`).join('')}`;
-}
-function reviveHtml() {
-  const ts = reviveTargets(), n = ts.reduce((a, x) => a + x.s.length, 0);
-  if (!n) return `<p class="small">거슬린 문장을 먼저 알려 주면, 최근 5턴 답에서 그 문장만 지워서 방을 풀어 줘요. 리롤이 아니라 돈이 안 들어요.</p>${S.R.undo ? '<div class="acts"><button class="b" data-a="undo">지난번 되살리기 되돌리기</button></div>' : ''}`;
-  return `<div class="h" style="margin-top:0">이 ${n}문장을 답에서 지워요</div>${ts.flatMap(x => x.s.map(s => `<div class="it"><div class="tp"><span class="tn" style="margin-left:0">${esc(turnOf(x.r))}</span></div><div class="q">${esc(s)}</div></div>`)).join('')}
-<div class="jnote">AI는 앞 답을 따라 써서, 거슬린 문장이 빠지면 다음 답부터 버릇이 풀려요 · 지운 건 되돌릴 수 있어요</div>`;
 }
 let mScope = 'room', fi = 0;
 let newVer = LS.get('newVer', '');
@@ -689,7 +665,7 @@ function boardHtml() {
   for (const x of (B?.st || [])) { const o = byM[x.m] || (byM[x.m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
   const sm = cur && byM[cur], top3 = sm ? Object.entries(sm.k).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
   const liked = LS.get('liked', {}), pages = B?.pages || 1, p = B?.p || 1, lo = Math.max(1, Math.min(p - 2, pages - 4)), hi = Math.min(pages, lo + 4);
-  return `<div class="jcard" style="margin-top:0"><div class="tp"><b>${esc(modelName(cur))}</b><span class="small">사람들이 거슬려 한 것</span></div>
+  return `<div class="jcard" style="margin-top:0"><div class="tp"><b>${esc(modelName(cur))}</b><span class="small">랙시들이 거슬려 한 것</span></div>
 <div class="pls">${top3.length && sm.n ? top3.map(([k, c]) => pill(k, ' ' + Math.round(100 * c / sm.n) + '%')).join('') : '<span class="small">아직 모인 숫자가 없어요 · 설정에서 「모델 버릇 통계에 보태기」를 켠 사람들 것이 모여요</span>'}</div></div>
 <div class="h"><span class="fl"><button class="b${bq.m === 'cur' ? ' on' : ''}" data-a="bm" data-v="cur">이 모델</button><button class="b${bq.m === 'all' ? ' on' : ''}" data-a="bm" data-v="all">전체</button></span><span class="r fl"><button class="b${bq.s === 'like' ? ' on' : ''}" data-a="bs" data-v="like">추천순</button><button class="b${bq.s === 'new' ? ' on' : ''}" data-a="bs" data-v="new">최신순</button></span></div>
 ${bBusy ? '<p class="small">불러오는 중…</p>' : (B?.rx || []).length ? B.rx.map(x => `<div class="jcard"><div class="tp"><b>${esc(modelName(x.m))}</b>${x.k.slice(0, 3).map(k => pill(k)).join('')}</div>
@@ -719,14 +695,13 @@ function setHtml() {
 <div class="jcard"><div class="tp"><b>언제 볼까요?</b></div>
 <div class="opt">${[['off', '끄기'], ['tap', '누를 때만'], ['auto', '3턴마다']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-a="mode" data-v="${k}">${l}</button>`).join('')}</div>
 <p class="small" style="margin:8px 0 0">3턴마다는 자동 관리가 켜져 있을 때만 돌아요 · 거슬린 문장을 알려 주면 그때도 봐요</p></div>
-${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>모델 버릇 통계에 보태기</b><small>AI 진단이 찾은 버릇 종류와 개수만 보내요(예: 울트라챗 · 반복 2) · 대화 글은 안 보내요 · 모이면 게시판 맨 위에 모델별로 나와요</small></div><button class="sw${LS.get('shareStats', true) ? ' on' : ''}" data-a="sst" role="switch" aria-label="모델 버릇 통계에 보태기"></button></div></div>` : ''}
+${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>모델 버릇 통계에 보태기</b><small>AI 진단이 찾은 버릇 종류와 개수만 보내요(예: 울트라챗 · 반복 2) · 대화 글은 안 보내요 · 모이면 처방 모음 탭 맨 위에 모델별로 나와요</small></div><button class="sw${LS.get('shareStats', true) ? ' on' : ''}" data-a="sst" role="switch" aria-label="모델 버릇 통계에 보태기"></button></div></div>` : ''}
 <div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>모델 기록·거슬린 문장·이 브라우저의 진단 · 키는 안 지워요</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
 }
 function helpHtml() {
   const row = (t, d) => `<div class="it"><b style="font-size:14px">${t}</b><div class="small" style="margin-top:3px">${d}</div></div>`;
   return row('자동 관리', '켜 두면 버릇이 보일 때 이 방에 맞는 처방전을 다음 메시지에 숨겨서 넣어요. 캐릭터 프롬이 늘 먼저예요.')
     + row('👎 거슬린 문장', '거슬린 문장을 톡 눌러 알려 주면 다음 진단과 처방전에 반영돼요.')
-    + row('🧹 되살리기', '알려 준 문장만 답에서 지워요. 리롤이 아니라 돈이 안 들고, 되돌릴 수 있어요.')
     + row('AI 진단', '설정에 Gemini 키를 넣으면 낱말 검사로 못 잡는 버릇까지 봐요.')
     + row('컴·폰 같이 쓰기', '처방전은 방을 열면 알아서 따라와요. 키와 설정은 기기마다 따로예요.')
     + `<p class="small" style="margin:12px 2px 0">지금 판 v${VER}${hasUpdate() ? ` · <a class="lnk" href="${RAW}" target="_blank" rel="noopener" style="text-decoration:none">${esc(newVer)} 업데이트 받기</a>` : ' · 최신이에요'}</p>`;
@@ -734,17 +709,15 @@ function helpHtml() {
 function foot() {
   if (view === 'help') return '';
   if (view === 'mark') return `<div class="ft"><button data-a="mcancel">취소</button><button class="go" data-a="msave">${mark.sel.size ? `알려 주기 · ${mark.sel.size}곳` : '알려 주기'}</button></div>`;
-  if (view === 'revive') { const n = reviveTargets().reduce((a, x) => a + x.s.length, 0); return `<div class="ft"><button data-a="back">닫기</button>${n ? '<button class="go" data-a="revivego">지우기</button>' : ''}</div>`; }
   if (view === 'share') return '<div class="ft"><button data-a="back">취소</button><button class="go" data-a="sharego">올리기</button></div>';
   if (view === 'lang') return `<div class="ft"><button data-a="back">취소</button>${lang && !lang.busy && lang.list.length ? '<button class="go" data-a="langgo">넣기</button>' : ''}</div>`;
   if (tab !== 'dx') return '';
-  const n = reviveTargets().reduce((a, x) => a + x.s.length, 0);
-  return `<div class="ft"><button data-a="mark">👎 거슬린 문장</button><button class="${n ? 'go' : ''}" data-a="revive">🧹 되살리기${n ? ' ' + n : ''}</button></div>`;
+  return `<div class="ft"><button data-a="mark">👎 거슬린 문장</button></div>`;
 }
 function render() {
   if (!open || !S) return;
   const y = pop.querySelector('.bd')?.scrollTop || 0, same = pop.dataset.v === tab + view;
-  pop.innerHTML = head() + '<div class="bd">' + (view === 'mark' ? markHtml() : view === 'lang' ? langHtml() : view === 'revive' ? reviveHtml() : view === 'share' ? shareHtml() : view === 'help' ? helpHtml() : tab === 'dx' ? dxHtml() : tab === 'model' ? modelHtml() : tab === 'board' ? boardHtml() : setHtml()) + '</div>' + foot();
+  pop.innerHTML = head() + '<div class="bd">' + (view === 'mark' ? markHtml() : view === 'lang' ? langHtml() : view === 'share' ? shareHtml() : view === 'help' ? helpHtml() : tab === 'dx' ? dxHtml() : tab === 'model' ? modelHtml() : tab === 'board' ? boardHtml() : setHtml()) + '</div>' + foot();
   pop.dataset.v = tab + view; if (same) pop.querySelector('.bd').scrollTop = y; posPop();
 }
 
@@ -778,14 +751,12 @@ pop.addEventListener('click', async e => {
       const user = LS.get('user', {}); user[r.id] = { m: r.m, c: cs.length ? cs : ['기타'], by: 'mark' }; LS.set('user', capObj(user, 3000));
     } else { delete S.R.marks[r.id]; saveRoom(); }
     view = 'main'; mark = null;
-    if (ss.length && canAI() && aiMode() !== 'off') { toast('알려 줬어요 · AI가 왜 거슬렸는지 보고 처방전을 고쳐요'); diagnose('manual'); } else if (ss.length) toast('알려 줬어요 · 되살리기로 이 문장을 지울 수 있어요');
+    if (ss.length && canAI() && aiMode() !== 'off') { toast('알려 줬어요 · AI가 왜 거슬렸는지 보고 처방전을 고쳐요'); diagnose('manual'); } else if (ss.length) toast('알려 줬어요 · 다음 진단과 처방전에 반영돼요');
   }
-  else if (a === 'revive') view = 'revive';
   else if (a === 'tip') tipAt = tipAt === +v ? -1 : +v;
-  else if (a === 'revivego') { t.setAttribute('disabled', ''); return revive(); }
   else if (a === 'lang') { if (!canAI()) { toast('뜻 보기는 키가 있어야 해요 · 설정을 봐 주세요'); return; } return langOpen(v); }
+  else if (a === 'undo') { t.setAttribute('disabled', ''); return undoFix(); }
   else if (a === 'langgo') { t.setAttribute('disabled', ''); return langFix(); }
-  else if (a === 'undo') return undoRevive();
   else if (a === 'mode') LS.set('aiMode', v);
   else if (a === 'mscope') mScope = v;
   else if (a === 'fp') fi = +v;
