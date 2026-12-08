@@ -185,15 +185,17 @@ const aiModelNow = () => { const want = LS.get('aiModel', ''); return OWN_MODELS
 const wonPer = () => { const p = OWN_PRICE[aiModelNow()]; return p ? Math.max(1, Math.round((6000 * p[0] + 700 * p[1]) / 1e6 * 1450)) : 0; };
 async function askAI(system, input) {
   const key = String(LS.get('key', '')).trim(); if (!key) throw new Error('설정에서 Gemini 키를 넣어 주세요');
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${aiModelNow()}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+  const vx = isVertex(key), who = vx ? 'Vertex' : 'Gemini';
+  const r = await fetch(vx ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${aiModelNow()}:generateContent` : `https://generativelanguage.googleapis.com/v1beta/models/${aiModelNow()}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4096, temperature: 0.3 },
       safetySettings: ['HARASSMENT', 'HATE_SPEECH', 'SEXUALLY_EXPLICIT', 'DANGEROUS_CONTENT'].map(c => ({ category: 'HARM_CATEGORY_' + c, threshold: 'BLOCK_NONE' })) }) });
   const j = await r.json().catch(() => null);
-  if (!r.ok) throw new Error('Gemini 오류 ' + r.status + (j?.error?.message ? ' · ' + j.error.message.slice(0, 80) : ''));
+  if (!r.ok) throw new Error(who + ' 오류 ' + r.status + ((r.status === 400 || r.status === 401) && /API key/i.test(j?.error?.message || '') ? ' · 키가 맞지 않아요(AIza… = Gemini, AQ.… = Vertex)' : r.status === 403 ? ' · 이 키로 쓸 수 없는 API예요(키를 만든 프로젝트에서 ' + (vx ? 'Vertex AI' : 'Generative Language') + ' API를 켜 주세요)' : r.status === 404 ? ' · 이 모델을 못 찾았어요 · 다른 모델을 골라 보세요' : r.status === 429 ? ' · 쓸 수 있는 양을 넘었어요 · 잠시 뒤에' : '') + (j?.error?.message ? ' · ' + j.error.message.slice(0, 80) : ''));
   const text = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
   if (!text) throw new Error(j?.promptFeedback?.blockReason ? '구글 필터가 막았어요' : 'AI 답이 비었어요');
   return text;
 }
+const isVertex = k => /^AQ./.test(String(k).trim());
 const canAI = () => !!String(LS.get('key', '')).trim();
 async function aiTest() {
   aiSt = '확인하는 중…'; if (open) render();
@@ -382,8 +384,9 @@ function shareNums() {
 }
 
 /* ---------- 모델 ---------- */
-function modelStats() {
+function modelStats(only) {
   const auto = LS.get('auto', {}), user = LS.get('user', {}), st = {};
+  if (only) { for (const k of Object.keys(auto)) if (!only.has(k)) delete auto[k]; for (const k of Object.keys(user)) if (!only.has(k)) delete user[k]; }
   const get = m => st[m] || (st[m] = { n: 0, bad: 0, a: {}, u: 0 });
   for (const v of Object.values(auto)) { if (!v.m) continue; const s = get(v.m); s.n++; if (v.c.length) s.bad++; v.c.forEach(k => { s.a[k] = (s.a[k] || 0) + 1; }); }
   for (const v of Object.values(user)) { if (!v.m) continue; const s = get(v.m); s.u++; v.c.forEach(k => { s.a[k] = (s.a[k] || 0) + 2; }); }
@@ -537,11 +540,13 @@ function reviveHtml() {
   return `<div class="h" style="margin-top:0">이 ${n}문장을 답에서 지워요</div>${ts.flatMap(x => x.s.map(s => `<div class="it"><div class="tp"><span class="tn" style="margin-left:0">${esc(turnOf(x.r))}</span></div><div class="q">${esc(s)}</div></div>`)).join('')}
 <div class="jnote">AI는 앞 답을 따라 써서, 거슬린 문장이 빠지면 다음 답부터 버릇이 풀려요 · 지운 건 되돌릴 수 있어요</div>`;
 }
+let mScope = 'room';
 function modelHtml() {
-  const st = modelStats(), cur = S.rs[S.rs.length - 1]?.m, hb = LS.get('habit', {});
-  if (!st.length) return '<p class="small">아직 기록이 없어요.</p>';
+  const st = modelStats(mScope === 'room' ? new Set(S.list.map(m => m._id)) : null), cur = S.rs[S.rs.length - 1]?.m, hb = LS.get('habit', {});
+  const seg = `<div class="opt" style="margin:0 0 12px"><button class="${mScope === 'room' ? 'on' : ''}" data-a="mscope" data-v="room">이 방</button><button class="${mScope === 'all' ? 'on' : ''}" data-a="mscope" data-v="all">내 방 전체</button></div>`;
+  if (!st.length) return seg + '<p class="small">아직 기록이 없어요.</p>';
   const list = [...st.filter(s => s.m === cur), ...st.filter(s => s.m !== cur)].slice(0, 6);
-  return `<p class="small" style="margin:0 0 10px">내 방들 전체 · 크랙이 답마다 붙인 모델 이름 그대로</p>` + list.map(s => { const p = Math.round(100 * s.bad / Math.max(1, s.n)); return `<div class="mc${s.m === cur ? ' cur' : ''}"><div class="tp"><b>${esc(modelName(s.m))}</b>${s.m === cur ? '<span class="pl g">지금</span>' : ''}<span class="r">답 ${s.n}${s.u ? ` · 거슬림 ${s.u}` : ''}</span></div>
+  return seg + `<p class="small" style="margin:0 0 10px">${mScope === 'room' ? '이 방 최근 답만 · 방마다 버릇이 달라서 따로 봐요' : '내가 연 방들을 다 합친 거예요'}</p>` + list.map(s => { const p = Math.round(100 * s.bad / Math.max(1, s.n)); return `<div class="mc${s.m === cur ? ' cur' : ''}"><div class="tp"><b>${esc(modelName(s.m))}</b>${s.m === cur ? '<span class="pl g">지금</span>' : ''}<span class="r">답 ${s.n}${s.u ? ` · 거슬림 ${s.u}` : ''}</span></div>
 <div class="jbar"><i><s style="width:${Math.min(100, p)}%"></s></i><b>${p}%</b></div>
 ${s.n < 10 ? '<p>아직 답이 적어서 보는 중이에요.</p>' : `${s.top.length ? `<div class="pls">${s.top.map(([k, v]) => pill(k, ' ' + Math.round(100 * v / s.n) + '%')).join('')}</div>` : '<p>눈에 띄는 버릇 없음 👍</p>'}${hb[s.m]?.length ? `<p>${esc(hb[s.m][0])}</p>` : ''}`}</div>`; }).join('')
     + '<div class="jnote">이 모델로 바꾸면 이 방 처방전이 없을 때도 그 모델 버릇에 맞는 기본 처방을 바로 넣어요</div>';
@@ -574,9 +579,9 @@ function setHtml() {
   const stOk = /^잘 돼요|쓸 수 있어요/.test(aiSt);
   return `<div class="jcard" style="margin-top:0">
 <div class="tp"><b>AI 진단</b><span class="small">말투 온도·유저 대행·호칭·같은 틀 반복까지</span></div>
-<div class="h" style="margin-top:12px">Gemini 키</div>
-<div class="jkey" style="margin-top:0"><input type="password" data-k="key" placeholder="AIza…" value="${esc(own)}" autocomplete="off" spellcheck="false"><button data-a="peek" style="background:#fff;color:#221E2E;border:1px solid #E6E1F0">보기</button><button data-a="keysave">저장</button></div>
-<p class="small" style="margin:6px 0 0">Google AI Studio에서 무료로 받을 수 있어요 · 한 번 저장하면 이 브라우저에 계속 남아요(기기마다 따로)</p>
+<div class="h" style="margin-top:12px">Gemini · Vertex 키${own ? `<span class="pl ${isVertex(own) ? "d" : "g"}" style="margin-left:4px">${isVertex(own) ? "Vertex" : "Gemini"}</span>` : ""}</div>
+<div class="jkey" style="margin-top:0"><input type="password" data-k="key" placeholder="AIza… 또는 AQ.…" value="${esc(own)}" autocomplete="off" spellcheck="false"><button data-a="peek" style="background:#fff;color:#221E2E;border:1px solid #E6E1F0">보기</button><button data-a="keysave">저장</button></div>
+<p class="small" style="margin:6px 0 0">Gemini 키(AIza…)는 Google AI Studio, Vertex 키(AQ.…)는 구글 클라우드 콘솔에서 받아요 · 키 모양으로 알아서 골라요 · 한 번 저장하면 이 브라우저에 계속 남아요(기기마다 따로)</p>
 <div class="h">모델</div><select data-k="model" style="width:100%;font:15px/1.4 inherit;padding:9px 10px;border:1px solid #E6E1F0;border-radius:11px;background:#fff;color:#221E2E">${OWN_MODELS.map(([id, n]) => `<option value="${esc(id)}"${id === m ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
 <p class="small" style="margin:6px 0 0">진단 한 번에 약 ${won}원</p>
 <div class="jrow" style="margin-top:12px"><div class="t"><small style="color:${aiSt ? (stOk ? '#2E7D57' : aiSt === '확인하는 중…' ? '#6F6981' : '#D2546E') : '#6F6981'};font-weight:700">${esc(aiSt || (own ? '저장됨 · 아직 확인 안 함' : '키를 넣어 주세요'))}</small></div><button class="b" data-a="aitest" ${canAI() ? '' : 'disabled'}>연결 테스트</button></div>
@@ -636,6 +641,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'revivego') { t.setAttribute('disabled', ''); return revive(); }
   else if (a === 'undo') return undoRevive();
   else if (a === 'mode') LS.set('aiMode', v);
+  else if (a === 'mscope') mScope = v;
   else if (a === 'keysave') { const k = pop.querySelector('input[data-k="key"]')?.value.trim() || ''; LS.set('key', k); aiSt = ''; toast(k ? '키를 저장했어요 · 연결 테스트를 눌러 보세요' : '키를 지웠어요'); }
   else if (a === 'peek') { const i = pop.querySelector('input[data-k="key"]'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; t.textContent = i.type === 'password' ? '보기' : '숨기기'; } return; }
   else if (a === 'aitest') { aiTest(); return; }
