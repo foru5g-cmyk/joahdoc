@@ -207,6 +207,7 @@ async function analyze(force) {
 const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는 진단 담당이다. 이야기를 이어 쓰지 않는다.
 [볼 것] [답 1]~[답 N]은 같은 방의 최근 AI 답(뒤로 갈수록 최근) · 각 답 위 [유저]는 그 답 직전 유저 메시지. 아래 종류만 본다. 대부분의 답은 정상 · 확실한 것만 잡음 · 없으면 items 빈 배열·rx 빈 문자열이 정답.
 사건: 억지로 끼워 넣은 사건·위기·제3자 난입·장르 급변(개연성은 앞 흐름·장르·세계관을 보고 스스로 판단 · 사건 자체는 이야기에 좋음 · 막을 건 억지·뜬금뿐) · 질문: 결정을 상대에게 넘기는 양자택일·의향 질문으로 끝냄 · 어미: 그 인물이 쓰던 어미 체계가 이유 없이 바뀜 · 표독: 이유 없이 말투가 날 서거나 비꼬거나 차가워짐 · 호칭: 부르던 호칭이 이유 없이 바뀜 · 대행: 유저 캐릭터의 대사·행동·속마음을 AI가 대신 씀 · 반복: 앞 답의 문장·묘사를 되풀이 · 고착: 답마다 같은 틀(같은 시작·같은 전개·같은 끝맺음)로 굳음 · 음침: 장면과 안 맞는 불길한 암시 · "조아닥이 중간 생략"은 답 문제 아님 · 봇이 매 답 쓰는 고정 양식(상태창·이미지·「이름ㅣ대사」 꼴·대사 뒤 번역)은 틀 아님(고착은 전개·감정 흐름이 답마다 같을 때만) · 어휘: 장면·캐릭터에 안 맞는 저속하거나 과한 낱말 · 급호감: 관계가 쌓인 과정 없이 갑자기 유저를 좋아하거나 고백·집착함(금사빠 · 유저가 이끌었거나 서사로 쌓인 건 아님) · 되묻기: 유저가 한 말을 「~라고?」처럼 그대로 되물으며 받는 걸 답마다 되풀이 · 외국어: 이 방에서 안 쓰던 언어 글자(한자·일본어 등)가 섞임(캐릭터가 원래 하는 영어 등 외국어 대사·번역은 아님) · 시점: 서술 시점이 바뀜
+[늘 먼저] 지금까지 쌓인 서사·관계와 그 흐름의 자연스러움 · 진단·처방은 이걸 거스르지 않음
 [문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것·이미 진행 중인 일(임신·출산·연애 등)에서 생기는 다양한 일(서사 연속 · 사건 아님) · [원래 모습]·[조아 인물 카드]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
 [사용자가 거슬려 한 문장]이 있으면 그게 왜 거슬렸는지를 먼저 판단하고(특정 낱말 하나 때문이면 그 낱말을 짚음) 같은 버릇을 다른 답에서도 찾는다. 사용자가 거슬려 한 건 [원래 모습]보다 우선해서 처방전에 넣는다(낱말이면 그 낱말과 비슷한 표현까지 묶어서 금지).
 [지금 처방전]이 있으면 효과를 보고 고쳐 쓴다(나아졌으면 줄이고, 그대로면 더 구체적으로 · 이번 답들에 근거가 없는 줄은 버림).
@@ -312,6 +313,7 @@ async function diagnose(why) {
     R.diagN = (R.diagN || 0) + 1;
     if (rx) { if (!R.rx && R.dropped) { R.back = (R.back || 0) + 1; R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = [...items.map(it => it.k), ...recent.slice(-3).flatMap(x => x.cats)].some(k => ASK_KINDS.includes(k)); R.rxCheck = null; } } R.clean = 0; }
     else if (R.rx && !R.rxPin && ++R.clean >= 2 + 2 * Math.min(R.back || 0, 2)) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; }
+    if (!R.rxAsk && /성격|말투|캐릭터|인물|관계|호칭|태도/.test(R.diag.dx)) { R.rxAsk = true; R.askDx = R.diag.dx.replace(/\*\*/g, '').slice(0, 60); }
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
     const auto = LS.get('auto', {}); for (const it of items) { if (R.ok?.[it.id]) continue; const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.c.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
     if (o.names && typeof o.names === 'object') R.names = { user: String(o.names.user || '').slice(0, 30), chars: (Array.isArray(o.names.chars) ? o.names.chars : []).map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 12) };
@@ -357,7 +359,9 @@ const RX_HEAD = '※ 조아닥 처방: 캐릭터 프롬·설정이 최우선 · 
 const hid = t => t ? (RX_HEAD + ' / ' + t.split('\n').filter(Boolean).join(' / ')).replace(/"/g, '」').slice(0, 1000) : '';
 const ASK_KINDS = ['표독', '호칭', '어미', '급호감', '어휘', '상태창', '이모티콘']; // 캐릭터성·양식이라 제작자가 일부러 만들었을 수도 있는 것
 const askFar = () => { const i = S.rs.findIndex(r => r.id === S.R.askId); return i < 0 || S.rs.length - 1 - i >= 20; };
-const ASK_LINE = '※ 위 처방 중 말투·성격·호칭·양식에 관한 줄이 캐릭터 프롬과 맞는지 보고, 이번 답 맨 끝에 [조아닥 확인: 맞음] 또는 [조아닥 확인: 어긋남 · 열 글자 안쪽] 하나만 · 설명·프롬 내용 쓰지 않음';
+const ASK_TAIL = ' 이번 답 맨 끝에 [조아닥 확인: 맞음] 또는 [조아닥 확인: 어긋남 · 열 글자 안쪽] 하나만 · 설명·프롬 내용 쓰지 않음';
+const askLine = () => S.R.rx ? ASK_LINE : `※ 조아닥이 이 방을 「${String(S.R.askDx || '').replace(/["」]/g, '')}」로 봤는데 캐릭터 프롬과 지금까지의 서사·관계에 자연스럽게 맞는지 보고,` + ASK_TAIL;
+const ASK_LINE = '※ 위 처방 중 말투·성격·호칭·양식에 관한 줄이 캐릭터 프롬과 지금까지의 서사·관계에 자연스럽게 맞는지 보고, 이번 답 맨 끝에 [조아닥 확인: 맞음] 또는 [조아닥 확인: 어긋남 · 열 글자 안쪽] 하나만 · 설명·프롬 내용 쓰지 않음';
 const CHECK_RE = /\n*\[조아닥 확인:?\s*([^\]]{0,400})\]/;
 const scrubCheck = () => { // 확인 줄이 여러 줄로 와서 글 조각이 나뉘어도 「]」까지 지움(최대 6조각)
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let cut = 0;
@@ -379,8 +383,9 @@ async function takeCheck(R, rs, c) { // 답 끝 확인 줄을 읽고 크랙 답�
   try { await api(c + '/messages/' + r.id, { method: 'PATCH', body: JSON.stringify({ message: next }) }); } catch (_) { return; }
   scrubCheck(); hideOff();
   R.rxCheck = { ok, say: say.slice(0, 80), at: Date.now() };
-  R.checks = [{ ok, say: say.slice(0, 80), rx: String(R.rx || '').split('\n').filter(l => l.startsWith('금지')).join(' / ').slice(0, 160) }, ...(R.checks || [])].slice(0, 5); // 쭉 모아 두고 다음 진단에 참고
-  if (!ok && !R.rxPin && R.rx) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); toast('캐릭터가 이 처방이 프롬과 안 맞는대요 · 처방을 뺐어요'); }
+  R.checks = [{ ok, say: say.slice(0, 80), rx: R.askMode === 'dx' ? '진단: ' + (R.askDx || '') : String(R.rx || '').split('\n').filter(l => l.startsWith('금지')).join(' / ').slice(0, 160) }, ...(R.checks || [])].slice(0, 5); // 쭉 모아 두고 다음 진단에 참고
+  if (R.askMode === 'dx') { if (R.diag) R.diag.chk = { ok, say: say.slice(0, 60) }; }
+  else if (!ok && !R.rxPin && R.rx) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); toast('캐릭터가 이 처방이 프롬과 안 맞는대요 · 처방을 뺐어요'); }
   LS.set('c:' + c, R); if (open) render();
 }
 const rxHidden = () => hid(currentRx().text);
@@ -434,13 +439,13 @@ const soon = ms => { clearTimeout(refreshT); refreshT = setTimeout(() => analyze
       if (rxOn && S && typeof d === 'string' && d.startsWith('42')) {
         const i = d.indexOf('['), a = JSON.parse(d.slice(i)), p = a[1];
         if (a[0] === 'send' && p && typeof p.message === 'string' && String(p.chatId) === S.c && S.c === chatId()) {
-          const ask = S.R.rxAsk && S.R.rx && askFar() ? ' / ' + ASK_LINE : '', line = rxHidden() + (rxHidden() ? ask : '');
+          const ask = S.R.rxAsk && (S.R.rx || S.R.askDx) && askFar() ? ' / ' + askLine() : '', base = rxHidden(), line = base ? base + ask : ask ? RX_HEAD + ask : '';
           // 조아가 아직 문체 보정을 안 붙였으면(조아닥이 먼저 도는 순서) 조아 몫 600자를 남겨 둠 · 조아는 2000자 넘으면 문체 보정을 건너뜀
           const joaLater = !/MEMO_STY |MEMO_NOTE/.test(p.message), room = joaLater ? p.message.length + line.length + 600 <= 2000 : clean(p.message).length + line.length < 1900;
           if (line && room) { // 조아가 먼저 붙인 숨은 메모는 길이에서 뺌
             d = d.slice(0, i) + JSON.stringify([a[0], { ...p, message: p.message + '\n[ ](# "MEMO_DOC ' + line + '")' }, ...a.slice(2)]);
-            if (!S.R.rxAt) { S.R.rxAt = Date.now(); saveRoom(); }
-            if (ask) { S.R.rxAsk = false; S.R.askId = S.rs[S.rs.length - 1]?.id || ''; saveRoom(); hideOn(); }
+            if (base && !S.R.rxAt) { S.R.rxAt = Date.now(); saveRoom(); }
+            if (ask) { S.R.askMode = S.R.rx ? 'rx' : 'dx'; S.R.rxAsk = false; S.R.askId = S.rs[S.rs.length - 1]?.id || ''; saveRoom(); hideOn(); }
           }
         }
       }
@@ -701,7 +706,7 @@ function dxHtml() {
   const rx = currentRx(), eff = rx.text && R.rxAt ? effectText() : '', effBad = /다시 걸린/.test(eff);
   const nums = shareNums();
   return `<div class="hero" style="--hb:${tone[0]};--rc:${tone[1]};--rb:${tone[2]};--p:${bad5 * 20}"><div class="ring"><span>${bad5}/5</span></div><div class="t"><b>${title}</b>${d && fresh && Array.isArray(d.why) ? tipHtml(d.why) : ''}
-<small>${fromR ? `${esc(turnOf(fromR))} 답부터 굳었어요 · <button class="lnk" data-a="goto" data-v="${fromR.id}">그 답 보기</button>` : (warm ? `처음 ${WARM}턴은 버릇을 안 봐요 · 지금 ${rs.length}턴` : `최근 5턴 중 ${bad5}턴에 버릇`)}${d && fresh ? ` · ${esc(d.turn)} AI 진단` : ''}</small>
+${d && fresh && d.chk ? `<small style="color:${d.chk.ok ? '#2E7D57' : '#D2546E'};font-weight:700">${d.chk.ok ? '캐릭터 프롬과도 맞대요 ✓' : '캐릭터 프롬과는 어긋난대요 · ' + esc(d.chk.say.replace(/^어긋남\s*·?\s*/, ''))}</small>` : ''}<small>${fromR ? `${esc(turnOf(fromR))} 답부터 굳었어요 · <button class="lnk" data-a="goto" data-v="${fromR.id}">그 답 보기</button>` : (warm ? `처음 ${WARM}턴은 버릇을 안 봐요 · 지금 ${rs.length}턴` : `최근 5턴 중 ${bad5}턴에 버릇`)}${d && fresh ? ` · ${esc(d.turn)} AI 진단` : ''}</small>
 ${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join('')}</div>` : ''}</div></div>
 <div class="jcard"><div class="jrow"><div class="t"><b>자동 관리</b><small>버릇이 보이면 이 방에 맞는 처방전을 다음 메시지에 조용히 넣어요</small></div><button class="sw${rxOn ? ' on' : ''}" data-a="auto" role="switch" aria-checked="${rxOn}" aria-label="자동 관리"></button></div></div>
 <div class="h">최근 ${strip.length}턴<span class="r">${aiBusy ? 'AI가 보는 중…' : canAI() ? '<button class="lnk" data-a="dxnow">지금 AI 진단</button>' : '<button class="lnk" data-a="tab" data-v="set">AI 진단 켜기</button>'}</span></div>
