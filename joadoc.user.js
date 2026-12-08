@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.1.0
+// @version      0.1.1
 // @description  크랙 롤플 버릇·오류를 찾아 주는 조아메모리 짝꿍 · 모델별 고질병 · 방 되살리기
 // @match        https://crack.wrtn.ai/*
-// @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joadoc.user.js
-// @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahmemory/refs/heads/main/joadoc.user.js
+// @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
+// @downloadURL  https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
 // @grant        none
 // ==/UserScript==
 
@@ -264,33 +264,33 @@ css.textContent = `
 #jd-btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;flex:none;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #jd-btn svg{width:17px;height:17px}#jd-btn.on{background:#221E2E!important;border-color:#221E2E!important;color:#fff!important}
 #jd-btn[data-dot]::after{content:"";position:absolute;right:-1px;top:-1px;width:8px;height:8px;border-radius:50%;background:var(--jd-dot);border:1.5px solid #fff}
-#jd-pop{position:fixed;z-index:2147483645;background:#fff;color:#221E2E;border:1px solid #E6E1F0;border-radius:20px;box-shadow:0 12px 40px rgba(34,30,46,.14);font:400 14px/1.5 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.2px;display:flex;flex-direction:column;overflow:hidden}
+#jd-pop{position:fixed;z-index:2147483645;background:#fff;color:#221E2E;border:1px solid #E6E1F0;border-radius:20px;box-shadow:0 12px 40px rgba(34,30,46,.14);font:400 14.5px/1.6 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.2px;display:flex;flex-direction:column;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
 #jd-pop *{box-sizing:border-box}#jd-pop button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#jd-pop .hd{display:flex;align-items:center;gap:8px;padding:14px 16px 0}#jd-pop .hd b{font-size:15px;font-weight:800}#jd-pop .hd .x{margin-left:auto;color:#A9A4B5;padding:4px 6px;font-size:18px;line-height:1}
-#jd-pop .tabs{display:flex;gap:18px;padding:0 16px;border-bottom:1px solid #EFECF5;margin-top:8px}
-#jd-pop .tabs button{padding:8px 0 9px;color:#8C869C;font-weight:600;font-size:13.5px;border-bottom:2px solid transparent}#jd-pop .tabs button.on{color:#221E2E;border-color:#221E2E}
-#jd-pop .bd{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;overscroll-behavior:contain;scrollbar-gutter:stable}
-#jd-pop .big{font-size:22px;font-weight:800;line-height:1.25}#jd-pop .sm{font-size:12.5px;color:#8C869C}
-#jd-pop .h{font-size:12px;font-weight:700;color:#8C869C;margin:16px 0 6px}
-#jd-pop .row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #F1EEF6}#jd-pop .row:first-of-type{border-top:0}
-#jd-pop .row .l{flex:1;min-width:0}#jd-pop .row .r{color:#8C869C;font-size:12.5px;white-space:nowrap}
-#jd-pop .snip{display:block;color:#8C869C;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#jd-pop .dot{width:8px;height:8px;border-radius:50%;flex:none}
-#jd-pop .strip{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;margin-top:4px}#jd-pop .cell{height:18px;border-radius:4px;background:#F1EEF6}#jd-pop .cell.src{outline:2px solid #221E2E;outline-offset:1px}#jd-pop .cell.mk{box-shadow:inset 0 -3px 0 #221E2E}
-#jd-pop .axis{display:flex;justify-content:space-between;font-size:11px;color:#A9A4B5;margin-top:4px}
-#jd-pop .note{background:#F6F4FB;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}
-#jd-pop .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-#jd-pop .b{padding:8px 13px;border-radius:999px;border:1px solid #E6E1F0;font-size:13px;font-weight:700;color:#221E2E;background:#fff}#jd-pop .b.go{background:#221E2E;border-color:#221E2E;color:#fff}#jd-pop .b[disabled]{opacity:.4;pointer-events:none}
-#jd-pop .sent{display:block;width:100%;padding:8px 10px;border-radius:10px;margin-top:4px;background:#F6F4FB;font-size:13.5px;line-height:1.5}#jd-pop .sent.on{background:#FDECEA;box-shadow:inset 3px 0 0 #E5675A}
-#jd-pop .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}#jd-pop .chip{padding:5px 11px;border-radius:999px;border:1px solid #E6E1F0;font-size:12.5px;color:#565068}#jd-pop .chip.on{background:#221E2E;border-color:#221E2E;color:#fff}
-#jd-pop .mc{border:1px solid #EFECF5;border-radius:14px;padding:12px 14px;margin-top:10px}#jd-pop .mc.cur{border-color:#221E2E}
-#jd-pop .mt{display:flex;align-items:center;gap:6px;font-size:14.5px}#jd-pop .mt .r{margin-left:auto;color:#8C869C;font-size:12px;white-space:nowrap}
-#jd-pop .mrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-top:10px}#jd-pop .mrow b{font-size:16px;min-width:42px;text-align:right}
+#jd-pop .hd{display:flex;align-items:baseline;gap:8px;padding:16px 18px 0}#jd-pop .hd b{font-size:16px;font-weight:800}#jd-pop .hd .x{margin-left:auto;align-self:center;color:#A9A4B5;padding:4px 6px;font-size:20px;line-height:1}
+#jd-pop .tabs{display:flex;gap:22px;padding:0 18px;border-bottom:1px solid #EFECF5;margin-top:10px}
+#jd-pop .tabs button{padding:9px 0 10px;color:#8C869C;font-weight:700;font-size:14.5px;border-bottom:2px solid transparent}#jd-pop .tabs button.on{color:#221E2E;border-color:#221E2E}
+#jd-pop .bd{flex:1;min-height:0;overflow-y:auto;padding:16px 18px 20px;overscroll-behavior:contain;scrollbar-gutter:stable}
+#jd-pop .big{font-size:21px;font-weight:800;line-height:1.3}#jd-pop .sm{font-size:13px;color:#6F6981;line-height:1.55}
+#jd-pop .h{font-size:13px;font-weight:800;color:#4A4558;margin:22px 0 6px}
+#jd-pop .row{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-top:1px solid #F1EEF6}#jd-pop .row:first-of-type{border-top:0}
+#jd-pop .row .l{flex:1;min-width:0;font-weight:600}#jd-pop .row .r{color:#6F6981;font-size:12.5px;white-space:nowrap;padding-top:2px}
+#jd-pop .snip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#6F6981;font-size:13px;font-weight:400;line-height:1.55;margin-top:2px}
+#jd-pop .dot{width:9px;height:9px;border-radius:50%;flex:none;margin-top:8px}
+#jd-pop .strip{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;margin-top:6px}#jd-pop .cell{height:20px;border-radius:5px;background:#F1EEF6}#jd-pop .cell.src{outline:2px solid #221E2E;outline-offset:1px}#jd-pop .cell.mk{box-shadow:inset 0 -3px 0 #221E2E}
+#jd-pop .axis{display:flex;justify-content:space-between;font-size:12px;color:#8C869C;margin-top:6px}
+#jd-pop .note{background:#F6F4FB;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.6;margin-top:12px}
+#jd-pop .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#jd-pop .b{padding:9px 15px;border-radius:999px;border:1px solid #E6E1F0;font-size:13.5px;font-weight:700;color:#221E2E;background:#fff}#jd-pop .b.go{background:#221E2E;border-color:#221E2E;color:#fff}#jd-pop .b[disabled]{opacity:.4;pointer-events:none}
+#jd-pop .sent{display:block;width:100%;padding:10px 12px;border-radius:12px;margin-top:6px;background:#F6F4FB;font-size:14px;line-height:1.6}#jd-pop .sent.on{background:#FDECEA;box-shadow:inset 3px 0 0 #E5675A}
+#jd-pop .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#jd-pop .chip{padding:6px 13px;border-radius:999px;border:1px solid #E6E1F0;font-size:13px;font-weight:600;color:#565068}#jd-pop .chip.on{background:#221E2E;border-color:#221E2E;color:#fff}
+#jd-pop .mc{border:1px solid #EFECF5;border-radius:16px;padding:14px 16px;margin-top:12px}#jd-pop .mc.cur{border-color:#221E2E}
+#jd-pop .mt{display:flex;align-items:center;gap:6px;font-size:15px}#jd-pop .mt .r{margin-left:auto;color:#6F6981;font-size:12.5px;white-space:nowrap}
+#jd-pop .mrow{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:12px}#jd-pop .mrow b{font-size:17px;min-width:44px;text-align:right}
 #jd-pop .bar{height:8px;border-radius:4px;background:#F1EEF6;overflow:hidden}#jd-pop .bar i{display:block;height:100%;background:#E5675A;border-radius:4px}
-#jd-pop .ics{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}#jd-pop .ic{font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff)}
-#jd-pop .rx{background:#221E2E;color:#EEEAF6;border-radius:12px;padding:10px 12px;font:12px/1.65 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:keep-all}
-#jd-pop .tg{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;background:#F1EEF6;color:#8C869C}#jd-pop .tg.k{background:#E6F4EC;color:#2E7D57}#jd-pop .tg.w{background:#FDF1E3;color:#C46A1A}
-#jd-pop .sw{position:relative;width:40px;height:24px;border-radius:12px;background:#D9D4E3;flex:none;transition:background .15s}#jd-pop .sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}#jd-pop .sw.on{background:#221E2E}#jd-pop .sw.on::after{left:19px}
+#jd-pop .ics{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}#jd-pop .ic{font-size:13px;font-weight:700;border-radius:999px;padding:4px 11px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff)}
+#jd-pop .rx{background:#F6F4FB;border-radius:14px;padding:12px 14px;border-left:3px solid #9B87E8}#jd-pop .rx .rh{font-size:12.5px;color:#6F6981;margin-bottom:6px}#jd-pop .rx .rl{font-size:14px;line-height:1.6;padding:3px 0}
+#jd-pop .tg{font-size:12px;font-weight:700;border-radius:7px;padding:2px 8px;background:#F1EEF6;color:#6F6981;white-space:nowrap}#jd-pop .tg.k{background:#E6F4EC;color:#2E7D57}#jd-pop .tg.w{background:#FDF1E3;color:#C46A1A}
+#jd-pop .sw{position:relative;width:44px;height:26px;border-radius:13px;background:#D9D4E3;flex:none;transition:background .15s;margin-top:2px}#jd-pop .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}#jd-pop .sw.on{background:#221E2E}#jd-pop .sw.on::after{left:21px}
 #jd-toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483647;background:#221E2E;color:#fff;border-radius:14px;padding:10px 16px;font:600 13px/1.4 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(34,30,46,.25)}
 `;
 (document.head || document.documentElement).appendChild(css);
@@ -393,7 +393,7 @@ function rxHtml() {
   return `<div class="row" style="padding-top:0"><span class="l"><b>다음 답에 숨겨 넣기</b><span class="snip">내 메시지 맨 아래에 안 보이게 붙어요 · 보낸 뒤엔 앞 메시지에서 떼요</span></span><button class="sw${rxOn ? ' on' : ''}" data-a="rx" role="switch" aria-checked="${rxOn}" aria-label="숨겨 넣기"></button></div>
 <div class="h">지금 들어가는 줄 ${ls.length ? ls.length + '개' : ''}</div>
 ${ls.length ? ls.map(x => `<div class="row"><span class="dot" style="background:${CATS[x.k].color}"></span><span class="l">${CATS[x.k].name}<span class="snip" style="white-space:normal">${esc(x.why)}</span></span><span class="tg ${x.kind === '상시' ? 'w' : 'k'}">${x.kind}</span></div>`).join('') : '<p class="sm">넣을 게 없어요 · 문제가 생기면 그 줄만 들어가요</p>'}
-${txt ? `<div class="h">실제로 들어가는 글</div><div class="rx">${esc(txt.split(' / ').join('\n'))}</div>` : ''}
+${txt ? `<div class="h">실제로 들어가는 글</div><div class="rx"><div class="rh">${esc(RX_HEAD)}</div>${txt.split(' / ').slice(1).map(l => `<div class="rl">${esc(l)}</div>`).join('')}</div>` : ''}
 ${joaHasQ ? '<div class="note">질문 끝맺음은 조아 문체 보정이 이미 넣고 있어서 빼요</div>' : ''}`;
 }
 function render() {
