@@ -378,6 +378,38 @@ async function revive() {
   toast(ok ? `답 ${ok}개에서 그 문장을 지웠어요 · 새로고침하면 화면에도 보여요` : '못 지웠어요 · 잠시 뒤 다시 해 주세요');
   view = 'main'; await analyze(true).catch(() => {}); render();
 }
+let lang = null; // { id, busy, err, list: [{ s, w, mean, fixed }] }
+const LANG_SYS = '[조아닥] 한국어 롤플 문장에 섞여 튄 외국 글자를 고친다. 이야기를 이어 쓰지 않는다.\n[출력] JSON 하나만: {"list":[{"n":문장 번호,"w":"튄 글자 그대로","mean":"그 글자 뜻 · 한국어 짧게","fixed":"고친 문장"}]}\n[고치는 법] 튄 글자만 앞뒤 맥락에 맞는 한국어로 바꿈 · 나머지는 한 글자도 안 바꿈 · 캐릭터가 일부러 하는 외국어 대사는 그대로';
+async function langOpen(id) {
+  const rr = S.rs.find(x => x.id === id); if (!rr) return;
+  const ss = rr.ss.filter(x => RE_FOREIGN.test(x) && rr.raw.includes(x)).slice(0, 6);
+  view = 'lang'; lang = { id, busy: true, err: '', list: [] }; render();
+  if (!ss.length) { lang.busy = false; lang.err = '고칠 글자를 못 찾았어요'; return render(); }
+  try {
+    const o = JSON.parse(String(await askAI(LANG_SYS, ss.map((x, i) => '[' + (i + 1) + '] ' + x).join('\n'))).replace(/^```(?:json)?|```$/g, '').trim());
+    lang.list = (o.list || []).map(x => ({ s: ss[(Number(x.n) || 0) - 1], w: String(x.w || '').slice(0, 20), mean: String(x.mean || '').slice(0, 60), fixed: String(x.fixed || '').trim() }))
+      .filter(x => x.s && x.fixed && x.fixed !== x.s && !RE_FOREIGN.test(x.fixed));
+    if (!lang.list.length) lang.err = 'AI가 고칠 곳을 못 찾았어요';
+  } catch (e) { lang.err = '못 했어요 · ' + (e.message || ''); }
+  lang.busy = false; if (view === 'lang') render();
+}
+async function langFix() {
+  const rr = S.rs.find(x => x.id === lang?.id); if (!rr || !lang.list.length) return;
+  let next = rr.raw; for (const x of lang.list) next = next.replace(x.s, x.fixed);
+  try {
+    await api(S.c + '/messages/' + rr.id, { method: 'PATCH', body: JSON.stringify({ message: next }) });
+    const back = await api(S.c + '/messages/' + rr.id), got = msgText(back?.data || back);
+    S.R.undo = { [rr.id]: rr.raw }; saveRoom();
+    toast(got && got.replace(/\r/g, '') === next ? '고쳤어요 · 새로고침하면 화면에도 보여요' : '고쳤는데 확인이 안 돼요 · 새로고침해서 봐 주세요');
+  } catch (_) { toast('못 고쳤어요 · 잠시 뒤 다시 해 주세요'); }
+  view = 'main'; lang = null; await analyze(true).catch(() => {}); render();
+}
+function langHtml() {
+  if (lang.busy) return '<p class="small">AI가 뜻을 보는 중…</p>';
+  if (lang.err) return `<p class="small">${esc(lang.err)}</p>`;
+  return `<div class="h" style="margin-top:0">튄 글자 ${lang.list.length}곳 · 넣기 누르면 답을 고쳐요</div>${lang.list.map(x => `<div class="it"><div class="tp"><span class="tn" style="margin-left:0">${esc(x.w)} = ${esc(x.mean)}</span></div><div class="q">${esc(x.s)}</div><div class="q" style="margin-top:6px;color:#2E7D57">→ ${esc(x.fixed)}</div></div>`).join('')}
+<div class="jnote">튄 글자만 바꾸고 나머지는 그대로예요 · 고친 건 되살리기 창에서 되돌릴 수 있어요</div>`;
+}
 async function undoRevive() {
   const u = S?.R.undo; if (!u) return;
   let ok = 0;
@@ -540,7 +572,7 @@ async function openPop() {
 function closePop() { open = false; mark = null; view = 'main'; wipeAsk = false; btn.classList.remove('on'); pop.remove(); }
 function head() {
   if (view === 'mark' && mark) { const r = S.rs[S.rs.length - 1 - mark.back]; return `<div class="hd"><span class="ic">${ICON}</span><b>${esc(turnOf(r).replace(/ 답$/, ''))} 답</b><span class="sub">${esc(modelName(r.m))}</span><span style="margin-left:auto;display:flex;gap:4px"><button class="b" data-a="mback" ${mark.back >= Math.min(4, S.rs.length - 1) ? 'disabled' : ''}>‹</button><button class="b" data-a="mfwd" ${mark.back ? '' : 'disabled'}>›</button></span></div>`; }
-  const sub = view === 'revive' ? '방 되살리기' : view === 'share' ? '게시판에 올리기' : view === 'help' ? '사용법' : 'v' + VER;
+  const sub = view === 'lang' ? '튄 글자 고치기' : view === 'revive' ? '방 되살리기' : view === 'share' ? '게시판에 올리기' : view === 'help' ? '사용법' : 'v' + VER;
   return `<div class="hd">${view === 'main' ? `<span class="ic">${ICON}</span>` : '<button class="bk" data-a="back" aria-label="뒤로">‹</button>'}<b>조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}<span class="sub">${sub}</span>${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="${esc(newVer)} 업데이트 받기">↑ ${esc(newVer)}</a>` : ''}<button class="x" data-a="close" aria-label="닫기">×</button></div>`
     + (view === 'main' ? `<div class="seg">${[['dx', '진단'], ['model', '모델'], ['board', '게시판'], ['set', '설정']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>` : '');
 }
@@ -569,7 +601,7 @@ ${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join(''
 <div class="h">처방전${rx.text ? (R.rxPin ? '<span class="pl d">고정</span>' : rxOn ? '<span class="pl g">넣는 중</span>' : '<span class="pl m">자동 꺼짐</span>') : ''}${eff ? `<span class="r"><span class="pl" style="--c:${effBad ? '#E5675A' : '#2E7D57'}">${esc(eff.replace('넣은 뒤 ', ''))}</span></span>` : ''}</div>
 ${rx.text ? `<div class="rx" style="margin-top:0">${rxHtml(rx.text)}</div>
 <div class="acts">${rx.from === 'ai' ? `<button class="b" data-a="pin">${R.rxPin ? '고정 풀기' : '고정하기'}</button>${BOARD && nums ? '<button class="b" data-a="share">게시판에 올리기</button>' : ''}` : '<span class="small">기본 처방 · AI 진단을 켜면 이 방 인물 이름을 넣어서 써요</span>'}${S.note ? '<span class="pl m" style="align-self:center">조아 인물 카드 반영</span>' : ''}</div>` : '<p class="small" style="margin:0">버릇이 보이면 이 방에 맞는 처방전이 여기 생겨요.</p>'}
-${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r }) => { const it = (R.diag?.items || []).find(x => x.id === r.id); const q = it?.q || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => r.cats.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${r.cats.slice(0, 3).map(k => pill(k)).join('')}<span class="tn">${esc(turnOf(r))}</span><button class="fx" data-a="fdel" data-v="${r.id}" aria-label="버릇 아님 · 빼기">×</button></div><div class="q">${esc(q)}</div></div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
+${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r }) => { const it = (R.diag?.items || []).find(x => x.id === r.id); const q = it?.q || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => r.cats.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${r.cats.slice(0, 3).map(k => pill(k)).join('')}<span class="tn">${esc(turnOf(r))}</span><button class="fx" data-a="fdel" data-v="${r.id}" aria-label="버릇 아님 · 빼기">×</button></div><div class="q">${esc(q)}</div>${r.cats.includes('외국어') ? `<div class="acts" style="margin-top:6px"><button class="b" data-a="lang" data-v="${r.id}">뜻 보고 고치기</button></div>` : ''}</div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
 ${(R.hist || []).length > 1 ? `<div class="h">지난 진단</div><div class="log">${R.hist.slice(1, 5).map(h => `<div><span>${esc(h.t)}</span>${esc(h.dx)}</div>`).join('')}</div>` : ''}`;
 }
 function markHtml() {
@@ -656,6 +688,7 @@ function foot() {
   if (view === 'mark') return `<div class="ft"><button data-a="mcancel">취소</button><button class="go" data-a="msave">${mark.sel.size ? `알려 주기 · ${mark.sel.size}곳` : '알려 주기'}</button></div>`;
   if (view === 'revive') { const n = reviveTargets().reduce((a, x) => a + x.s.length, 0); return `<div class="ft"><button data-a="back">닫기</button>${n ? '<button class="go" data-a="revivego">지우기</button>' : ''}</div>`; }
   if (view === 'share') return '<div class="ft"><button data-a="back">취소</button><button class="go" data-a="sharego">올리기</button></div>';
+  if (view === 'lang') return `<div class="ft"><button data-a="back">취소</button>${lang && !lang.busy && lang.list.length ? '<button class="go" data-a="langgo">넣기</button>' : ''}</div>`;
   if (tab !== 'dx') return '';
   const n = reviveTargets().reduce((a, x) => a + x.s.length, 0);
   return `<div class="ft"><button data-a="mark">👎 거슬린 문장</button><button class="${n ? 'go' : ''}" data-a="revive">🧹 되살리기${n ? ' ' + n : ''}</button></div>`;
@@ -663,7 +696,7 @@ function foot() {
 function render() {
   if (!open || !S) return;
   const y = pop.querySelector('.bd')?.scrollTop || 0, same = pop.dataset.v === tab + view;
-  pop.innerHTML = head() + '<div class="bd">' + (view === 'mark' ? markHtml() : view === 'revive' ? reviveHtml() : view === 'share' ? shareHtml() : view === 'help' ? helpHtml() : tab === 'dx' ? dxHtml() : tab === 'model' ? modelHtml() : tab === 'board' ? boardHtml() : setHtml()) + '</div>' + foot();
+  pop.innerHTML = head() + '<div class="bd">' + (view === 'mark' ? markHtml() : view === 'lang' ? langHtml() : view === 'revive' ? reviveHtml() : view === 'share' ? shareHtml() : view === 'help' ? helpHtml() : tab === 'dx' ? dxHtml() : tab === 'model' ? modelHtml() : tab === 'board' ? boardHtml() : setHtml()) + '</div>' + foot();
   pop.dataset.v = tab + view; if (same) pop.querySelector('.bd').scrollTop = y; posPop();
 }
 
@@ -687,7 +720,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'mback' || a === 'mfwd') { mark.back += a === 'mback' ? 1 : -1; const r = S.rs[S.rs.length - 1 - mark.back]; mark.sel = selOf(r, S.R.marks[r.id]); mark.words = new Set(S.R.marks[r.id]?.w || []); }
   else if (a === 'wd') { mark.words.has(v) ? mark.words.delete(v) : mark.words.add(v); }
   else if (a === 'sg') { const i = +v; mark.sel.has(i) ? mark.sel.delete(i) : mark.sel.add(i); }
-  else if (a === 'mcancel' || a === 'back') { view = 'main'; mark = null; }
+  else if (a === 'mcancel' || a === 'back') { view = 'main'; mark = null; lang = null; }
   else if (a === 'msave') {
     const r = S.rs[S.rs.length - 1 - mark.back], ss = [...mark.sel].sort((x, y) => x - y).flatMap(i => r.sg[i]);
     if (ss.length) {
@@ -700,6 +733,8 @@ pop.addEventListener('click', async e => {
   }
   else if (a === 'revive') view = 'revive';
   else if (a === 'revivego') { t.setAttribute('disabled', ''); return revive(); }
+  else if (a === 'lang') { if (!canAI()) { toast('뜻 보기는 키가 있어야 해요 · 설정을 봐 주세요'); return; } return langOpen(v); }
+  else if (a === 'langgo') { t.setAttribute('disabled', ''); return langFix(); }
   else if (a === 'undo') return undoRevive();
   else if (a === 'mode') LS.set('aiMode', v);
   else if (a === 'mscope') mScope = v;
