@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.2.6
+// @version      0.2.7
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.2.6', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.2.7', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -615,7 +615,8 @@ const whyTip = (label, i) => `<button class="jq${tipAt === i ? ' on' : ''}" data
 const whyList = (s, why) => { const left = why.map((y, i) => ({ ...y, i })), used = []; String(s).replace(/\*\*(.+?)\*\*/g, (a, x) => { const k = left.findIndex(y => y.t === x || x.includes(y.t) || y.t.includes(x)); if (k >= 0) used.push({ x, ...left.splice(k, 1)[0] }); return a; }); return { used, left }; };
 const emphWhy = (s, why) => { const { used, left } = whyList(s, why); let out = esc(s).replace(/\*\*(.+?)\*\*/g, (a, x) => { const u = used.find(y => esc(y.x) === x); return u ? whyTip(`<em>${x}</em>`, u.i) : `<em>${x}</em>`; });
   if (left.length) out += ' ' + whyTip('<span class="jqm">?</span>', left[0].i); return out; };
-const tipHtml = why => { const y = why[tipAt]; return y ? `<div class="jqb"><b>${esc(y.t)}</b><p>${esc(y.w)}</p></div>` : ''; };
+const noSet = t => String(t || '').replace(/(?:(?:캐릭터|인물)\s*)?설정/g, '이 방 앞쪽 모습');
+const tipHtml = why => { const y = why[tipAt]; return y ? `<div class="jqb"><b>${esc(noSet(y.t))}</b><p>${esc(noSet(y.w))}</p></div>` : ''; };
 const rxHtml = t => esc(t).split('\n').map(l => l.startsWith('#') ? `<span class="t">${l}</span>` : l).join('\n');
 
 function boxWhy(r, i) {
@@ -629,7 +630,7 @@ function dxHtml() {
   const d = R.diag, last5 = rs.slice(-5), bad5 = last5.filter(r => r.cats.length).length, fresh = d && rs.some(r => r.id === R.diagAt);
   const tone = bad5 >= 3 ? ['#FFF1EE', '#E5675A', '#F6DAD5'] : bad5 ? ['#FFF6EC', '#E0883A', '#F6E3CC'] : ['#EEF8F2', '#2E7D57', '#D3EADC'];
   const kinds = [...new Set(last5.flatMap(r => r.cats))];
-  const title = d && fresh && d.dx ? emphWhy(d.dx, Array.isArray(d.why) ? d.why : []) : bad5 >= 3 ? '방이 굳는 중이에요' : bad5 ? '살짝 튀는 중이에요' : '지금은 괜찮아요';
+  const title = d && fresh && d.dx ? emphWhy(noSet(d.dx), (Array.isArray(d.why) ? d.why : []).map(y => ({ ...y, t: noSet(y.t) }))) : bad5 >= 3 ? '방이 굳는 중이에요' : bad5 ? '살짝 튀는 중이에요' : '지금은 괜찮아요';
   const fromR = d?.from && rs.find(r => r.id === d.from);
   let src = -1; for (let i = rs.length - 1; i >= Math.max(0, rs.length - 6); i--) { if (rs[i].cats.length) src = i; else if (src >= 0) break; }
   const strip = rs.slice(-15), off = rs.length - strip.length;
