@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.2.4
+// @version      0.2.5
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.2.4', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.2.5', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -607,6 +607,12 @@ function head() {
 const emph = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>');
 const rxHtml = t => esc(t).split('\n').map(l => l.startsWith('#') ? `<span class="t">${l}</span>` : l).join('\n');
 
+function boxWhy(r, i) {
+  const a = S.rs[i - 1], b = S.rs[i - 2]; if (!a || !b) return '';
+  if (r.cats.includes('이모티콘')) { const k = r.kao.find(k => a.kao.includes(k) && b.kao.includes(k)); if (k) return k + ' · 3답 연속 같은 이모티콘'; }
+  if (r.cats.includes('상태창')) { const k = Object.keys(r.box).find(k => a.box[k] === r.box[k] && b.box[k] === r.box[k]); if (k) return (boxLines(clean(r.raw)).find(l => l.startsWith(k)) || k) + ' · 3답 연속 같은 상태창'; }
+  return '';
+}
 function dxHtml() {
   const rs = S.rs, R = S.R; if (!rs.length) return '<p class="small">아직 AI 답이 없어요.</p>';
   const d = R.diag, last5 = rs.slice(-5), bad5 = last5.filter(r => r.cats.length).length, fresh = d && rs.some(r => r.id === R.diagAt);
@@ -629,7 +635,7 @@ ${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join(''
 <div class="h">처방전${rx.text ? (R.rxPin ? '<span class="pl d">고정</span>' : rxOn ? '<span class="pl g">넣는 중</span>' : '<span class="pl m">자동 꺼짐</span>') : ''}${eff ? `<span class="r"><span class="pl" style="--c:${effBad ? '#E5675A' : '#2E7D57'}">${esc(eff.replace('넣은 뒤 ', ''))}</span></span>` : ''}</div>
 ${rx.text ? `<div class="rx" style="margin-top:0">${rxHtml(rx.text)}</div>
 <div class="acts">${rx.from === 'ai' ? `<button class="b" data-a="pin">${R.rxPin ? '고정 풀기' : '고정하기'}</button>${BOARD && nums ? '<button class="b" data-a="share">게시판에 올리기</button>' : ''}` : '<span class="small">기본 처방 · AI 진단을 켜면 이 방 인물 이름을 넣어서 써요</span>'}${S.note ? '<span class="pl m" style="align-self:center">조아 인물 카드 반영</span>' : ''}</div>` : '<p class="small" style="margin:0">버릇이 보이면 이 방에 맞는 처방전이 여기 생겨요.</p>'}
-${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r }) => { const it = (R.diag?.items || []).find(x => x.id === r.id); const q = it?.q || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => r.cats.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${r.cats.slice(0, 3).map(k => pill(k)).join('')}<span class="tn">${esc(turnOf(r))}</span><button class="fx" data-a="fdel" data-v="${r.id}" aria-label="버릇 아님 · 빼기">×</button></div><div class="q">${esc(q)}</div>${r.cats.includes('외국어') ? `<div class="acts" style="margin-top:6px"><button class="b" data-a="lang" data-v="${r.id}">뜻 보고 고치기</button></div>` : ''}</div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
+${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r, i }) => { const it = (R.diag?.items || []).find(x => x.id === r.id); const q = it?.q || boxWhy(r, i) || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => r.cats.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${r.cats.slice(0, 3).map(k => pill(k)).join('')}<span class="tn">${esc(turnOf(r))}</span><button class="fx" data-a="fdel" data-v="${r.id}" aria-label="버릇 아님 · 빼기">×</button></div><div class="q">${esc(q)}</div>${r.cats.includes('외국어') ? `<div class="acts" style="margin-top:6px"><button class="b" data-a="lang" data-v="${r.id}">뜻 보고 고치기</button></div>` : ''}</div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
 ${(R.hist || []).length > 1 ? `<div class="h">지난 진단</div><div class="log">${R.hist.slice(1, 5).map(h => `<div><span>${esc(h.t)}</span>${esc(h.dx)}</div>`).join('')}</div>` : ''}`;
 }
 function markHtml() {
