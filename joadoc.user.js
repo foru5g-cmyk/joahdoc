@@ -353,7 +353,9 @@ const soon = ms => { clearTimeout(refreshT); refreshT = setTimeout(() => analyze
         const i = d.indexOf('['), a = JSON.parse(d.slice(i)), p = a[1];
         if (a[0] === 'send' && p && typeof p.message === 'string' && String(p.chatId) === S.c && S.c === chatId()) {
           const line = rxHidden();
-          if (line && clean(p.message).length + line.length < 1900) { // 조아가 먼저 붙인 숨은 메모는 길이에서 뺌
+          // 조아가 아직 문체 보정을 안 붙였으면(조아닥이 먼저 도는 순서) 조아 몫 600자를 남겨 둠 · 조아는 2000자 넘으면 문체 보정을 건너뜀
+          const joaLater = !/MEMO_STY |MEMO_NOTE/.test(p.message), room = joaLater ? p.message.length + line.length + 600 <= 2000 : clean(p.message).length + line.length < 1900;
+          if (line && room) { // 조아가 먼저 붙인 숨은 메모는 길이에서 뺌
             d = d.slice(0, i) + JSON.stringify([a[0], { ...p, message: p.message + '\n[ ](# "MEMO_DOC ' + line + '")' }, ...a.slice(2)]);
             if (!S.R.rxAt) { S.R.rxAt = Date.now(); saveRoom(); }
           }
