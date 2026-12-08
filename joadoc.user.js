@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.2.7
+// @version      0.2.8
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.2.7', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.2.8', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -142,6 +142,7 @@ function pruneRooms() { // 방 기록이 끝없이 쌓여 저장 칸이 차는 �
 const joaTurn = id => { const b = document.querySelector(`.memo-turn-badge[data-for="${CSS.escape(String(id))}"]`); return (b?.textContent.match(/(\d+)턴/) || [])[1] || ''; };
 const turnOf = r => { const t = r && joaTurn(r.id); if (t) return t + '턴'; const i = S.rs.indexOf(r), k = S.rs.findIndex((x, j) => j > i && joaTurn(x.id)); if (i >= 0 && k > i) return (+joaTurn(S.rs[k].id) - (k - i)) + '턴'; const n = S.rs.length - 1 - i; return n ? n + '턴 전' : '방금 답'; };
 
+const WARM = 15; // 이 답 수가 되기 전엔 버릇을 안 봄
 async function analyze(force) {
   const c = chatId(); if (!c) return null;
   if (!force && S && S.c === c && Date.now() - S.at < 8000) return S;
@@ -158,7 +159,7 @@ async function analyze(force) {
   replies.reverse();
   const rs = replies.map(m => { const t = clean(msgText(m)), b = body(t); return { id: m._id, m: m.crackerModel || '', raw: msgText(m), b, ss: sents(b), sg: segs(b), kao: kaos(t), box: boxOf(t) }; });
   const base = baseOf(rs.slice(-35, -5));
-  rs.forEach((r, i) => { r.cats = judge(r, rs[i - 1], rs[i - 2], base); });
+  rs.forEach((r, i) => { r.cats = rs.length < WARM ? [] : judge(r, rs[i - 1], rs[i - 2], base); });
   const R = room(c), auto = LS.get('auto', {}), user = LS.get('user', {});
   const di = R.diag ? rs.findIndex(r => r.id === (R.diag.last || R.diagAt)) : -1, dxSeen = id => { const i = rs.findIndex(r => r.id === id); return di >= 0 && i <= di && i > di - 6; };
   for (const r of rs) {
@@ -277,7 +278,7 @@ async function diagnose(why) {
   finally { aiBusy = false; if (open) render(); }
 }
 function maybeDiagnose() {
-  if (!S || aiMode() !== 'auto' || !rxOn || aiBusy) return;
+  if (!S || aiMode() !== 'auto' || !rxOn || aiBusy || S.rs.length < WARM) return;
   const R = S.R, ids = S.rs.map(r => r.id), at = ids.indexOf(R.diagAt), fresh = at < 0 ? ids.length : ids.length - 1 - at;
   const hot = S.rs.slice(-1)[0]?.cats.length > 0;
   if (fresh >= 3 || (hot && fresh >= 1 && !R.diag)) diagnose('auto');
@@ -630,7 +631,8 @@ function dxHtml() {
   const d = R.diag, last5 = rs.slice(-5), bad5 = last5.filter(r => r.cats.length).length, fresh = d && rs.some(r => r.id === R.diagAt);
   const tone = bad5 >= 3 ? ['#FFF1EE', '#E5675A', '#F6DAD5'] : bad5 ? ['#FFF6EC', '#E0883A', '#F6E3CC'] : ['#EEF8F2', '#2E7D57', '#D3EADC'];
   const kinds = [...new Set(last5.flatMap(r => r.cats))];
-  const title = d && fresh && d.dx ? emphWhy(noSet(d.dx), (Array.isArray(d.why) ? d.why : []).map(y => ({ ...y, t: noSet(y.t) }))) : bad5 >= 3 ? '방이 굳는 중이에요' : bad5 ? '살짝 튀는 중이에요' : '지금은 괜찮아요';
+  const warm = rs.length < WARM && !(d && fresh);
+  const title = warm ? '성격 알아 가는 중이에요' : d && fresh && d.dx ? emphWhy(noSet(d.dx), (Array.isArray(d.why) ? d.why : []).map(y => ({ ...y, t: noSet(y.t) }))) : bad5 >= 3 ? '방이 굳는 중이에요' : bad5 ? '살짝 튀는 중이에요' : '지금은 괜찮아요';
   const fromR = d?.from && rs.find(r => r.id === d.from);
   let src = -1; for (let i = rs.length - 1; i >= Math.max(0, rs.length - 6); i--) { if (rs[i].cats.length) src = i; else if (src >= 0) break; }
   const strip = rs.slice(-15), off = rs.length - strip.length;
@@ -638,7 +640,7 @@ function dxHtml() {
   const rx = currentRx(), eff = rx.text && R.rxAt ? effectText() : '', effBad = /다시 걸린/.test(eff);
   const nums = shareNums();
   return `<div class="hero" style="--hb:${tone[0]};--rc:${tone[1]};--rb:${tone[2]};--p:${bad5 * 20}"><div class="ring"><span>${bad5}/5</span></div><div class="t"><b>${title}</b>${d && fresh && Array.isArray(d.why) ? tipHtml(d.why) : ''}
-<small>${fromR ? `${esc(turnOf(fromR))} 답부터 굳었어요 · <button class="lnk" data-a="goto" data-v="${fromR.id}">그 답 보기</button>` : `최근 5턴 중 ${bad5}턴에 버릇`}${d && fresh ? ` · ${esc(d.turn)} AI 진단` : ''}</small>
+<small>${fromR ? `${esc(turnOf(fromR))} 답부터 굳었어요 · <button class="lnk" data-a="goto" data-v="${fromR.id}">그 답 보기</button>` : (warm ? `처음 ${WARM}턴은 버릇을 안 봐요 · 지금 ${rs.length}턴` : `최근 5턴 중 ${bad5}턴에 버릇`)}${d && fresh ? ` · ${esc(d.turn)} AI 진단` : ''}</small>
 ${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join('')}</div>` : ''}</div></div>
 <div class="jcard"><div class="jrow"><div class="t"><b>자동 관리</b><small>버릇이 보이면 이 방에 맞는 처방전을 다음 메시지에 조용히 넣어요</small></div><button class="sw${rxOn ? ' on' : ''}" data-a="auto" role="switch" aria-checked="${rxOn}" aria-label="자동 관리"></button></div></div>
 <div class="h">최근 ${strip.length}턴<span class="r">${aiBusy ? 'AI가 보는 중…' : canAI() ? '<button class="lnk" data-a="dxnow">지금 AI 진단</button>' : '<button class="lnk" data-a="tab" data-v="set">AI 진단 켜기</button>'}</span></div>
