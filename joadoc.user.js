@@ -219,9 +219,31 @@ async function askAI(system, input) {
       safetySettings: ['HARASSMENT', 'HATE_SPEECH', 'SEXUALLY_EXPLICIT', 'DANGEROUS_CONTENT'].map(c => ({ category: 'HARM_CATEGORY_' + c, threshold: 'BLOCK_NONE' })) }) });
   const j = await r.json().catch(() => null);
   if (!r.ok) throw new Error(who + ' 오류 ' + r.status + ((r.status === 400 || r.status === 401) && /API key/i.test(j?.error?.message || '') ? ' · 키가 맞지 않아요(AIza… = Gemini, AQ.… = Vertex)' : r.status === 403 ? ' · 이 키로 쓸 수 없는 API예요(키를 만든 프로젝트에서 ' + (vx ? 'Vertex AI' : 'Generative Language') + ' API를 켜 주세요)' : r.status === 404 ? ' · 이 모델을 못 찾았어요 · 다른 모델을 골라 보세요' : r.status === 429 ? ' · 쓸 수 있는 양을 넘었어요 · 잠시 뒤에' : '') + (j?.error?.message ? ' · ' + j.error.message.slice(0, 80) : ''));
+  spend(system, j?.usageMetadata);
   const text = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
   if (!text) throw new Error(j?.promptFeedback?.blockReason ? '구글 필터가 막았어요' : 'AI 답이 비었어요');
   return text;
+}
+const WON = 1450; // 1달러 원 · 어림
+function spend(system, u) {
+  const pr = OWN_PRICE[aiModelNow()]; if (!u || !pr) return;
+  const won = ((u.promptTokenCount || 0) * pr[0] + ((u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0)) * pr[1]) / 1e6 * WON;
+  const what = system === DX_SYS ? '진단' : typeof LANG_SYS !== 'undefined' && system === LANG_SYS ? '뜻 보기' : '연결 확인';
+  const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const all = LS.get('spend', {}), o = all[day] || (all[day] = { n: 0, won: 0, k: {} });
+  o.n++; o.won += won; o.k[what] = (o.k[what] || 0) + 1;
+  for (const x of Object.keys(all).sort().slice(0, -62)) delete all[x];
+  LS.set('spend', all);
+}
+function spendHtml() {
+  const all = LS.get('spend', {}), days = Object.keys(all).sort().reverse();
+  const d = new Date(), mon = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const sum = ks => ks.reduce((a, x) => ({ n: a.n + all[x].n, won: a.won + all[x].won }), { n: 0, won: 0 });
+  const t = all[mon + '-' + String(d.getDate()).padStart(2, '0')] || { n: 0, won: 0 }, m = sum(days.filter(x => x.startsWith(mon))), w = x => x < 1 && x > 0 ? '1원 미만' : Math.round(x).toLocaleString() + '원';
+  return `<div class="jcard"><div class="tp"><b>AI 쓴 돈</b><span class="small">이 기기 · 어림값</span></div>
+<div class="pls"><span class="pl d">오늘 ${w(t.won)} · ${t.n}번</span><span class="pl d">이번 달 ${w(m.won)} · ${m.n}번</span></div>
+${days.length ? `<div style="margin-top:8px">${days.slice(0, 7).map(x => `<div class="jrow" style="padding:5px 0;border-top:1px solid #F0EDF5"><div class="t"><small style="margin:0">${x.slice(5).replace('-', '/')} · ${Object.entries(all[x].k).map(([k, n]) => k + ' ' + n).join(' · ')}</small></div><b style="font-size:13px">${w(all[x].won)}</b></div>`).join('')}</div>` : '<p class="small" style="margin:8px 0 0">아직 쓴 게 없어요</p>'}
+<p class="small" style="margin:8px 0 0">구글이 알려 준 글자 양으로 셈해요 · 실제 청구는 구글 콘솔이 정확해요</p></div>`;
 }
 const isVertex = k => /^AQ./.test(String(k).trim());
 const canAI = () => !!String(LS.get('key', '')).trim();
@@ -276,7 +298,12 @@ async function diagnose(why) {
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
     const auto = LS.get('auto', {}); for (const it of items) { if (R.ok?.[it.id]) continue; const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.c.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
     if (o.names && typeof o.names === 'object') R.names = { user: String(o.names.user || '').slice(0, 30), chars: (Array.isArray(o.names.chars) ? o.names.chars : []).map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 12) };
-    if (LS.get('shareStats', true) && BOARD) { const k = { _n: recent.length }; for (const it of items) k[it.k] = (k[it.k] || 0) + 1; boardPost({ t: 'stat', m: R.diag.model, k }); }
+    // 통계: 아직 안 보낸 답만 한 번씩 · 글자 패턴으로 잡힌 것(외국어·양자택일 등)과 AI가 잡은 것 다 · ×로 뺀 답은 빼고
+    if (LS.get('shareStats', true) && BOARD) {
+      const sent = R.sent || (R.sent = {}), fresh = recent.filter(r => !sent[r.id]), k = { _n: fresh.length };
+      for (const r of fresh) { sent[r.id] = 1; if (R.ok?.[r.id]) continue; for (const c of new Set([...r.cats, ...items.filter(it => it.id === r.id).map(it => it.k)])) k[c] = (k[c] || 0) + 1; }
+      R.sent = capObj(sent, 300); if (fresh.length) boardPost({ t: 'stat', m: R.diag.model, k });
+    }
     const habit = String(o.habit || '').trim(); if (habit) { const h = LS.get('habit', {}), m = R.diag.model; h[m] = [habit, ...(h[m] || []).filter(x => x !== habit)].slice(0, 3); LS.set('habit', h); }
     LS.set('c:' + c, R);
     await analyze(true).catch(() => {});
@@ -500,7 +527,7 @@ css.textContent = `
 #jd-pop button[disabled]{opacity:.4;pointer-events:none}
 #jd-pop .hd{display:flex;align-items:center;gap:9px;padding:15px 16px 11px;flex:none}
 #jd-pop .ic{width:28px;height:28px;border-radius:9px;background:#221E2E;color:#fff;display:grid;place-items:center;flex:none}#jd-pop .ic svg{width:16px;height:16px}
-#jd-pop .hd b{font-size:16px;font-weight:800}#jd-pop .hd .sub{font-size:12.5px;color:#8C869C}#jd-pop .hd .bk{width:28px;height:28px;border-radius:9px;background:#F4F2F8;color:#221E2E;font-size:20px;line-height:1;display:grid;place-items:center;text-align:center;flex:none}#jd-pop .hd .q{width:18px;height:18px;border-radius:50%;border:1px solid #CFC9D9;color:#8C869C;font:800 11.5px/1 system-ui,sans-serif;letter-spacing:0;padding:0;display:inline-flex;align-items:center;justify-content:center;margin-left:-3px}#jd-pop .hd .up{font-size:12.5px;font-weight:800;color:#E5675A;text-decoration:none;white-space:nowrap}#jd-pop .hd .x{margin-left:auto;color:#A9A4B5;font-size:20px;line-height:1;padding:2px 6px}
+#jd-pop .hd b{font-size:16px;font-weight:800}#jd-pop .hd .sub{font-size:12.5px;color:#8C869C}#jd-pop .hd a.sub{text-decoration:underline dotted;text-underline-offset:3px}#jd-pop .hd .bk{width:28px;height:28px;border-radius:9px;background:#F4F2F8;color:#221E2E;font-size:20px;line-height:1;display:grid;place-items:center;text-align:center;flex:none}#jd-pop .hd .q{width:18px;height:18px;border-radius:50%;border:1px solid #CFC9D9;color:#8C869C;font:800 11.5px/1 system-ui,sans-serif;letter-spacing:0;padding:0;display:inline-flex;align-items:center;justify-content:center;margin-left:-3px}#jd-pop .hd .up{font-size:12.5px;font-weight:800;color:#E5675A;text-decoration:none;white-space:nowrap}#jd-pop .hd .x{margin-left:auto;color:#A9A4B5;font-size:20px;line-height:1;padding:2px 6px}
 #jd-pop .seg{display:flex;margin:0 16px;background:#F4F2F8;border-radius:12px;padding:3px;flex:none}
 #jd-pop .seg button{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-weight:700;font-size:13.5px;color:#7D778C}#jd-pop .seg button.on{background:#fff;color:#221E2E;box-shadow:0 1px 4px rgba(34,30,46,.12)}
 #jd-pop .bd{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 18px;overscroll-behavior:contain;scrollbar-gutter:stable}
@@ -594,7 +621,7 @@ function closePop() { open = false; mark = null; view = 'main'; wipeAsk = false;
 function head() {
   if (view === 'mark' && mark) { const r = S.rs[S.rs.length - 1 - mark.back]; return `<div class="hd"><span class="ic">${ICON}</span><b>${esc(turnOf(r).replace(/ 답$/, ''))} 답</b><span class="sub">${esc(modelName(r.m))}</span><span style="margin-left:auto;display:flex;gap:4px"><button class="b" data-a="mback" ${mark.back >= Math.min(4, S.rs.length - 1) ? 'disabled' : ''}>‹</button><button class="b" data-a="mfwd" ${mark.back ? '' : 'disabled'}>›</button></span></div>`; }
   const sub = view === 'lang' ? '튄 글자 고치기' : view === 'share' ? '처방 모음에 올리기' : view === 'help' ? '사용법' : 'v' + VER;
-  return `<div class="hd">${view === 'main' ? `<span class="ic">${ICON}</span>` : '<button class="bk" data-a="back" aria-label="뒤로">‹</button>'}<b>조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}<span class="sub">${sub}</span>${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="${esc(newVer)} 업데이트 받기">↑ ${esc(newVer)}</a>` : ''}<button class="x" data-a="close" aria-label="닫기">×</button></div>`
+  return `<div class="hd">${view === 'main' ? `<span class="ic">${ICON}</span>` : '<button class="bk" data-a="back" aria-label="뒤로">‹</button>'}<b>조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}${view === 'main' ? `<a class="sub" href="${RAW}" target="_blank" rel="noopener" title="눌러서 최신 판 받기">${sub}</a>` : `<span class="sub">${sub}</span>`}${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="${esc(newVer)} 업데이트 받기">↑ ${esc(newVer)}</a>` : ''}<button class="x" data-a="close" aria-label="닫기">×</button></div>`
     + (view === 'main' ? `<div class="seg">${[['dx', '진단'], ['model', '모델'], ['board', '처방 모음'], ['set', '설정']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>` : '');
 }
 const emph = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>');
@@ -706,6 +733,7 @@ function setHtml() {
 <p class="small" style="margin:6px 0 0">진단 한 번에 약 ${won}원</p>
 <div class="jrow" style="margin-top:12px"><div class="t"><small style="color:${aiSt ? (stOk ? '#2E7D57' : aiSt === '확인하는 중…' ? '#6F6981' : '#D2546E') : '#6F6981'};font-weight:700">${esc(aiSt || (own ? '저장됨 · 아직 확인 안 함' : '키를 넣어 주세요'))}</small></div><button class="b" data-a="aitest" ${canAI() ? '' : 'disabled'}>연결 테스트</button></div>
 </div>
+${spendHtml()}
 <div class="jcard"><div class="tp"><b>언제 볼까요?</b></div>
 <div class="opt">${[['off', '끄기'], ['tap', '누를 때만'], ['auto', '3턴마다']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-a="mode" data-v="${k}">${l}</button>`).join('')}</div>
 <p class="small" style="margin:8px 0 0">3턴마다는 자동 관리가 켜져 있을 때만 돌아요 · 거슬린 문장을 알려 주면 그때도 봐요</p></div>
