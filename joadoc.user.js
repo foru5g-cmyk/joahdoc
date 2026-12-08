@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.2.3
+// @version      0.2.4
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.2.3', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.2.4', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -72,13 +72,22 @@ const quotes = t => [...t.matchAll(/["“「『]([^"”」』\n]{1,300})["”」
 /* ---------- 낱말로 먼저 보기 (공짜 · AI 진단 전에도 돌아감) ---------- */
 const CATS = {
   사건: '뜬금 사건', 질문: '양자택일 끝맺음', 어미: '어미 붕괴', 반복: '앞 답 되풀이', 음침: '음침한 암시', 외국어: '외국어 튐', 시점: '시점 튐',
-  표독: '말투가 날 섬', 호칭: '호칭이 바뀜', 대행: '유저 대신 씀', 모순: '설정과 어긋남', 고착: '같은 틀 반복', 어휘: '거슬리는 낱말', 기타: '기타',
+  표독: '말투가 날 섬', 호칭: '호칭이 바뀜', 대행: '유저 대신 씀', 모순: '설정과 어긋남', 고착: '같은 틀 반복', 어휘: '거슬리는 낱말', 이모티콘: '같은 이모티콘', 상태창: '상태창 굳음', 기타: '기타',
 };
 const RE_EVENT = /(갑자기|그때|그 순간|별안간|느닷없이|난데없이|돌연)[^.!?\n]{0,40}(문[을이] ?(?:벌컥|쾅|박차|부수|거칠게)|노크|초인종|사이렌|비명|총성|총소리|폭발|굉음|습격|쳐들어|들이닥|침입|전쟁|소집|출정|피투성이|쓰러졌|전화가 울|연락이 왔)/;
 const RE_GLOOM = /(불길한|섬뜩|소름이 끼치|서늘한 예감|누군가[^.!?\n]{0,8}(지켜보|노려보|훔쳐보)|그림자가 드리|피 냄새|비릿한 냄새)/;
 const RE_FOREIGN = /[가-힣][一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ][가-힣]|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]{2,}/;
 const RE_HAO = /(?:하오|이오|했소|였소|있소|없소|겠소|하시오|주시오|마시오|구려|하게나|하시게|느니라|하노라|이로다)[.!?…~]*$/;
 const RE_PICK = /아니면|뭐가 좋아|어느 (?:쪽|게)|할래\?.*할래|볼래\?.*볼래/;
+const kaos = t => [...new Set((t.match(/[(（][^()（）\n가-힣A-Za-z0-9]{2,15}[)）][^\s가-힣A-Za-z0-9()（）]{0,3}/g) || []).filter(k => /[^\s.,!?~…\-'"]/.test(k.slice(1, -1))))];
+const boxLines = t => { t = String(t); const code = (t.match(/```[\s\S]*?```/g) || []).flatMap(b => b.replace(/```/g, '').split('\n'));
+  const hud = t.replace(/```[\s\S]*?```/g, '').split('\n').filter(l => /^\s*(?:>|\||\*{0,2}\[)/.test(l));
+  return [...code, ...hud].map(l => l.replace(/^[\s>|*[]+/, '').trim()).filter(Boolean); };
+const boxOf = t => { const o = {}; for (let l of boxLines(t)) {
+  const k = (l.match(/^[^\s가-힣A-Za-z0-9]+/) || [''])[0] || l.split(/[\s:：|]/)[0];
+  const v = l.slice(k.length).replace(/[(（][^()（）\n가-힣A-Za-z]{1,15}[)）]\S{0,3}/g, '').replace(/[\d\s.:：,·]/g, '').slice(0, 15);
+  if (k && v.length >= 4 && !(k in o)) o[k] = v;
+} return o; };
 const RE_FP = /(?:^|[\s,])(?:나는|내가|나를|나의|나에게)(?=\s)/g;
 const endsQ = s => /\?["”」』)*_\s]*$/.test(s);
 const haoIn = t => quotes(t).some(q => q.split(/(?<=[.!?…~])\s+/).some(p => RE_HAO.test(p.trim())));
@@ -99,6 +108,8 @@ function baseOf(rs) {
     사건: rate(r => r.ss.some(s => RE_EVENT.test(s))), 음침: rate(r => r.ss.some(s => RE_GLOOM.test(s))),
     어미: rate(r => haoIn(r.b)), 외국어: rate(r => RE_FOREIGN.test(r.b)), 질문: rate(r => endsQ(r.ss[r.ss.length - 1] || '')),
     시점: rs.reduce((a, r) => a + (narr(r.b).match(RE_FP) || []).length, 0) / rs.length,
+    // 상태창 칸마다 예전 답에서 내용이 얼마나 바뀌었나(제작자가 매번 바뀌게 만든 칸만 굳음을 봄)
+    box: (() => { const c = {}; for (const r of rs) for (const [k, v] of Object.entries(r.box)) (c[k] ||= []).push(v); const o = {}; for (const [k, vs] of Object.entries(c)) if (vs.length >= 5) o[k] = new Set(vs).size / vs.length; return o; })(),
   };
 }
 function judge(r, prev, prev2, base) {
@@ -110,6 +121,8 @@ function judge(r, prev, prev2, base) {
   if (r.ss.some(s => RE_GLOOM.test(s)) && (!base || base.음침 < 0.35)) out.push('음침');
   if (base && base.외국어 < 0.1 && RE_FOREIGN.test(r.b)) out.push('외국어');
   if (base && base.시점 < 0.5 && (narr(r.b).match(RE_FP) || []).length >= 3) out.push('시점');
+  if (prev && prev2 && r.kao.some(k => prev.kao.includes(k) && prev2.kao.includes(k))) out.push('이모티콘');
+  if (base && prev && prev2 && Object.entries(r.box).some(([k, v]) => (base.box[k] || 0) >= 0.6 && prev.box[k] === v && prev2.box[k] === v)) out.push('상태창');
   return out;
 }
 const modelName = id => {
@@ -143,7 +156,7 @@ async function analyze(force) {
     seenTurn.add(k); replies.push(m);
   }
   replies.reverse();
-  const rs = replies.map(m => { const t = clean(msgText(m)), b = body(t); return { id: m._id, m: m.crackerModel || '', raw: msgText(m), b, ss: sents(b), sg: segs(b) }; });
+  const rs = replies.map(m => { const t = clean(msgText(m)), b = body(t); return { id: m._id, m: m.crackerModel || '', raw: msgText(m), b, ss: sents(b), sg: segs(b), kao: kaos(t), box: boxOf(t) }; });
   const base = baseOf(rs.slice(-35, -5));
   rs.forEach((r, i) => { r.cats = judge(r, rs[i - 1], rs[i - 2], base); });
   const R = room(c), auto = LS.get('auto', {}), user = LS.get('user', {});
@@ -277,6 +290,8 @@ const FIXED = {
   질문: '#주도권\n턴 끝 = 자유(행동·묘사·대사 등) · 질문은 정말 궁금할 때만\n금지: 양자택일·의향 묻기로 공 넘기기',
   어미: '#말투\n말투 = 이 방에서 해 온 어미·호칭 그대로',
   반복: '#진행\n진행 = 앞 답 되풀이 없이 장면을 한 걸음씩',
+  상태창: '#상태창\n상태창 = 형식 그대로 · 나레이션·감정 내용은 그 턴 장면에 맞게 새로\n금지: 직전 답 상태창 문장 되풀이',
+  이모티콘: '#상태창 이모티콘\n이모티콘 = 그 턴 감정·장면에 맞게 매번 새로\n금지: 직전 답과 같은 이모티콘',
   외국어: '#언어\n언어 = 지금까지 쓴 그대로(대사·지문 각각)\n금지: 한국어 문장 속 일본어·한자 섞기', 시점: '#시점\n시점 = 지금까지 써 온 시점 그대로',
 };
 function currentRx() {
@@ -481,7 +496,7 @@ function modelStats(only) {
 }
 
 /* ---------- 화면 ---------- */
-const COL = { 사건: '#E5675A', 질문: '#E0883A', 어미: '#5B8DEF', 반복: '#8E7BE0', 음침: '#6E6A7C', 외국어: '#2BA39B', 시점: '#C27BD6', 표독: '#D2546E', 호칭: '#4C9BC9', 대행: '#A45CC9', 모순: '#B8862E', 고착: '#7A6FD0', 어휘: '#C0507A', 기타: '#A9A4B5' };
+const COL = { 상태창: '#B9873A', 이모티콘: '#D99A2B', 사건: '#E5675A', 질문: '#E0883A', 어미: '#5B8DEF', 반복: '#8E7BE0', 음침: '#6E6A7C', 외국어: '#2BA39B', 시점: '#C27BD6', 표독: '#D2546E', 호칭: '#4C9BC9', 대행: '#A45CC9', 모순: '#B8862E', 고착: '#7A6FD0', 어휘: '#C0507A', 기타: '#A9A4B5' };
 const col = k => COL[k] || '#A9A4B5';
 const pill = (k, extra = '') => `<span class="pl" style="--c:${col(k)}">${esc(CATS[k] || k)}${extra}</span>`;
 const css = document.createElement('style');
