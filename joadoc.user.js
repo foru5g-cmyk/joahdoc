@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.1.8
+// @version      0.1.9
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.1.8', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.1.9', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -74,7 +74,7 @@ const CATS = {
   사건: '뜬금 사건', 질문: '양자택일 끝맺음', 어미: '어미 붕괴', 반복: '앞 답 되풀이', 음침: '음침한 암시', 외국어: '외국어 튐', 시점: '시점 튐',
   표독: '말투가 날 섬', 호칭: '호칭이 바뀜', 대행: '유저 대신 씀', 모순: '설정과 어긋남', 고착: '같은 틀 반복', 어휘: '거슬리는 낱말', 기타: '기타',
 };
-const RE_EVENT = /(갑자기|그때|그 순간|별안간|느닷없이|난데없이|돌연)[^.!?\n]{0,40}(문[을이 ]|노크|초인종|사이렌|비명|총성|총소리|폭발|굉음|습격|쳐들어|들이닥|침입|전쟁|소집|출정|피투성이|쓰러졌|사고|전화가 울|연락이 왔|누군가)/;
+const RE_EVENT = /(갑자기|그때|그 순간|별안간|느닷없이|난데없이|돌연)[^.!?\n]{0,40}(문[을이] ?(?:벌컥|쾅|박차|부수|거칠게)|노크|초인종|사이렌|비명|총성|총소리|폭발|굉음|습격|쳐들어|들이닥|침입|전쟁|소집|출정|피투성이|쓰러졌|전화가 울|연락이 왔)/;
 const RE_GLOOM = /(불길한|섬뜩|소름이 끼치|서늘한 예감|누군가[^.!?\n]{0,8}(지켜보|노려보|훔쳐보)|그림자가 드리|피 냄새|비릿한 냄새)/;
 const RE_FOREIGN = /[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]/;
 const RE_HAO = /(?:하오|이오|했소|였소|있소|없소|겠소|하시오|주시오|마시오|구려|하게나|하시게|느니라|하노라|이로다)[.!?…~]*$/;
@@ -156,6 +156,7 @@ async function analyze(force) {
     }
     R.hs[r.id] = now;
     for (const it of R.diag?.items || []) if (it.id === r.id && !r.cats.includes(it.k)) r.cats.push(it.k);
+    if (R.ok?.[r.id]) r.cats = [];
   }
   for (const m of rerolled) {
     if (user[m._id]) continue;
@@ -165,6 +166,7 @@ async function analyze(force) {
   const live = new Set(rs.map(r => r.id));
   for (const id of Object.keys(R.hs)) if (!live.has(id)) delete R.hs[id];
   for (const id of Object.keys(R.marks)) if (!live.has(id)) delete R.marks[id];
+  for (const id of Object.keys(R.ok || {})) if (!live.has(id)) delete R.ok[id];
   const users = list.filter(m => m.role === 'user');
   syncRx(R, users); R.seen = Date.now(); if (!S || S.c !== c) pruneRooms();
   const noteMsg = list.find(m => NOTE_RE.test(msgText(m)));
@@ -219,7 +221,7 @@ function noteCards() {
 function dxInput() {
   const rs = S.rs, recent = rs.slice(-6), early = rs.slice(0, -8);
   const base = early.flatMap(r => quotes(r.b)).filter(q => q.length >= 6 && q.length <= 80).slice(-5);
-  const marks = recent.flatMap(r => S.R.marks[r.id]?.s || []).slice(-8);
+  const marks = recent.flatMap(r => { const m = S.R.marks[r.id]; return (m?.s || []).map(x => { const w = (m.w || []).filter(y => x.includes(y)); return x + (w.length ? ' (싫은 낱말: ' + w.join(', ') + ')' : ''); }); }).slice(-8);
   const parts = [`[모델] ${modelName(recent[recent.length - 1]?.m)}`];
   const cards = noteCards(); if (cards) parts.push('[조아 인물 카드]\n' + cards);
   if (base.length) parts.push('[원래 모습 · 이 방 앞쪽 대사]\n' + base.map(q => '「' + q + '」').join('\n'));
@@ -247,7 +249,7 @@ async function diagnose(why) {
     if (rx) { if (!R.rxPin) { if (rx !== R.rx) { R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); } } R.clean = 0; }
     else if (R.rx && !R.rxPin && ++R.clean >= 2) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); }
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
-    const auto = LS.get('auto', {}); for (const it of items) { const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.c.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
+    const auto = LS.get('auto', {}); for (const it of items) { if (R.ok?.[it.id]) continue; const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.c.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
     if (o.names && typeof o.names === 'object') R.names = { user: String(o.names.user || '').slice(0, 30), chars: (Array.isArray(o.names.chars) ? o.names.chars : []).map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 12) };
     if (LS.get('shareStats', true) && BOARD) { const k = { _n: recent.length }; for (const it of items) k[it.k] = (k[it.k] || 0) + 1; boardPost({ t: 'stat', m: R.diag.model, k }); }
     const habit = String(o.habit || '').trim(); if (habit) { const h = LS.get('habit', {}), m = R.diag.model; h[m] = [habit, ...(h[m] || []).filter(x => x !== habit)].slice(0, 3); LS.set('habit', h); }
@@ -459,7 +461,7 @@ css.textContent = `
 #jd-pop .pls{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 #jd-pop .it{padding:11px 13px;border-radius:14px;background:#F7F5FA;margin-bottom:8px}
 #jd-pop .it .tp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#jd-pop .it .tn{margin-left:auto;font-size:12px;color:#8C869C;font-weight:700}
-#jd-pop .it .q{font-size:13.5px;margin-top:6px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#jd-pop .it .fx{color:#A9A4B5;font-size:18px;line-height:1;padding:0 0 0 8px}#jd-pop .it .q{font-size:13.5px;margin-top:6px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #jd-pop .jcard{border:1px solid #EEEBF3;border-radius:16px;padding:13px 14px;margin-top:10px}
 #jd-pop .jcard .tp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#jd-pop .jcard .tp b{font-size:14.5px;margin-right:2px}
 #jd-pop .rx{background:#F7F5FA;border-radius:12px;padding:11px 13px;margin-top:10px;font-size:13.5px;line-height:1.7;white-space:pre-wrap}#jd-pop .rx .t{font-weight:800}
@@ -471,7 +473,7 @@ css.textContent = `
 #jd-pop .ft{display:flex;gap:8px;padding:12px 16px 15px;border-top:1px solid #F1EEF6;flex:none}
 #jd-pop .ft button{flex:1;text-align:center;padding:11px 0;border-radius:14px;font-weight:800;font-size:13.5px;border:1px solid #E6E1F0;color:#221E2E}#jd-pop .ft button.go{background:#221E2E;border-color:#221E2E;color:#fff}
 #jd-pop .sn{display:block;width:100%;padding:10px 12px;border-radius:12px;background:#F7F5FA;margin-bottom:7px;font-size:14px;line-height:1.55}#jd-pop .sn.on{background:#FDECEA;box-shadow:inset 3px 0 0 #E5675A}
-#jd-pop .mc{border:1px solid #EEEBF3;border-radius:16px;padding:13px 14px;margin-bottom:10px}#jd-pop .mc.cur{border-color:#221E2E}
+#jd-pop .wds{display:flex;flex-wrap:wrap;gap:5px;margin:-1px 0 10px 4px}#jd-pop .wds .b{padding:4px 10px;font-size:12px}#jd-pop .mc{border:1px solid #EEEBF3;border-radius:16px;padding:13px 14px;margin-bottom:10px}#jd-pop .mc.cur{border-color:#221E2E}
 #jd-pop .mc .tp{display:flex;align-items:center;gap:6px}#jd-pop .mc .tp b{font-size:15px}#jd-pop .mc .tp .r{margin-left:auto;font-size:12px;color:#8C869C;white-space:nowrap}
 #jd-pop .jbar{display:flex;align-items:center;gap:10px;margin-top:10px}#jd-pop .jbar i{flex:1;height:8px;border-radius:4px;background:#F1EEF6;overflow:hidden;display:block}#jd-pop .jbar i s{display:block;height:100%;background:#E5675A;border-radius:4px;text-decoration:none}#jd-pop .jbar b{font-size:14px;min-width:38px;text-align:right}
 #jd-pop .mc p{margin:8px 0 0;font-size:13.5px;color:#4A4558;line-height:1.55}
@@ -560,12 +562,13 @@ ${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join(''
 <div class="h">처방전${rx.text ? (R.rxPin ? '<span class="pl d">고정</span>' : rxOn ? '<span class="pl g">넣는 중</span>' : '<span class="pl m">자동 꺼짐</span>') : ''}${eff ? `<span class="r"><span class="pl" style="--c:${effBad ? '#E5675A' : '#2E7D57'}">${esc(eff.replace('넣은 뒤 ', ''))}</span></span>` : ''}</div>
 ${rx.text ? `<div class="rx" style="margin-top:0">${rxHtml(rx.text)}</div>
 <div class="acts">${rx.from === 'ai' ? `<button class="b" data-a="pin">${R.rxPin ? '고정 풀기' : '고정하기'}</button>${BOARD && nums ? '<button class="b" data-a="share">게시판에 올리기</button>' : ''}` : '<span class="small">기본 처방 · AI 진단을 켜면 이 방 인물 이름을 넣어서 써요</span>'}${S.note ? '<span class="pl m" style="align-self:center">조아 인물 카드 반영</span>' : ''}</div>` : '<p class="small" style="margin:0">버릇이 보이면 이 방에 맞는 처방전이 여기 생겨요.</p>'}
-${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r }) => { const it = (R.diag?.items || []).find(x => x.id === r.id); const q = it?.q || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => r.cats.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${r.cats.slice(0, 3).map(k => pill(k)).join('')}<span class="tn">${esc(turnOf(r))}</span></div><div class="q">${esc(q)}</div></div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
+${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r }) => { const it = (R.diag?.items || []).find(x => x.id === r.id); const q = it?.q || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => r.cats.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${r.cats.slice(0, 3).map(k => pill(k)).join('')}<span class="tn">${esc(turnOf(r))}</span><button class="fx" data-a="fdel" data-v="${r.id}" aria-label="버릇 아님 · 빼기">×</button></div><div class="q">${esc(q)}</div></div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
 ${(R.hist || []).length > 1 ? `<div class="h">지난 진단</div><div class="log">${R.hist.slice(1, 5).map(h => `<div><span>${esc(h.t)}</span>${esc(h.dx)}</div>`).join('')}</div>` : ''}`;
 }
 function markHtml() {
   const r = S.rs[S.rs.length - 1 - mark.back];
-  return `<p class="small" style="margin:0 0 10px">거슬린 곳을 톡 눌러요 · 다음 진단에 그대로 반영돼요</p>${r.sg.map((g, i) => `<button class="sn${mark.sel.has(i) ? ' on' : ''}" data-a="sg" data-v="${i}">${g.map(esc).join('<br>')}</button>`).join('')}`;
+  const wordsOf = g => [...new Set(g.join(' ').split(/\s+/).map(w => w.replace(/^[^가-힣A-Za-z0-9]+|[^가-힣A-Za-z0-9]+$/g, '')).filter(w => w.length >= 2))];
+  return `<p class="small" style="margin:0 0 10px">거슬린 문장을 톡 눌러요 · 낱말만 싫으면 아래에 뜨는 낱말도 골라요</p>${r.sg.map((g, i) => `<button class="sn${mark.sel.has(i) ? ' on' : ''}" data-a="sg" data-v="${i}">${g.map(esc).join('<br>')}</button>${mark.sel.has(i) ? `<div class="wds">${wordsOf(g).map(w => `<button class="b${mark.words.has(w) ? ' on' : ''}" data-a="wd" data-v="${esc(w)}">${esc(w)}</button>`).join('')}</div>` : ''}`).join('')}`;
 }
 function reviveHtml() {
   const ts = reviveTargets(), n = ts.reduce((a, x) => a + x.s.length, 0);
@@ -673,15 +676,16 @@ pop.addEventListener('click', async e => {
   else if (a === 'dxnow') diagnose('manual');
   else if (a === 'pin') { S.R.rxPin = !S.R.rxPin; saveRoom(); toast(S.R.rxPin ? '이 처방전을 고정했어요 · 진단이 바뀌어도 그대로 넣어요' : '고정을 풀었어요'); }
   else if (a === 'goto') { const el = document.querySelector(`[data-message-id="${CSS.escape(v)}"],[data-message-group-id="${CSS.escape(v)}"]`); if (el) { closePop(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } else toast('화면에 그 답이 없어요 · 위로 올려서 불러온 뒤 다시 눌러 주세요'); return; }
-  else if (a === 'mark') { const r = S.rs[S.rs.length - 1]; mark = { back: 0, sel: selOf(r, S.R.marks[r.id]) }; view = 'mark'; }
-  else if (a === 'mback' || a === 'mfwd') { mark.back += a === 'mback' ? 1 : -1; const r = S.rs[S.rs.length - 1 - mark.back]; mark.sel = selOf(r, S.R.marks[r.id]); }
+  else if (a === 'mark') { const r = S.rs[S.rs.length - 1]; mark = { back: 0, sel: selOf(r, S.R.marks[r.id]), words: new Set(S.R.marks[r.id]?.w || []) }; view = 'mark'; }
+  else if (a === 'mback' || a === 'mfwd') { mark.back += a === 'mback' ? 1 : -1; const r = S.rs[S.rs.length - 1 - mark.back]; mark.sel = selOf(r, S.R.marks[r.id]); mark.words = new Set(S.R.marks[r.id]?.w || []); }
+  else if (a === 'wd') { mark.words.has(v) ? mark.words.delete(v) : mark.words.add(v); }
   else if (a === 'sg') { const i = +v; mark.sel.has(i) ? mark.sel.delete(i) : mark.sel.add(i); }
   else if (a === 'mcancel' || a === 'back') { view = 'main'; mark = null; }
   else if (a === 'msave') {
     const r = S.rs[S.rs.length - 1 - mark.back], ss = [...mark.sel].sort((x, y) => x - y).flatMap(i => r.sg[i]);
     if (ss.length) {
       const cs = [...new Set(ss.flatMap(s => sentCats(s, s === r.ss[r.ss.length - 1])))];
-      S.R.marks[r.id] = { s: ss }; saveRoom();
+      S.R.marks[r.id] = { s: ss, w: [...mark.words].filter(x => ss.some(y => y.includes(x))) }; saveRoom();
       const user = LS.get('user', {}); user[r.id] = { m: r.m, c: cs.length ? cs : ['기타'], by: 'mark' }; LS.set('user', capObj(user, 3000));
     } else { delete S.R.marks[r.id]; saveRoom(); }
     view = 'main'; mark = null;
@@ -694,6 +698,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'mscope') mScope = v;
   else if (a === 'fp') fi = +v;
   else if (a === 'help') view = 'help';
+  else if (a === 'fdel') { (S.R.ok || (S.R.ok = {}))[v] = 1; const r = S.rs.find(x => x.id === v); if (r) r.cats = []; const auto = LS.get('auto', {}); if (auto[v]) { auto[v].c = []; LS.set('auto', auto); } saveRoom(); paintBtn(); toast('버릇이 아닌 걸로 뺐어요'); }
   else if (a === 'keysave') { const k = pop.querySelector('input[data-k="key"]')?.value.trim() || ''; LS.set('key', k); aiSt = ''; toast(k ? '키를 저장했어요 · 연결 테스트를 눌러 보세요' : '키를 지웠어요'); }
   else if (a === 'peek') { const i = pop.querySelector('input[data-k="key"]'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; t.textContent = i.type === 'password' ? '보기' : '숨기기'; } return; }
   else if (a === 'aitest') { aiTest(); return; }
