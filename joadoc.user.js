@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.1.7
+// @version      0.1.8
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.1.7', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.1.8', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -441,7 +441,7 @@ css.textContent = `
 #jd-pop button[disabled]{opacity:.4;pointer-events:none}
 #jd-pop .hd{display:flex;align-items:center;gap:9px;padding:15px 16px 11px;flex:none}
 #jd-pop .ic{width:28px;height:28px;border-radius:9px;background:#221E2E;color:#fff;display:grid;place-items:center;flex:none}#jd-pop .ic svg{width:16px;height:16px}
-#jd-pop .hd b{font-size:16px;font-weight:800}#jd-pop .hd .sub{font-size:12.5px;color:#8C869C}#jd-pop .hd .q{width:18px;height:18px;border-radius:50%;border:1px solid #CFC9D9;color:#8C869C;font-size:11.5px;font-weight:800;line-height:1;display:grid;place-items:center;text-align:center;margin-left:-3px}#jd-pop .hd .up{font-size:11.5px;font-weight:800;color:#fff;background:#E5675A;border-radius:999px;padding:2px 9px;text-decoration:none;white-space:nowrap}#jd-pop .hd .x{margin-left:auto;color:#A9A4B5;font-size:20px;line-height:1;padding:2px 6px}
+#jd-pop .hd b{font-size:16px;font-weight:800}#jd-pop .hd .sub{font-size:12.5px;color:#8C869C}#jd-pop .hd .bk{width:28px;height:28px;border-radius:9px;background:#F4F2F8;color:#221E2E;font-size:20px;line-height:1;display:grid;place-items:center;text-align:center;flex:none}#jd-pop .hd .q{width:18px;height:18px;border-radius:50%;border:1px solid #CFC9D9;color:#8C869C;font:800 11.5px/1 system-ui,sans-serif;letter-spacing:0;padding:0;display:inline-flex;align-items:center;justify-content:center;margin-left:-3px}#jd-pop .hd .up{font-size:12.5px;font-weight:800;color:#E5675A;text-decoration:none;white-space:nowrap}#jd-pop .hd .x{margin-left:auto;color:#A9A4B5;font-size:20px;line-height:1;padding:2px 6px}
 #jd-pop .seg{display:flex;margin:0 16px;background:#F4F2F8;border-radius:12px;padding:3px;flex:none}
 #jd-pop .seg button{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-weight:700;font-size:13.5px;color:#7D778C}#jd-pop .seg button.on{background:#fff;color:#221E2E;box-shadow:0 1px 4px rgba(34,30,46,.12)}
 #jd-pop .bd{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 18px;overscroll-behavior:contain;scrollbar-gutter:stable}
@@ -532,7 +532,7 @@ function closePop() { open = false; mark = null; view = 'main'; wipeAsk = false;
 function head() {
   if (view === 'mark' && mark) { const r = S.rs[S.rs.length - 1 - mark.back]; return `<div class="hd"><span class="ic">${ICON}</span><b>${esc(turnOf(r).replace(/ 답$/, ''))} 답</b><span class="sub">${esc(modelName(r.m))}</span><span style="margin-left:auto;display:flex;gap:4px"><button class="b" data-a="mback" ${mark.back >= Math.min(4, S.rs.length - 1) ? 'disabled' : ''}>‹</button><button class="b" data-a="mfwd" ${mark.back ? '' : 'disabled'}>›</button></span></div>`; }
   const sub = view === 'revive' ? '방 되살리기' : view === 'share' ? '게시판에 올리기' : view === 'help' ? '사용법' : 'v' + VER;
-  return `<div class="hd"><span class="ic">${ICON}</span><b>조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}<span class="sub">${sub}</span>${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="새 판 ${esc(newVer)} 받기">! 새 판</a>` : ''}<button class="x" data-a="close" aria-label="닫기">×</button></div>`
+  return `<div class="hd">${view === 'main' ? `<span class="ic">${ICON}</span>` : '<button class="bk" data-a="back" aria-label="뒤로">‹</button>'}<b>조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}<span class="sub">${sub}</span>${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="${esc(newVer)} 업데이트 받기">↑ ${esc(newVer)}</a>` : ''}<button class="x" data-a="close" aria-label="닫기">×</button></div>`
     + (view === 'main' ? `<div class="seg">${[['dx', '진단'], ['model', '모델'], ['board', '게시판'], ['set', '설정']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>` : '');
 }
 const emph = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>');
@@ -639,10 +639,10 @@ function helpHtml() {
     + row('🧹 되살리기', '알려 준 문장만 답에서 지워요. 리롤이 아니라 돈이 안 들고, 되돌릴 수 있어요.')
     + row('AI 진단', '설정에 Gemini 키를 넣으면 낱말 검사로 못 잡는 버릇까지 봐요.')
     + row('컴·폰 같이 쓰기', '처방전은 방을 열면 알아서 따라와요. 키와 설정은 기기마다 따로예요.')
-    + `<p class="small" style="margin:12px 2px 0">지금 판 v${VER}${hasUpdate() ? ` · <a class="lnk" href="${RAW}" target="_blank" rel="noopener" style="text-decoration:none">새 판 ${esc(newVer)} 받기</a>` : ' · 최신이에요'}</p>`;
+    + `<p class="small" style="margin:12px 2px 0">지금 판 v${VER}${hasUpdate() ? ` · <a class="lnk" href="${RAW}" target="_blank" rel="noopener" style="text-decoration:none">${esc(newVer)} 업데이트 받기</a>` : ' · 최신이에요'}</p>`;
 }
 function foot() {
-  if (view === 'help') return '<div class="ft"><button data-a="back">닫기</button></div>';
+  if (view === 'help') return '';
   if (view === 'mark') return `<div class="ft"><button data-a="mcancel">취소</button><button class="go" data-a="msave">${mark.sel.size ? `알려 주기 · ${mark.sel.size}곳` : '알려 주기'}</button></div>`;
   if (view === 'revive') { const n = reviveTargets().reduce((a, x) => a + x.s.length, 0); return `<div class="ft"><button data-a="back">닫기</button>${n ? '<button class="go" data-a="revivego">지우기</button>' : ''}</div>`; }
   if (view === 'share') return '<div class="ft"><button data-a="back">취소</button><button class="go" data-a="sharego">올리기</button></div>';
