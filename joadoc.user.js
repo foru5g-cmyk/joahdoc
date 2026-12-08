@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.1.2
+// @version      0.1.3
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -16,6 +16,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
+const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('joadoc:' + k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
   set(k, v) { try { localStorage.setItem('joadoc:' + k, JSON.stringify(v)); } catch (_) {} },
@@ -177,30 +178,12 @@ const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는
 [처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목(예: #레이 주도권). 명사형 종결. 기호 = → / · ( ) 사용. 금지는 블록당 한 줄 "금지: …". 캐릭터 실제 이름·호칭·장면을 넣어 구체적으로. 캐릭터 말투·성격 틀을 새로 정하지 않음. 문제 없는 것은 안 씀. 블록 1~3개, 전체 8줄 이하. 큰따옴표 대신 「」.
 [출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게"}],"habit":"이 모델 버릇 한 줄 · 없으면 빈 문자열","rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]}}`;
 
-let aiBusy = false, joaKey = null, joaProvs = [], aiSt = '';
+let aiBusy = false, aiSt = '';
 const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite (기본)'], ['gemini-3.1-flash-lite', '3.1 Flash-Lite (가장 쌈)'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash']];
 const OWN_PRICE = { 'gemini-3.5-flash-lite': [0.3, 2.5], 'gemini-3.1-flash-lite': [0.25, 1.5], 'gemini-3.8-flash': [0.75, 3.75], 'gemini-3.7-flash': [0.75, 3.75] };
-const aiSrc = () => (LS.get('aiSrc', '') || (joaKey ? 'joa' : 'own'));
-function aiModelNow() {
-  const want = LS.get('aiModel', '');
-  if (aiSrc() === 'joa') { const all = joaProvs.flatMap(([, l]) => l.map(x => x[0])); return all.includes(want) ? want : all.includes(AI_MODEL) ? AI_MODEL : all[0] || ''; }
-  return OWN_MODELS.some(x => x[0] === want) ? want : AI_MODEL;
-}
-function priceNow() {
-  const m = aiModelNow(); if (aiSrc() !== 'joa') return OWN_PRICE[m];
-  for (const [, l] of joaProvs) for (const [id, , pr] of l) if (id === m) return pr;
-  return null;
-}
-const wonPer = () => { const p = priceNow(); return p ? Math.max(1, Math.round((6000 * p[0] + 700 * p[1]) / 1e6 * 1450)) : 0; };
-function askJoa(system, input, ping, model) {
-  return new Promise((res, rej) => {
-    const id = 'jd' + Math.random().toString(36).slice(2), t = setTimeout(() => { document.removeEventListener('joadoc:ans', on); rej(new Error(ping ? 'no-joa' : '조아메모리가 답이 없어요')); }, ping ? 1500 : 90000);
-    function on(e) { let o; try { o = JSON.parse(e.detail); } catch (_) { return; } if (o.id !== id) return; clearTimeout(t); document.removeEventListener('joadoc:ans', on); o.err ? rej(new Error(o.err)) : res(ping ? o : o.text); }
-    document.addEventListener('joadoc:ans', on);
-    document.dispatchEvent(new CustomEvent('joadoc:ask', { detail: JSON.stringify({ id, system, input, model, ping: !!ping }) }));
-  });
-}
-async function askOwn(system, input) {
+const aiModelNow = () => { const want = LS.get('aiModel', ''); return OWN_MODELS.some(x => x[0] === want) ? want : AI_MODEL; };
+const wonPer = () => { const p = OWN_PRICE[aiModelNow()]; return p ? Math.max(1, Math.round((6000 * p[0] + 700 * p[1]) / 1e6 * 1450)) : 0; };
+async function askAI(system, input) {
   const key = String(LS.get('key', '')).trim(); if (!key) throw new Error('설정에서 Gemini 키를 넣어 주세요');
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${aiModelNow()}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4096, temperature: 0.3 },
@@ -211,9 +194,7 @@ async function askOwn(system, input) {
   if (!text) throw new Error(j?.promptFeedback?.blockReason ? '구글 필터가 막았어요' : 'AI 답이 비었어요');
   return text;
 }
-const askAI = (system, input) => aiSrc() === 'joa' ? askJoa(system, input, false, aiModelNow()) : askOwn(system, input);
-async function checkJoa() { try { const o = await askJoa('[조아닥]', '', true); joaKey = !!o.ok; joaProvs = o.provs || []; } catch (_) { joaKey = false; joaProvs = []; } return joaKey; }
-const canAI = () => aiSrc() === 'joa' ? !!(joaKey && aiModelNow()) : !!String(LS.get('key', '')).trim();
+const canAI = () => !!String(LS.get('key', '')).trim();
 async function aiTest() {
   aiSt = '확인하는 중…'; if (open) render();
   try { const t = await askAI('[조아닥] 연결 확인이다. JSON 하나만: {"ok":true}', '확인'); aiSt = /"ok"\s*:\s*true/.test(t) ? '잘 돼요' : '답은 왔는데 모양이 달라요 · 그래도 쓸 수 있어요'; }
@@ -243,7 +224,6 @@ function dxInput() {
 }
 async function diagnose(why) {
   if (aiBusy || !S || !S.rs.length) return;
-  if (joaKey === null) await checkJoa();
   if (!canAI()) { if (why === 'manual') toast('AI 진단은 키가 있어야 해요 · 설정을 봐 주세요'); return; }
   aiBusy = true; const R = S.R, c = S.c, { text, recent } = dxInput();
   R.diagAt = recent[recent.length - 1].id; LS.set('c:' + c, R); if (open) render();
@@ -367,10 +347,24 @@ async function undoRevive() {
 let B = null, bq = { p: 1, m: 'cur', s: 'like' }, bBusy = false;
 const boardPost = o => fetch(BOARD, { method: 'POST', body: JSON.stringify(o) }).catch(() => {});
 async function boardLoad() {
-  if (!BOARD || bBusy) return; bBusy = true; if (open) render();
-  const m = bq.m === 'cur' ? (S?.rs[S.rs.length - 1]?.m || '') : '';
-  try { const r = await fetch(BOARD + '?a=list&p=' + bq.p + '&s=' + bq.s + '&m=' + encodeURIComponent(m)); B = await r.json(); } catch (_) { B = { err: 1 }; }
-  bBusy = false; if (open) render();
+  if (!BOARD || bBusy) return;
+  const m = bq.m === 'cur' ? (S?.rs[S.rs.length - 1]?.m || '') : '', ck = [m, bq.s, bq.p].join('|'), mem = LS.get('bcache', {});
+  if (mem[ck]) B = mem[ck]; else bBusy = true;
+  if (open && tab === 'board') render();
+  try {
+    const where = 'where J is null' + (/^[\w.-]+$/.test(m) ? ` and C = '${m}'` : ''), order = bq.s === 'new' ? 'order by B desc' : 'order by I desc, B desc';
+    const [rows, cnt, st] = await Promise.all([gq('rx', `select A,B,C,D,E,F,G,H,I ${where} ${order} limit 10 offset ${(bq.p - 1) * 10}`), gq('rx', `select count(A) ${where}`).catch(() => [[0]]), gq('stats', 'select A,B,C').catch(() => [])]);
+    const total = Number(cnt[0]?.[0]) || 0, pages = Math.max(1, Math.ceil(total / 10));
+    const j = { st: st.map(r => ({ m: r[0], k: r[1], c: Number(r[2]) || 0 })), rx: rows.map(r => ({ id: String(r[0]), at: Number(r[1]) || 0, m: r[2], k: String(r[3] || '').split(',').filter(Boolean), t: String(r[4] || ''), b: Number(r[5]) || 0, a: Number(r[6]) || 0, n: Number(r[7]) || 0, l: Number(r[8]) || 0 })), p: Math.min(bq.p, pages), pages, total };
+    B = j; mem[ck] = j; LS.set('bcache', capObj(mem, 20));
+  } catch (_) { if (!mem[ck]) B = { err: 1 }; }
+  bBusy = false; if (open && tab === 'board') render();
+}
+async function gq(sheet, tq) { // 읽기는 시트에서 바로(빠름) · 쓰기만 Apps Script
+  const r = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:json&headers=1&sheet=${sheet}&tq=${encodeURIComponent(tq)}`), t = await r.text();
+  const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+  if (j.status !== 'ok') throw new Error('시트 읽기 실패');
+  return (j.table?.rows || []).map(row => (row.c || []).map(c => c ? c.v : null));
 }
 function anon(t) {
   const n = S?.R.names || {}, rep = (x, w) => { if (x && x.length >= 2) t = t.split(x).join(w); };
@@ -495,8 +489,7 @@ function posPop() {
 async function openPop() {
   open = true; btn.classList.add('on'); document.body.appendChild(pop); posPop();
   pop.innerHTML = head() + '<div class="bd"><p class="small">이 방을 읽는 중…</p></div>';
-  if (joaKey === null) checkJoa().then(() => { if (open) render(); });
-  try { await analyze(); } catch (e) { pop.querySelector('.bd').innerHTML = '<p class="small">' + esc(e.message || '못 읽었어요') + '</p>'; return; }
+  try { await analyze(); if (BOARD && !B) boardLoad(); } catch (e) { pop.querySelector('.bd').innerHTML = '<p class="small">' + esc(e.message || '못 읽었어요') + '</p>'; return; }
   render();
 }
 function closePop() { open = false; mark = null; view = 'main'; wipeAsk = false; btn.classList.remove('on'); pop.remove(); }
@@ -577,29 +570,22 @@ function shareHtml() {
 <div class="jnote">인물 이름은 {{char}}, 유저 이름은 {{user}}로 바뀌어요 · 처방전·모델·숫자 말고는 아무것도 안 올라가요 · 이름이 남아 있으면 올리지 마세요</div>`;
 }
 function setHtml() {
-  const mode = aiMode(), own = String(LS.get('key', '')).trim(), src = aiSrc(), m = aiModelNow(), won = wonPer();
-  const provOfM = id => (joaProvs.find(([, l]) => l.some(x => x[0] === id)) || [''])[0];
-  const curProv = src === 'joa' ? (LS.get('aiProv', '') && joaProvs.some(([g]) => g === LS.get('aiProv', '')) ? LS.get('aiProv', '') : provOfM(m) || joaProvs[0]?.[0] || '') : 'Gemini';
-  const models = src === 'joa' ? (joaProvs.find(([g]) => g === curProv)?.[1] || []).map(([id, n]) => [id, n]) : OWN_MODELS;
+  const mode = aiMode(), own = String(LS.get('key', '')).trim(), m = aiModelNow(), won = wonPer();
   const stOk = /^잘 돼요|쓸 수 있어요/.test(aiSt);
   return `<div class="jcard" style="margin-top:0">
 <div class="tp"><b>AI 진단</b><span class="small">말투 온도·유저 대행·호칭·같은 틀 반복까지</span></div>
-<div class="h" style="margin-top:12px">키</div>
-<div class="opt" style="margin-top:0"><button class="${src === 'joa' ? 'on' : ''}" data-a="aisrc" data-v="joa" ${joaKey ? '' : 'disabled'}>조아메모리 키</button><button class="${src === 'own' ? 'on' : ''}" data-a="aisrc" data-v="own">직접 넣기</button></div>
-${src === 'joa' ? (joaKey ? `<div class="jok">조아메모리에 넣어 둔 키를 같이 써요 · 키는 조아 밖으로 안 나가요</div>
-<div class="h">AI</div><div class="pls" style="margin-top:0">${joaProvs.map(([g]) => `<button class="b${g === curProv ? ' on' : ''}" data-a="aiprov" data-v="${esc(g)}">${esc(g)}</button>`).join('')}</div>`
-    : `<div class="jnote">${joaKey === false ? '조아메모리에 넣어 둔 키가 없어요 · 조아메모리 › AI · 정리에서 키를 넣거나, 직접 넣기를 골라 주세요' : '조아메모리 키를 찾는 중…'}</div>`)
-  : `<div class="jkey"><input type="password" data-k="key" placeholder="Gemini 키 · AIza…" value="${esc(own)}" autocomplete="off" spellcheck="false"><button data-a="peek" style="background:#fff;color:#221E2E;border:1px solid #E6E1F0">보기</button><button data-a="keysave">저장</button></div>
-<p class="small" style="margin:6px 0 0">Google AI Studio에서 무료로 받을 수 있어요 · 이 브라우저에만 저장돼요</p>`}
-${models.length ? `<div class="h">모델</div><select data-k="model" style="width:100%;font:15px/1.4 inherit;padding:9px 10px;border:1px solid #E6E1F0;border-radius:11px;background:#fff;color:#221E2E">${models.map(([id, n]) => `<option value="${esc(id)}"${id === m ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
-<p class="small" style="margin:6px 0 0">${won ? `진단 한 번에 약 ${won}원` : '요금은 그 AI 요금표대로'}${src === 'joa' && /^chatgpt:/.test(m) ? ' · ChatGPT 구독이라 따로 안 나가요' : ''}</p>` : ''}
-<div class="jrow" style="margin-top:12px"><div class="t"><small style="color:${aiSt ? (stOk ? '#2E7D57' : aiSt === '확인하는 중…' ? '#6F6981' : '#D2546E') : '#6F6981'};font-weight:700">${esc(aiSt || '아직 확인 안 함')}</small></div><button class="b" data-a="aitest" ${canAI() ? '' : 'disabled'}>연결 테스트</button></div>
+<div class="h" style="margin-top:12px">Gemini 키</div>
+<div class="jkey" style="margin-top:0"><input type="password" data-k="key" placeholder="AIza…" value="${esc(own)}" autocomplete="off" spellcheck="false"><button data-a="peek" style="background:#fff;color:#221E2E;border:1px solid #E6E1F0">보기</button><button data-a="keysave">저장</button></div>
+<p class="small" style="margin:6px 0 0">Google AI Studio에서 무료로 받을 수 있어요 · 한 번 저장하면 이 브라우저에 계속 남아요(기기마다 따로)</p>
+<div class="h">모델</div><select data-k="model" style="width:100%;font:15px/1.4 inherit;padding:9px 10px;border:1px solid #E6E1F0;border-radius:11px;background:#fff;color:#221E2E">${OWN_MODELS.map(([id, n]) => `<option value="${esc(id)}"${id === m ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+<p class="small" style="margin:6px 0 0">진단 한 번에 약 ${won}원</p>
+<div class="jrow" style="margin-top:12px"><div class="t"><small style="color:${aiSt ? (stOk ? '#2E7D57' : aiSt === '확인하는 중…' ? '#6F6981' : '#D2546E') : '#6F6981'};font-weight:700">${esc(aiSt || (own ? '저장됨 · 아직 확인 안 함' : '키를 넣어 주세요'))}</small></div><button class="b" data-a="aitest" ${canAI() ? '' : 'disabled'}>연결 테스트</button></div>
 </div>
 <div class="jcard"><div class="tp"><b>언제 볼까요?</b></div>
 <div class="opt">${[['off', '끄기'], ['tap', '누를 때만'], ['auto', '3턴마다']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-a="mode" data-v="${k}">${l}</button>`).join('')}</div>
 <p class="small" style="margin:8px 0 0">3턴마다는 자동 관리가 켜져 있을 때만 돌아요 · 거슬린 문장을 알려 주면 그때도 봐요</p></div>
 ${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>게시판에 숫자 같이 모으기</b><small>진단에서 나온 버릇 종류 숫자만 보내요 · 글은 안 보내요</small></div><button class="sw${LS.get('shareStats', false) ? ' on' : ''}" data-a="sst" role="switch" aria-label="숫자 같이 모으기"></button></div></div>` : ''}
-<div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>모델 기록·거슬린 문장·이 브라우저의 진단</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
+<div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>모델 기록·거슬린 문장·이 브라우저의 진단 · 키는 안 지워요</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
 }
 function foot() {
   if (view === 'mark') return `<div class="ft"><button data-a="mcancel">취소</button><button class="go" data-a="msave">${mark.sel.size ? `알려 주기 · ${mark.sel.size}곳` : '알려 주기'}</button></div>`;
@@ -652,8 +638,6 @@ pop.addEventListener('click', async e => {
   else if (a === 'mode') LS.set('aiMode', v);
   else if (a === 'keysave') { const k = pop.querySelector('input[data-k="key"]')?.value.trim() || ''; LS.set('key', k); aiSt = ''; toast(k ? '키를 저장했어요 · 연결 테스트를 눌러 보세요' : '키를 지웠어요'); }
   else if (a === 'peek') { const i = pop.querySelector('input[data-k="key"]'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; t.textContent = i.type === 'password' ? '보기' : '숨기기'; } return; }
-  else if (a === 'aisrc') { LS.set('aiSrc', v); aiSt = ''; }
-  else if (a === 'aiprov') { LS.set('aiProv', v); const l = joaProvs.find(([g]) => g === v)?.[1] || []; if (!l.some(x => x[0] === LS.get('aiModel', ''))) LS.set('aiModel', (l.find(x => /flash-lite|haiku|mini/.test(x[0])) || l[0] || [''])[0]); aiSt = ''; }
   else if (a === 'aitest') { aiTest(); return; }
   else if (a === 'sst') LS.set('shareStats', !LS.get('shareStats', false));
   else if (a === 'share') view = 'share';
@@ -666,7 +650,7 @@ pop.addEventListener('click', async e => {
     S.R.rx = unanon(x.t); S.R.rxAt = 0; S.R.rxPin = true; saveRoom(); toast('이 방 처방전으로 넣고 고정했어요'); tab = 'dx';
   }
   else if (a === 'blike') { const lk = LS.get('liked', {}); if (lk[v]) return; lk[v] = 2; LS.set('liked', capObj(lk, 2000)); fetch(BOARD + '?a=like&id=' + encodeURIComponent(v)).catch(() => {}); }
-  else if (a === 'wipe') { if (!wipeAsk) wipeAsk = true; else { wipeAsk = false; for (const k of Object.keys(localStorage)) if (k.startsWith('joadoc:') && !/^joadoc:(key|aiMode|rx|shareStats|liked)$/.test(k)) localStorage.removeItem(k); S = null; await analyze(true).catch(() => {}); toast('기록을 지웠어요'); } }
+  else if (a === 'wipe') { if (!wipeAsk) wipeAsk = true; else { wipeAsk = false; for (const k of Object.keys(localStorage)) if (k.startsWith('joadoc:') && !/^joadoc:(key|aiModel|aiMode|rx|shareStats|liked)$/.test(k)) localStorage.removeItem(k); S = null; await analyze(true).catch(() => {}); toast('기록을 지웠어요'); } }
   render();
 });
 })();
