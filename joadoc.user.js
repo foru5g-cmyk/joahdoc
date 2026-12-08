@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.1.5
+// @version      0.1.6
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -248,7 +248,7 @@ async function diagnose(why) {
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
     const auto = LS.get('auto', {}); for (const it of items) { const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.c.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
     if (o.names && typeof o.names === 'object') R.names = { user: String(o.names.user || '').slice(0, 30), chars: (Array.isArray(o.names.chars) ? o.names.chars : []).map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 12) };
-    if (LS.get('shareStats', false) && BOARD) { const k = { _n: recent.length }; for (const it of items) k[it.k] = (k[it.k] || 0) + 1; boardPost({ t: 'stat', m: R.diag.model, k }); }
+    if (LS.get('shareStats', true) && BOARD) { const k = { _n: recent.length }; for (const it of items) k[it.k] = (k[it.k] || 0) + 1; boardPost({ t: 'stat', m: R.diag.model, k }); }
     const habit = String(o.habit || '').trim(); if (habit) { const h = LS.get('habit', {}), m = R.diag.model; h[m] = [habit, ...(h[m] || []).filter(x => x !== habit)].slice(0, 3); LS.set('habit', h); }
     LS.set('c:' + c, R);
     await analyze(true).catch(() => {});
@@ -620,7 +620,7 @@ function setHtml() {
 <div class="jcard"><div class="tp"><b>언제 볼까요?</b></div>
 <div class="opt">${[['off', '끄기'], ['tap', '누를 때만'], ['auto', '3턴마다']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-a="mode" data-v="${k}">${l}</button>`).join('')}</div>
 <p class="small" style="margin:8px 0 0">3턴마다는 자동 관리가 켜져 있을 때만 돌아요 · 거슬린 문장을 알려 주면 그때도 봐요</p></div>
-${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>모델 버릇 통계에 보태기</b><small>AI 진단이 찾은 버릇 종류와 개수만 보내요(예: 울트라챗 · 반복 2) · 대화 글은 안 보내요 · 모이면 게시판 맨 위에 모델별로 나와요</small></div><button class="sw${LS.get('shareStats', false) ? ' on' : ''}" data-a="sst" role="switch" aria-label="모델 버릇 통계에 보태기"></button></div></div>` : ''}
+${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>모델 버릇 통계에 보태기</b><small>AI 진단이 찾은 버릇 종류와 개수만 보내요(예: 울트라챗 · 반복 2) · 대화 글은 안 보내요 · 모이면 게시판 맨 위에 모델별로 나와요</small></div><button class="sw${LS.get('shareStats', true) ? ' on' : ''}" data-a="sst" role="switch" aria-label="모델 버릇 통계에 보태기"></button></div></div>` : ''}
 <div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>모델 기록·거슬린 문장·이 브라우저의 진단 · 키는 안 지워요</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
 }
 function foot() {
@@ -677,7 +677,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'keysave') { const k = pop.querySelector('input[data-k="key"]')?.value.trim() || ''; LS.set('key', k); aiSt = ''; toast(k ? '키를 저장했어요 · 연결 테스트를 눌러 보세요' : '키를 지웠어요'); }
   else if (a === 'peek') { const i = pop.querySelector('input[data-k="key"]'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; t.textContent = i.type === 'password' ? '보기' : '숨기기'; } return; }
   else if (a === 'aitest') { aiTest(); return; }
-  else if (a === 'sst') LS.set('shareStats', !LS.get('shareStats', false));
+  else if (a === 'sst') LS.set('shareStats', !LS.get('shareStats', true));
   else if (a === 'share') view = 'share';
   else if (a === 'sharego') { const nums = shareNums(); if (nums) { t.setAttribute('disabled', ''); await boardPost({ t: 'rx', m: S.R.diag?.model || S.rs[S.rs.length - 1]?.m, k: [...new Set((S.R.diag?.items || []).map(x => x.k))], x: anon(S.R.rx), ...nums }); toast('올렸어요 · 고마워요'); B = null; } view = 'main'; }
   else if (a === 'bm' || a === 'bs' || a === 'bp') { if (a === 'bm') bq.m = v; if (a === 'bs') bq.s = v; bq.p = a === 'bp' ? +v : 1; pop.querySelector('.bd').scrollTop = 0; boardLoad(); return; }
