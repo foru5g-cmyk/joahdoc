@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.1.6
+// @version      0.1.7
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,6 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
+const VER = '0.1.7', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -440,7 +441,7 @@ css.textContent = `
 #jd-pop button[disabled]{opacity:.4;pointer-events:none}
 #jd-pop .hd{display:flex;align-items:center;gap:9px;padding:15px 16px 11px;flex:none}
 #jd-pop .ic{width:28px;height:28px;border-radius:9px;background:#221E2E;color:#fff;display:grid;place-items:center;flex:none}#jd-pop .ic svg{width:16px;height:16px}
-#jd-pop .hd b{font-size:16px;font-weight:800}#jd-pop .hd .sub{font-size:12.5px;color:#8C869C}#jd-pop .hd .x{margin-left:auto;color:#A9A4B5;font-size:20px;line-height:1;padding:2px 6px}
+#jd-pop .hd b{font-size:16px;font-weight:800}#jd-pop .hd .sub{font-size:12.5px;color:#8C869C}#jd-pop .hd .q{width:18px;height:18px;border-radius:50%;border:1px solid #CFC9D9;color:#8C869C;font-size:11.5px;font-weight:800;line-height:1;display:grid;place-items:center;text-align:center;margin-left:-3px}#jd-pop .hd .up{font-size:11.5px;font-weight:800;color:#fff;background:#E5675A;border-radius:999px;padding:2px 9px;text-decoration:none;white-space:nowrap}#jd-pop .hd .x{margin-left:auto;color:#A9A4B5;font-size:20px;line-height:1;padding:2px 6px}
 #jd-pop .seg{display:flex;margin:0 16px;background:#F4F2F8;border-radius:12px;padding:3px;flex:none}
 #jd-pop .seg button{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-weight:700;font-size:13.5px;color:#7D778C}#jd-pop .seg button.on{background:#fff;color:#221E2E;box-shadow:0 1px 4px rgba(34,30,46,.12)}
 #jd-pop .bd{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 18px;overscroll-behavior:contain;scrollbar-gutter:stable}
@@ -524,14 +525,14 @@ function posPop() {
 async function openPop() {
   open = true; btn.classList.add('on'); document.body.appendChild(pop); posPop();
   pop.innerHTML = head() + '<div class="bd"><p class="small">이 방을 읽는 중…</p></div>';
-  try { await analyze(); if (BOARD && !B) boardLoad(); } catch (e) { pop.querySelector('.bd').innerHTML = '<p class="small">' + esc(e.message || '못 읽었어요') + '</p>'; return; }
+  try { await analyze(); if (BOARD && !B) boardLoad(); checkUpdate(); } catch (e) { pop.querySelector('.bd').innerHTML = '<p class="small">' + esc(e.message || '못 읽었어요') + '</p>'; return; }
   render();
 }
 function closePop() { open = false; mark = null; view = 'main'; wipeAsk = false; btn.classList.remove('on'); pop.remove(); }
 function head() {
   if (view === 'mark' && mark) { const r = S.rs[S.rs.length - 1 - mark.back]; return `<div class="hd"><span class="ic">${ICON}</span><b>${esc(turnOf(r).replace(/ 답$/, ''))} 답</b><span class="sub">${esc(modelName(r.m))}</span><span style="margin-left:auto;display:flex;gap:4px"><button class="b" data-a="mback" ${mark.back >= Math.min(4, S.rs.length - 1) ? 'disabled' : ''}>‹</button><button class="b" data-a="mfwd" ${mark.back ? '' : 'disabled'}>›</button></span></div>`; }
-  const sub = view === 'revive' ? '방 되살리기' : view === 'share' ? '게시판에 올리기' : '롤플 버릇 진찰';
-  return `<div class="hd"><span class="ic">${ICON}</span><b>조아닥</b><span class="sub">${sub}</span><button class="x" data-a="close" aria-label="닫기">×</button></div>`
+  const sub = view === 'revive' ? '방 되살리기' : view === 'share' ? '게시판에 올리기' : view === 'help' ? '사용법' : 'v' + VER;
+  return `<div class="hd"><span class="ic">${ICON}</span><b>조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}<span class="sub">${sub}</span>${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="새 판 ${esc(newVer)} 받기">! 새 판</a>` : ''}<button class="x" data-a="close" aria-label="닫기">×</button></div>`
     + (view === 'main' ? `<div class="seg">${[['dx', '진단'], ['model', '모델'], ['board', '게시판'], ['set', '설정']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>` : '');
 }
 const emph = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>');
@@ -573,6 +574,14 @@ function reviveHtml() {
 <div class="jnote">AI는 앞 답을 따라 써서, 거슬린 문장이 빠지면 다음 답부터 버릇이 풀려요 · 지운 건 되돌릴 수 있어요</div>`;
 }
 let mScope = 'room', fi = 0;
+let newVer = LS.get('newVer', '');
+const verNum = v => String(v).split('.').reduce((a, n) => a * 1000 + (+n || 0), 0);
+const hasUpdate = () => verNum(newVer) > verNum(VER);
+async function checkUpdate() { // 6시간에 한 번만 깃허브 판 번호를 봄
+  if (Date.now() - LS.get('verAt', 0) < 6 * 3600e3) return;
+  LS.set('verAt', Date.now());
+  try { newVer = ((await (await fetch(RAW, { cache: 'no-store' })).text()).match(/@versions+([d.]+)/) || [])[1] || ''; LS.set('newVer', newVer); if (open) render(); } catch (_) {}
+}
 function modelHtml() {
   const st = modelStats(mScope === 'room' ? new Set(S.list.map(m => m._id)) : null), cur = S.rs[S.rs.length - 1]?.m, hb = LS.get('habit', {});
   const seg = `<div class="opt" style="margin:0 0 12px"><button class="${mScope === 'room' ? 'on' : ''}" data-a="mscope" data-v="room">이 방</button><button class="${mScope === 'all' ? 'on' : ''}" data-a="mscope" data-v="all">내 방 전체</button></div>`;
@@ -623,7 +632,17 @@ function setHtml() {
 ${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>모델 버릇 통계에 보태기</b><small>AI 진단이 찾은 버릇 종류와 개수만 보내요(예: 울트라챗 · 반복 2) · 대화 글은 안 보내요 · 모이면 게시판 맨 위에 모델별로 나와요</small></div><button class="sw${LS.get('shareStats', true) ? ' on' : ''}" data-a="sst" role="switch" aria-label="모델 버릇 통계에 보태기"></button></div></div>` : ''}
 <div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>모델 기록·거슬린 문장·이 브라우저의 진단 · 키는 안 지워요</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
 }
+function helpHtml() {
+  const row = (t, d) => `<div class="it"><b style="font-size:14px">${t}</b><div class="small" style="margin-top:3px">${d}</div></div>`;
+  return row('자동 관리', '켜 두면 버릇이 보일 때 이 방에 맞는 처방전을 다음 메시지에 숨겨서 넣어요. 캐릭터 프롬이 늘 먼저예요.')
+    + row('👎 거슬린 문장', '거슬린 문장을 톡 눌러 알려 주면 다음 진단과 처방전에 반영돼요.')
+    + row('🧹 되살리기', '알려 준 문장만 답에서 지워요. 리롤이 아니라 돈이 안 들고, 되돌릴 수 있어요.')
+    + row('AI 진단', '설정에 Gemini 키를 넣으면 낱말 검사로 못 잡는 버릇까지 봐요.')
+    + row('컴·폰 같이 쓰기', '처방전은 방을 열면 알아서 따라와요. 키와 설정은 기기마다 따로예요.')
+    + `<p class="small" style="margin:12px 2px 0">지금 판 v${VER}${hasUpdate() ? ` · <a class="lnk" href="${RAW}" target="_blank" rel="noopener" style="text-decoration:none">새 판 ${esc(newVer)} 받기</a>` : ' · 최신이에요'}</p>`;
+}
 function foot() {
+  if (view === 'help') return '<div class="ft"><button data-a="back">닫기</button></div>';
   if (view === 'mark') return `<div class="ft"><button data-a="mcancel">취소</button><button class="go" data-a="msave">${mark.sel.size ? `알려 주기 · ${mark.sel.size}곳` : '알려 주기'}</button></div>`;
   if (view === 'revive') { const n = reviveTargets().reduce((a, x) => a + x.s.length, 0); return `<div class="ft"><button data-a="back">닫기</button>${n ? '<button class="go" data-a="revivego">지우기</button>' : ''}</div>`; }
   if (view === 'share') return '<div class="ft"><button data-a="back">취소</button><button class="go" data-a="sharego">올리기</button></div>';
@@ -634,7 +653,7 @@ function foot() {
 function render() {
   if (!open || !S) return;
   const y = pop.querySelector('.bd')?.scrollTop || 0, same = pop.dataset.v === tab + view;
-  pop.innerHTML = head() + '<div class="bd">' + (view === 'mark' ? markHtml() : view === 'revive' ? reviveHtml() : view === 'share' ? shareHtml() : tab === 'dx' ? dxHtml() : tab === 'model' ? modelHtml() : tab === 'board' ? boardHtml() : setHtml()) + '</div>' + foot();
+  pop.innerHTML = head() + '<div class="bd">' + (view === 'mark' ? markHtml() : view === 'revive' ? reviveHtml() : view === 'share' ? shareHtml() : view === 'help' ? helpHtml() : tab === 'dx' ? dxHtml() : tab === 'model' ? modelHtml() : tab === 'board' ? boardHtml() : setHtml()) + '</div>' + foot();
   pop.dataset.v = tab + view; if (same) pop.querySelector('.bd').scrollTop = y; posPop();
 }
 
@@ -674,6 +693,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'mode') LS.set('aiMode', v);
   else if (a === 'mscope') mScope = v;
   else if (a === 'fp') fi = +v;
+  else if (a === 'help') view = 'help';
   else if (a === 'keysave') { const k = pop.querySelector('input[data-k="key"]')?.value.trim() || ''; LS.set('key', k); aiSt = ''; toast(k ? '키를 저장했어요 · 연결 테스트를 눌러 보세요' : '키를 지웠어요'); }
   else if (a === 'peek') { const i = pop.querySelector('input[data-k="key"]'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; t.textContent = i.type === 'password' ? '보기' : '숨기기'; } return; }
   else if (a === 'aitest') { aiTest(); return; }
