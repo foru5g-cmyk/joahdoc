@@ -646,7 +646,7 @@ const hasUpdate = () => verNum(newVer) > verNum(VER);
 async function checkUpdate() { // 6시간에 한 번만 깃허브 판 번호를 봄
   if (Date.now() - LS.get('verAt', 0) < 6 * 3600e3) return;
   LS.set('verAt', Date.now());
-  try { newVer = ((await (await fetch(RAW, { cache: 'no-store' })).text()).match(/@versions+([d.]+)/) || [])[1] || ''; LS.set('newVer', newVer); if (open) render(); } catch (_) {}
+  try { newVer = ((await (await fetch(RAW, { cache: 'no-store' })).text()).match(/@version\s+([\d.]+)/) || [])[1] || ''; LS.set('newVer', newVer); if (open) render(); } catch (_) {}
 }
 function modelHtml() {
   const st = modelStats(mScope === 'room' ? new Set(S.list.map(m => m._id)) : null), cur = S.rs[S.rs.length - 1]?.m, hb = LS.get('habit', {});
