@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.2.2
+// @version      0.2.3
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.2.2', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.2.3', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -393,16 +393,29 @@ async function langOpen(id) {
   } catch (e) { lang.err = '못 했어요 · ' + (e.message || ''); }
   lang.busy = false; if (view === 'lang') render();
 }
+function domSwap(a, b) { // 화면에 보이는 답 글자도 바로 바꿈(새로고침 없이) · 바뀐 가운데만 찾아 앞 글자 몇 개로 자리 확인
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  const from = a.slice(i, a.length - j), to = b.slice(i, b.length - j), ctx = a.slice(0, i).replace(/[*_~`]/g, '').slice(-4);
+  if (!from) return false;
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) {
+    if (pop.contains(n)) continue;
+    const k = n.nodeValue.indexOf(ctx + from); if (k < 0) continue;
+    n.nodeValue = n.nodeValue.slice(0, k) + ctx + to + n.nodeValue.slice(k + ctx.length + from.length); return true;
+  }
+  return false;
+}
 async function langFix() {
   const rr = S.rs.find(x => x.id === lang?.id); if (!rr || !lang.list.length) return;
-  let next = rr.raw; for (const x of lang.list) next = next.replace(x.s, x.fixed);
-  try {
-    await api(S.c + '/messages/' + rr.id, { method: 'PATCH', body: JSON.stringify({ message: next }) });
-    const back = await api(S.c + '/messages/' + rr.id), got = msgText(back?.data || back);
-    S.R.undo = { [rr.id]: rr.raw }; saveRoom();
-    toast(got && got.replace(/\r/g, '') === next ? '고쳤어요 · 새로고침하면 화면에도 보여요' : '고쳤는데 확인이 안 돼요 · 새로고침해서 봐 주세요');
-  } catch (_) { toast('못 고쳤어요 · 잠시 뒤 다시 해 주세요'); }
-  view = 'main'; lang = null; await analyze(true).catch(() => {}); render();
+  const list = lang.list; let next = rr.raw; for (const x of list) next = next.replace(x.s, x.fixed);
+  try { await api(S.c + '/messages/' + rr.id, { method: 'PATCH', body: JSON.stringify({ message: next }) }); }
+  catch (_) { toast('못 고쳤어요 · 잠시 뒤 다시 해 주세요'); return; }
+  S.R.undo = { [rr.id]: rr.raw }; saveRoom();
+  const shown = list.filter(x => domSwap(x.s, x.fixed)).length;
+  toast(shown === list.length ? '고쳤어요' : '고쳤어요 · 화면엔 새로고침하면 보여요');
+  view = 'main'; lang = null; render();
+  analyze(true).then(() => { if (open) render(); }).catch(() => {});
 }
 function langHtml() {
   if (lang.busy) return '<p class="small">AI가 뜻을 보는 중…</p>';
