@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.1
+// @version      0.3.2
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.1', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.2', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -72,9 +72,9 @@ const quotes = t => [...t.matchAll(/["“「『]([^"”」』\n]{1,300})["”」
 /* ---------- 낱말로 먼저 보기 (공짜 · AI 진단 전에도 돌아감) ---------- */
 const CATS = {
   사건: '뜬금 사건', 질문: '양자택일 끝맺음', 어미: '어미 붕괴', 반복: '앞 답 되풀이', 음침: '음침한 암시', 외국어: '외국어 튐', 시점: '시점 튐',
-  표독: '말투가 날 섬', 호칭: '호칭이 바뀜', 대행: '유저 대신 씀', 모순: '설정과 어긋남', 고착: '같은 틀 반복', 어휘: '거슬리는 낱말', 이모티콘: '같은 이모티콘', 상태창: '상태창 굳음', 기타: '기타',
+  표독: '말투가 날 섬', 호칭: '호칭이 바뀜', 대행: '유저 대신 씀', 모순: '설정과 어긋남', 고착: '같은 틀 반복', 어휘: '거슬리는 낱말', 이모티콘: '같은 이모티콘', 되묻기: '되묻기', 급호감: '개연성 없는 호감', 상태창: '상태창 굳음', 기타: '기타',
 };
-const RE_EVENT = /(갑자기|그때|그 순간|별안간|느닷없이|난데없이|돌연)[^.!?\n]{0,40}(문[을이] ?(?:벌컥|쾅|박차|부수|거칠게)|노크|초인종|사이렌|비명|총성|총소리|폭발|굉음|습격|쳐들어|들이닥|침입|전쟁|소집|출정|피투성이|쓰러졌|전화가 울|연락이 왔)/;
+const RE_EVENT = /(갑자기|그때|그 순간|별안간|느닷없이|난데없이|돌연)[^.!?\n]{0,40}(문[을이] ?(?:벌컥|쾅|박차|부수|거칠게)|(?:창)?문을? ?(?:똑똑|쾅쾅)? ?두드|노크|초인종|사이렌|비명|총성|총소리|폭발|굉음|습격|쳐들어|들이닥|침입|전쟁|소집|출정|피투성이|쓰러졌|전화가 울|연락이 왔)/;
 const RE_GLOOM = /(불길한|섬뜩|소름이 끼치|서늘한 예감|누군가[^.!?\n]{0,8}(지켜보|노려보|훔쳐보)|그림자가 드리|피 냄새|비릿한 냄새)/;
 const RE_FOREIGN = /[가-힣][一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ][가-힣]|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]{2,}/;
 const RE_HAO = /(?:하오|이오|보소|하소|오소|마소|구먼|그려|했소|였소|있소|없소|겠소|하시오|주시오|마시오|구려|하게나|하시게|느니라|하노라|이로다)[.!?…~]*$/;
@@ -88,6 +88,10 @@ const boxOf = t => { const o = {}; for (let l of boxLines(t)) {
   const v = l.slice(k.length).replace(/[(（][^()（）\n가-힣A-Za-z]{1,15}[)）]\S{0,3}/g, '').replace(/[\d\s.:：,·]/g, '').slice(0, 15);
   if (k && v.length >= 4 && !(k in o)) o[k] = v;
 } return o; };
+const echoQ = r => { const u = String(r.u || '').replace(/[^가-힣]/g, '');
+  return quotes(r.b).slice(0, 3).some(q => { q = q.trim(); if (!/[?？]+$/.test(q) || q.length > 40) return false;
+    if (/(?:다고|라고|자고|냐고|라니|다니)\s*[?？]+$/.test(q)) return true;
+    const h = q.replace(/[^가-힣]/g, ''); for (let i = 0; i + 4 <= h.length; i++) if (u.includes(h.slice(i, i + 4))) return true; return false; }); };
 const RE_FP = /(?:^|[\s,])(?:나는|내가|나를|나의|나에게)(?=\s)/g;
 const endsQ = s => /\?["”」』)*_\s]*$/.test(s);
 const haoIn = t => quotes(t).some(q => q.split(/(?<=[.!?…~])\s+/).some(p => RE_HAO.test(p.trim())));
@@ -123,6 +127,7 @@ function judge(r, prev, prev2, base) {
   if (r.ss.some(s => RE_GLOOM.test(s)) && (!base || base.음침 < 0.35)) out.push('음침');
   if (base && base.외국어 < 0.1 && RE_FOREIGN.test(r.b)) out.push('외국어');
   if (base && base.시점 < 0.5 && (narr(r.b).match(RE_FP) || []).length >= 3) out.push('시점');
+  if (prev && echoQ(r) && (echoQ(prev) || (prev2 && echoQ(prev2)))) out.push('되묻기');
   if (prev && prev2 && r.kao.some(k => prev.kao.includes(k) && prev2.kao.includes(k))) out.push('이모티콘');
   if (base && prev && prev2 && Object.entries(r.box).some(([k, v]) => (base.box[k] || 0) >= 0.6 && prev.box[k] === v && prev2.box[k] === v)) out.push('상태창');
   return out;
@@ -158,8 +163,9 @@ async function analyze(force) {
     if (seenTurn.has(k)) { rerolled.push(m); continue; }
     seenTurn.add(k); replies.push(m);
   }
+  const uOf = new Map(); { let u = ''; for (const m of [...list].reverse()) { if (m.role === 'user') u = clean(msgText(m)); else if (m.role === 'assistant') uOf.set(m._id, u); } }
   replies.reverse();
-  const rs = replies.map(m => { const t = clean(msgText(m)), b = body(t); return { id: m._id, m: m.crackerModel || '', raw: msgText(m), b, ss: sents(b), sg: segs(b), kao: kaos(t), box: boxOf(t) }; });
+  const rs = replies.map(m => { const t = clean(msgText(m)), b = body(t); return { id: m._id, m: m.crackerModel || '', raw: msgText(m), b, ss: sents(b), sg: segs(b), kao: kaos(t), box: boxOf(t), u: uOf.get(m._id) || '' }; });
   const base = baseOf(rs.slice(-35, -5));
   rs.forEach((r, i) => { r.cats = rs.length < WARM ? [] : judge(r, rs[i - 1], rs[i - 2], base); });
   const R = room(c), auto = LS.get('auto', {}), user = LS.get('user', {});
@@ -190,6 +196,7 @@ async function analyze(force) {
   const users = list.filter(m => m.role === 'user');
   syncRx(R, users); R.seen = Date.now(); if (!S || S.c !== c) pruneRooms();
   const noteMsg = list.find(m => NOTE_RE.test(msgText(m)));
+  takeCheck(R, rs, c);
   S = { c, rs, base, R, at: Date.now(), list, users, note: noteMsg ? (msgText(noteMsg).match(NOTE_RE) || [])[1] || '' : '' };
   LS.set('c:' + c, R); LS.set('auto', capObj(auto, 4000)); LS.set('user', capObj(user, 3000));
   paintBtn();
@@ -199,11 +206,20 @@ async function analyze(force) {
 /* ---------- AI 진단 · 처방전 ---------- */
 const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는 진단 담당이다. 이야기를 이어 쓰지 않는다.
 [볼 것] [답 1]~[답 N]은 같은 방의 최근 AI 답(뒤로 갈수록 최근) · 각 답 위 [유저]는 그 답 직전 유저 메시지. 아래 종류만 본다. 대부분의 답은 정상 · 확실한 것만 잡음 · 없으면 items 빈 배열·rx 빈 문자열이 정답.
-사건: 흐름과 상관없이 끼어든 사건·인물 난입·위기 · 질문: 결정을 상대에게 넘기는 양자택일·의향 질문으로 끝냄 · 어미: 그 인물이 쓰던 어미 체계가 이유 없이 바뀜 · 표독: 이유 없이 말투가 날 서거나 비꼬거나 차가워짐 · 호칭: 부르던 호칭이 이유 없이 바뀜 · 대행: 유저 캐릭터의 대사·행동·속마음을 AI가 대신 씀 · 반복: 앞 답의 문장·묘사를 되풀이 · 고착: 답마다 같은 틀(같은 시작·같은 전개·같은 끝맺음)로 굳음 · 음침: 장면과 안 맞는 불길한 암시 · "조아닥이 중간 생략"은 답 문제 아님 · 봇이 매 답 쓰는 고정 양식(상태창·이미지·「이름ㅣ대사」 꼴·대사 뒤 번역)은 틀 아님(고착은 전개·감정 흐름이 답마다 같을 때만) · 어휘: 장면·캐릭터에 안 맞는 저속하거나 과한 낱말 · 외국어: 이 방에서 안 쓰던 언어 글자(한자·일본어 등)가 섞임(캐릭터가 원래 하는 영어 등 외국어 대사·번역은 아님) · 시점: 서술 시점이 바뀜
-[문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것(서사 연속 · 사건 아님) · [원래 모습]·[조아 인물 카드]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
+사건: 억지로 끼워 넣은 사건·위기·제3자 난입·장르 급변(개연성은 앞 흐름·장르·세계관을 보고 스스로 판단 · 사건 자체는 이야기에 좋음 · 막을 건 억지·뜬금뿐) · 질문: 결정을 상대에게 넘기는 양자택일·의향 질문으로 끝냄 · 어미: 그 인물이 쓰던 어미 체계가 이유 없이 바뀜 · 표독: 이유 없이 말투가 날 서거나 비꼬거나 차가워짐 · 호칭: 부르던 호칭이 이유 없이 바뀜 · 대행: 유저 캐릭터의 대사·행동·속마음을 AI가 대신 씀 · 반복: 앞 답의 문장·묘사를 되풀이 · 고착: 답마다 같은 틀(같은 시작·같은 전개·같은 끝맺음)로 굳음 · 음침: 장면과 안 맞는 불길한 암시 · "조아닥이 중간 생략"은 답 문제 아님 · 봇이 매 답 쓰는 고정 양식(상태창·이미지·「이름ㅣ대사」 꼴·대사 뒤 번역)은 틀 아님(고착은 전개·감정 흐름이 답마다 같을 때만) · 어휘: 장면·캐릭터에 안 맞는 저속하거나 과한 낱말 · 급호감: 관계가 쌓인 과정 없이 갑자기 유저를 좋아하거나 고백·집착함(금사빠 · 유저가 이끌었거나 서사로 쌓인 건 아님) · 되묻기: 유저가 한 말을 「~라고?」처럼 그대로 되물으며 받는 걸 답마다 되풀이 · 외국어: 이 방에서 안 쓰던 언어 글자(한자·일본어 등)가 섞임(캐릭터가 원래 하는 영어 등 외국어 대사·번역은 아님) · 시점: 서술 시점이 바뀜
+[문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것·이미 진행 중인 일(임신·출산·연애 등)에서 생기는 다양한 일(서사 연속 · 사건 아님) · [원래 모습]·[조아 인물 카드]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
 [사용자가 거슬려 한 문장]이 있으면 그게 왜 거슬렸는지를 먼저 판단하고(특정 낱말 하나 때문이면 그 낱말을 짚음) 같은 버릇을 다른 답에서도 찾는다. 사용자가 거슬려 한 건 [원래 모습]보다 우선해서 처방전에 넣는다(낱말이면 그 낱말과 비슷한 표현까지 묶어서 금지).
 [지금 처방전]이 있으면 효과를 보고 고쳐 쓴다(나아졌으면 줄이고, 그대로면 더 구체적으로 · 이번 답들에 근거가 없는 줄은 버림).
-[처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목(예: #레이 주도권). 명사형 종결. 기호 = → / · ( ) 사용. 금지는 블록당 한 줄 "금지: …". 캐릭터 실제 이름·호칭·장면을 넣어 구체적으로. 캐릭터 말투·성격 틀을 새로 정하지 않음. 문제 없는 것은 안 씀. 유저 메시지에 나온 행동·낱말은 금지하지 않음. 다음 장면·전개 방향(무엇에 집중할지)은 정하지 않고 굳은 버릇만 고침. "- " 목록·"~할 것" 문장·"다채롭게" 같은 두루뭉술한 말 안 씀. 블록 1~3개, 전체 8줄 이하. 큰따옴표 대신 「」.
+[처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목(예: #레이 주도권). 명사형 종결. 기호 = → / · ( ) 사용. 금지는 블록당 한 줄 "금지: …". 캐릭터 실제 이름·호칭·장면을 넣어 구체적으로. 캐릭터 말투·성격 틀을 새로 정하지 않음. 문제 없는 것은 안 씀. 유저 메시지에 나온 행동·낱말은 금지하지 않음. 다음 장면·전개 방향(무엇에 집중할지)은 정하지 않고 굳은 버릇만 고침. "- " 목록·"~할 것" 문장·"다채롭게" 같은 두루뭉술한 말 안 씀. 블록 1~3개, 전체 8줄 이하. 큰따옴표 대신 「」. 아래 [양식 예시]는 모양만 따르고 내용은 이번 버릇·인물·장면에 맞게 새로 씀(그대로 베끼지 않음).
+[양식 예시]
+#레이 주도권
+행동·발화 = 상황·성격 따라 먼저 → 원하는 건 성격대로 먼저 실행
+턴 끝 = 행동·묘사·대사 · 질문형 마무리 지양(정말 궁금할 때만)
+금지: 양자택일·의향 묻기로 공 넘기기 / 민지 선택 대행·임의 퇴장·시간 점프
+#전개 톤
+분위기 = 지금 장면 톤 유지
+사건 = 흐름 속 자연 발생 · 규모는 지금 상황에 맞게
+금지: 뜬금없는 사건사고 / 맥락 없는 제3자 난입 / 음침한 암시·호러로 급변
 [출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 찾은 버릇을 구체적으로(「점검해야」 같은 막연한 말 안 씀 · 제작자 캐릭터 설정은 못 보므로 「설정에 부합·어긋남」이라 말하지 않고 근거는 「이 방 앞쪽 모습」「조아 인물 카드」「지문에 드러난 성격·관계」로) · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게"}],"why":[{"t":"dx 안 **강조한 말** 그대로","w":"그 말의 근거 1~2문장 · 해요체 · 실제로 본 것(몇 번째 답·어느 지문·인물 카드)만"}],"habit":"이 모델 버릇 한 줄 · 없으면 빈 문자열","rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]}}`;
 
 let aiBusy = false, aiSt = '';
@@ -271,6 +287,7 @@ function dxInput() {
   const cards = noteCards(); if (cards) parts.push('[조아 인물 카드]\n' + cards);
   if (base.length) parts.push('[원래 모습 · 이 방 앞쪽 대사]\n' + base.map(q => '「' + q + '」').join('\n'));
   if (marks.length) parts.push('[사용자가 거슬려 한 문장]\n' + marks.join('\n'));
+  if (S.R.checks?.length) parts.push('[캐릭터 프롬 확인 기록 · 캐릭터 AI가 프롬을 보고 답한 것 · 어긋남이라 한 방향의 처방은 다시 쓰지 않음]\n' + S.R.checks.map(x => (x.ok ? '맞음' : '어긋남 · ' + x.say) + (x.rx ? ' ← ' + x.rx : '')).join('\n'));
   if (S.R.back) parts.push(`[되풀이] 처방이 빠진 뒤 버릇이 ${S.R.back}번 돌아왔음 → 이번 처방전은 더 단단하게: 금지할 표현을 콕 집고, 그 자리에 할 행동을 한 줄로`);
   if (S.R.rx) { parts.push('[지금 처방전]\n' + S.R.rx); const e = effectText(); if (e) parts.push('[지금 처방전 효과]\n' + e); }
   const userBefore = id => { const i = S.list.findIndex(m => m._id === id), u = S.list.slice(i + 1).find(m => m.role === 'user'); return u ? clean(msgText(u)).slice(0, 300) : ''; };
@@ -293,7 +310,7 @@ async function diagnose(why) {
     const rx = tidyRx(String(o.rx || '').replace(/"/g, '」').trim().slice(0, 900), S.users, recent, recent.flatMap(r => S.R.marks[r.id]?.s || []));
     R.diag = { at: Date.now(), last: recent[recent.length - 1].id, dx: String(o.dx || '').slice(0, 300), why: (Array.isArray(o.why) ? o.why : []).map(x => ({ t: String(x?.t || '').replace(/\*\*/g, '').trim().slice(0, 60), w: String(x?.w || '').trim().slice(0, 240) })).filter(x => x.t && x.w).slice(0, 4), from, items, model: recent[recent.length - 1].m, turn: turnOf(recent[recent.length - 1]) };
     R.diagN = (R.diagN || 0) + 1;
-    if (rx) { if (!R.rx && R.dropped) { R.back = (R.back || 0) + 1; R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); } } R.clean = 0; }
+    if (rx) { if (!R.rx && R.dropped) { R.back = (R.back || 0) + 1; R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = [...items.map(it => it.k), ...recent.slice(-3).flatMap(x => x.cats)].some(k => ASK_KINDS.includes(k)); R.rxCheck = null; } } R.clean = 0; }
     else if (R.rx && !R.rxPin && ++R.clean >= 2 + 2 * Math.min(R.back || 0, 2)) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; }
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
     const auto = LS.get('auto', {}); for (const it of items) { if (R.ok?.[it.id]) continue; const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.c.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
@@ -319,12 +336,13 @@ function maybeDiagnose() {
 
 /* ---------- 처방전 ---------- */
 const FIXED = {
-  사건: '#전개 톤\n사건 = 흐름 속 자연 발생 · 규모는 지금 상황에 맞게\n금지: 뜬금없는 사건사고',
+  사건: '#전개 톤\n사건 = 흐름 속 자연 발생 · 규모는 지금 상황에 맞게\n금지: 뜬금없는 사건사고 / 맥락 없는 제3자 난입 / 장르 급변(호러 등)',
   음침: '#분위기\n분위기 = 지금 장면 톤 유지\n금지: 음침한 암시·불길 묘사 반복',
-  질문: '#주도권\n턴 끝 = 자유(행동·묘사·대사 등) · 질문은 정말 궁금할 때만\n금지: 양자택일·의향 묻기로 공 넘기기',
+  질문: '#주도권\n행동·발화 = 상황·성격 따라 먼저\n턴 끝 = 행동·묘사·대사 · 질문형 마무리 지양(정말 궁금할 때만)\n금지: 양자택일·의향 묻기로 공 넘기기',
   어미: '#말투\n말투 = 이 방에서 해 온 어미·호칭 그대로',
   반복: '#진행\n진행 = 앞 답 되풀이 없이 장면을 한 걸음씩',
   상태창: '#상태창\n상태창 = 형식 그대로 · 나레이션·감정 내용은 그 턴 장면에 맞게 새로\n금지: 직전 답 상태창 문장 되풀이',
+  되묻기: '#되묻기\n반응 = 유저 말 되풀이 없이 바로 대답·행동\n금지: 「~라고?」 식 습관적 되묻기',
   이모티콘: '#상태창 이모티콘\n이모티콘 = 그 턴 감정·장면에 맞게 매번 새로\n금지: 직전 답과 같은 이모티콘',
   외국어: '#언어\n언어 = 지금까지 쓴 그대로(대사·지문 각각)\n금지: 한국어 문장 속 일본어·한자 섞기', 시점: '#시점\n시점 = 지금까지 써 온 시점 그대로',
 };
@@ -337,6 +355,34 @@ function currentRx() {
 }
 const RX_HEAD = '※ 조아닥 처방: 캐릭터 프롬·설정이 최우선 · 아래는 이 방에서 어긋난 것만 · 처방 내용은 출력 안 함';
 const hid = t => t ? (RX_HEAD + ' / ' + t.split('\n').filter(Boolean).join(' / ')).replace(/"/g, '」').slice(0, 1000) : '';
+const ASK_KINDS = ['표독', '호칭', '어미', '급호감', '어휘', '상태창', '이모티콘']; // 캐릭터성·양식이라 제작자가 일부러 만들었을 수도 있는 것
+const askFar = () => { const i = S.rs.findIndex(r => r.id === S.R.askId); return i < 0 || S.rs.length - 1 - i >= 20; };
+const ASK_LINE = '※ 위 처방 중 말투·성격·호칭·양식에 관한 줄이 캐릭터 프롬과 맞는지 보고, 이번 답 맨 끝에 [조아닥 확인: 맞음] 또는 [조아닥 확인: 어긋남 · 열 글자 안쪽] 하나만 · 설명·프롬 내용 쓰지 않음';
+const CHECK_RE = /\n*\[조아닥 확인:?\s*([^\]]{0,400})\]/;
+const scrubCheck = () => { // 확인 줄이 여러 줄로 와서 글 조각이 나뉘어도 「]」까지 지움(최대 6조각)
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let cut = 0;
+  for (let n; (n = w.nextNode());) {
+    if (pop.contains(n)) continue;
+    let v = n.nodeValue;
+    if (cut) { const e = v.indexOf(']'); if (e >= 0) { v = v.slice(e + 1); cut = 0; } else { v = ''; cut = cut < 6 ? cut + 1 : 0; } }
+    const k = v.indexOf('조아닥 확인');
+    if (k >= 0) { const st = v[k - 1] === '[' ? k - 1 : k, e = v.indexOf(']', k); if (e >= 0) v = v.slice(0, st) + v.slice(e + 1); else { v = v.slice(0, st); cut = 1; } }
+    if (v !== n.nodeValue) n.nodeValue = v;
+  }
+};
+let hider = null, hiderT = 0;
+function hideOn() { if (!hider) { hider = new MutationObserver(scrubCheck); hider.observe(document.body, { childList: true, subtree: true, characterData: true }); } clearTimeout(hiderT); hiderT = setTimeout(hideOff, 120000); }
+function hideOff() { clearTimeout(hiderT); if (hider) { hider.disconnect(); hider = null; } }
+async function takeCheck(R, rs, c) { // 답 끝 확인 줄을 읽고 크랙 답에서 지움(화면 글자도)
+  const r = rs[rs.length - 1], m = r && r.raw.match(CHECK_RE); if (!m) return;
+  const say = m[1].replace(/\s+/g, ' ').trim(), ok = /^맞음/.test(say), next = r.raw.replace(CHECK_RE, '');
+  try { await api(c + '/messages/' + r.id, { method: 'PATCH', body: JSON.stringify({ message: next }) }); } catch (_) { return; }
+  scrubCheck(); hideOff();
+  R.rxCheck = { ok, say: say.slice(0, 80), at: Date.now() };
+  R.checks = [{ ok, say: say.slice(0, 80), rx: String(R.rx || '').split('\n').filter(l => l.startsWith('금지')).join(' / ').slice(0, 160) }, ...(R.checks || [])].slice(0, 5); // 쭉 모아 두고 다음 진단에 참고
+  if (!ok && !R.rxPin && R.rx) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); toast('캐릭터가 이 처방이 프롬과 안 맞는대요 · 처방을 뺐어요'); }
+  LS.set('c:' + c, R); if (open) render();
+}
 const rxHidden = () => hid(currentRx().text);
 function tidyRx(t, users, rs, marked) { // AI가 양식을 어긴 줄을 방에 넣기 전에 걸러 냄
   const said = users.map(u => clean(msgText(u))).join('\n');
@@ -362,7 +408,7 @@ function syncRx(R, users) { // 기기 연동: 방에 숨겨 보낸 처방전이 
     if (localStorage.getItem('joadoc:rx') === null) { rxOn = true; LS.set('rx', true); }
     const line = msgText(m).match(DOC_RE)[1], lines = line.startsWith(RX_HEAD + ' / ') ? line.slice(RX_HEAD.length + 3).split(' / ') : [];
     const fixed = new Set(Object.values(FIXED).flatMap(t => t.split('\n')));
-    const own = lines.filter(l => !fixed.has(l)); // 덧붙인 정해 둔 처방 줄은 빼고 AI 처방만
+    const own = lines.filter(l => !fixed.has(l) && !l.startsWith('※')); // 덧붙인 정해 둔 처방 줄은 빼고 AI 처방만
     if (own.length && hid(own.join('\n')) !== hid(R.rx)) { R.rx = own.join('\n'); R.rxAt = R.rxSet = at; R.clean = 0; toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
   }
   if (R.rx) R.rx = tidyRx(R.rx, users);
@@ -388,12 +434,13 @@ const soon = ms => { clearTimeout(refreshT); refreshT = setTimeout(() => analyze
       if (rxOn && S && typeof d === 'string' && d.startsWith('42')) {
         const i = d.indexOf('['), a = JSON.parse(d.slice(i)), p = a[1];
         if (a[0] === 'send' && p && typeof p.message === 'string' && String(p.chatId) === S.c && S.c === chatId()) {
-          const line = rxHidden();
+          const ask = S.R.rxAsk && S.R.rx && askFar() ? ' / ' + ASK_LINE : '', line = rxHidden() + (rxHidden() ? ask : '');
           // 조아가 아직 문체 보정을 안 붙였으면(조아닥이 먼저 도는 순서) 조아 몫 600자를 남겨 둠 · 조아는 2000자 넘으면 문체 보정을 건너뜀
           const joaLater = !/MEMO_STY |MEMO_NOTE/.test(p.message), room = joaLater ? p.message.length + line.length + 600 <= 2000 : clean(p.message).length + line.length < 1900;
           if (line && room) { // 조아가 먼저 붙인 숨은 메모는 길이에서 뺌
             d = d.slice(0, i) + JSON.stringify([a[0], { ...p, message: p.message + '\n[ ](# "MEMO_DOC ' + line + '")' }, ...a.slice(2)]);
             if (!S.R.rxAt) { S.R.rxAt = Date.now(); saveRoom(); }
+            if (ask) { S.R.rxAsk = false; S.R.askId = S.rs[S.rs.length - 1]?.id || ''; saveRoom(); hideOn(); }
           }
         }
       }
@@ -513,7 +560,7 @@ function modelStats(only) {
 }
 
 /* ---------- 화면 ---------- */
-const COL = { 상태창: '#B9873A', 이모티콘: '#D99A2B', 사건: '#E5675A', 질문: '#E0883A', 어미: '#5B8DEF', 반복: '#8E7BE0', 음침: '#6E6A7C', 외국어: '#2BA39B', 시점: '#C27BD6', 표독: '#D2546E', 호칭: '#4C9BC9', 대행: '#A45CC9', 모순: '#B8862E', 고착: '#7A6FD0', 어휘: '#C0507A', 기타: '#A9A4B5' };
+const COL = { 급호감: '#D9668F', 되묻기: '#5E9E6E', 상태창: '#B9873A', 이모티콘: '#D99A2B', 사건: '#E5675A', 질문: '#E0883A', 어미: '#5B8DEF', 반복: '#8E7BE0', 음침: '#6E6A7C', 외국어: '#2BA39B', 시점: '#C27BD6', 표독: '#D2546E', 호칭: '#4C9BC9', 대행: '#A45CC9', 모순: '#B8862E', 고착: '#7A6FD0', 어휘: '#C0507A', 기타: '#A9A4B5' };
 const col = k => COL[k] || '#A9A4B5';
 const pill = (k, extra = '') => `<span class="pl" style="--c:${col(k)}">${esc(CATS[k] || k)}${extra}</span>`;
 const css = document.createElement('style');
@@ -660,7 +707,7 @@ ${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join(''
 <div class="h">최근 ${strip.length}턴<span class="r">${aiBusy ? 'AI가 보는 중…' : canAI() ? '<button class="lnk" data-a="dxnow">지금 AI 진단</button>' : '<button class="lnk" data-a="tab" data-v="set">AI 진단 켜기</button>'}</span></div>
 <div class="strip" style="--n:${strip.length}">${strip.map((r, j) => `<div class="cell${off + j === src ? ' src' : ''}${R.marks[r.id] ? ' mk' : ''}" style="${r.cats.length ? 'background:' + col(r.cats[0]) + 'C0' : ''}" title="${esc(turnOf(r) + ' ' + r.cats.map(k => CATS[k]).join(', '))}"></div>`).join('')}</div>
 <div class="axis"><span>${esc(turnOf(strip[0]))}</span><span>색칠된 칸 = 버릇 나온 답</span><span>${esc(turnOf(strip[strip.length - 1]))}</span></div>
-<div class="h">처방전${rx.text && R.back && !R.rxPin ? `<span class="pl d">되풀이 ${R.back}번 · 더 오래 넣어요</span>` : ''}${rx.text ? (R.rxPin ? '<span class="pl d">고정</span>' : rxOn ? '<span class="pl g">넣는 중</span>' : '<span class="pl m">자동 꺼짐</span>') : ''}${eff ? `<span class="r"><span class="pl" style="--c:${effBad ? '#E5675A' : '#2E7D57'}">${esc(eff.replace('넣은 뒤 ', ''))}</span></span>` : ''}</div>
+<div class="h">처방전${rx.text && R.rxCheck?.ok ? '<span class="pl g" title="캐릭터가 프롬과 맞는대요">프롬 확인 ✓</span>' : rx.text && R.rxAsk ? '<span class="pl m">다음 답에서 프롬 확인</span>' : ''}${rx.text && R.back && !R.rxPin ? `<span class="pl d">되풀이 ${R.back}번 · 더 오래 넣어요</span>` : ''}${rx.text ? (R.rxPin ? '<span class="pl d">고정</span>' : rxOn ? '<span class="pl g">넣는 중</span>' : '<span class="pl m">자동 꺼짐</span>') : ''}${eff ? `<span class="r"><span class="pl" style="--c:${effBad ? '#E5675A' : '#2E7D57'}">${esc(eff.replace('넣은 뒤 ', ''))}</span></span>` : ''}</div>
 ${rx.text ? `<div class="rx" style="margin-top:0">${rxHtml(rx.text)}</div>
 <div class="acts">${rx.from === 'ai' ? `<button class="b" data-a="pin">${R.rxPin ? '고정 풀기' : '고정하기'}</button>${BOARD ? '<button class="b" data-a="share">올리기</button>' : ''}` : '<span class="small">기본 처방 · AI 진단을 켜면 이 방 인물 이름을 넣어서 써요</span>'}${S.note ? '<span class="pl m" style="align-self:center">조아 인물 카드 반영</span>' : ''}</div>` : `<p class="small" style="margin:0">버릇이 보이면 이 방에 맞는 처방전이 여기 생겨요.</p>`}
 ${R.undo?.id && rs.slice(-15).some(r => r.id === R.undo.id) ? `<div class="acts" style="margin-top:10px"><button class="b" data-a="undo">${esc(turnOf(rs.find(r => r.id === R.undo.id)))} 튄 글자 고친 거 되돌리기</button></div>` : ''}${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r, i }) => { const it = (R.diag?.items || []).find(x => x.id === r.id); const q = it?.q || boxWhy(r, i) || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => r.cats.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${r.cats.slice(0, 3).map(k => pill(k)).join('')}<span class="tn">${esc(turnOf(r))}</span><button class="fx" data-a="fdel" data-v="${r.id}" aria-label="버릇 아님 · 빼기">×</button></div><div class="q">${esc(q)}</div>${r.cats.includes('외국어') ? `<div class="acts" style="margin-top:6px"><button class="b" data-a="lang" data-v="${r.id}">뜻 보고 고치기</button></div>` : ''}</div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
