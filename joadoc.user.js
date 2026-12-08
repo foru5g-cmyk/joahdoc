@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.2.1
+// @version      0.2.2
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.2.1', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.2.2', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -76,7 +76,7 @@ const CATS = {
 };
 const RE_EVENT = /(갑자기|그때|그 순간|별안간|느닷없이|난데없이|돌연)[^.!?\n]{0,40}(문[을이] ?(?:벌컥|쾅|박차|부수|거칠게)|노크|초인종|사이렌|비명|총성|총소리|폭발|굉음|습격|쳐들어|들이닥|침입|전쟁|소집|출정|피투성이|쓰러졌|전화가 울|연락이 왔)/;
 const RE_GLOOM = /(불길한|섬뜩|소름이 끼치|서늘한 예감|누군가[^.!?\n]{0,8}(지켜보|노려보|훔쳐보)|그림자가 드리|피 냄새|비릿한 냄새)/;
-const RE_FOREIGN = /[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]/;
+const RE_FOREIGN = /[가-힣][一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ][가-힣]|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]{2,}/;
 const RE_HAO = /(?:하오|이오|했소|였소|있소|없소|겠소|하시오|주시오|마시오|구려|하게나|하시게|느니라|하노라|이로다)[.!?…~]*$/;
 const RE_PICK = /아니면|뭐가 좋아|어느 (?:쪽|게)|할래\?.*할래|볼래\?.*볼래/;
 const RE_FP = /(?:^|[\s,])(?:나는|내가|나를|나의|나에게)(?=\s)/g;
@@ -183,7 +183,7 @@ async function analyze(force) {
 /* ---------- AI 진단 · 처방전 ---------- */
 const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는 진단 담당이다. 이야기를 이어 쓰지 않는다.
 [볼 것] [답 1]~[답 N]은 같은 방의 최근 AI 답(뒤로 갈수록 최근) · 각 답 위 [유저]는 그 답 직전 유저 메시지. 아래 종류만 본다. 대부분의 답은 정상 · 확실한 것만 잡음 · 없으면 items 빈 배열·rx 빈 문자열이 정답.
-사건: 흐름과 상관없이 끼어든 사건·인물 난입·위기 · 질문: 결정을 상대에게 넘기는 양자택일·의향 질문으로 끝냄 · 어미: 그 인물이 쓰던 어미 체계가 이유 없이 바뀜 · 표독: 이유 없이 말투가 날 서거나 비꼬거나 차가워짐 · 호칭: 부르던 호칭이 이유 없이 바뀜 · 대행: 유저 캐릭터의 대사·행동·속마음을 AI가 대신 씀 · 반복: 앞 답의 문장·묘사를 되풀이 · 고착: 답마다 같은 틀(같은 시작·같은 전개·같은 끝맺음)로 굳음 · 음침: 장면과 안 맞는 불길한 암시 · "조아닥이 중간 생략"은 답 문제 아님 · 봇이 매 답 쓰는 고정 양식(상태창·이미지·「이름ㅣ대사」 꼴·대사 뒤 번역)은 틀 아님(고착은 전개·감정 흐름이 답마다 같을 때만) · 어휘: 장면·캐릭터에 안 맞는 저속하거나 과한 낱말 · 외국어 · 시점
+사건: 흐름과 상관없이 끼어든 사건·인물 난입·위기 · 질문: 결정을 상대에게 넘기는 양자택일·의향 질문으로 끝냄 · 어미: 그 인물이 쓰던 어미 체계가 이유 없이 바뀜 · 표독: 이유 없이 말투가 날 서거나 비꼬거나 차가워짐 · 호칭: 부르던 호칭이 이유 없이 바뀜 · 대행: 유저 캐릭터의 대사·행동·속마음을 AI가 대신 씀 · 반복: 앞 답의 문장·묘사를 되풀이 · 고착: 답마다 같은 틀(같은 시작·같은 전개·같은 끝맺음)로 굳음 · 음침: 장면과 안 맞는 불길한 암시 · "조아닥이 중간 생략"은 답 문제 아님 · 봇이 매 답 쓰는 고정 양식(상태창·이미지·「이름ㅣ대사」 꼴·대사 뒤 번역)은 틀 아님(고착은 전개·감정 흐름이 답마다 같을 때만) · 어휘: 장면·캐릭터에 안 맞는 저속하거나 과한 낱말 · 외국어: 이 방에서 안 쓰던 언어 글자(한자·일본어 등)가 섞임(캐릭터가 원래 하는 영어 등 외국어 대사·번역은 아님) · 시점: 서술 시점이 바뀜
 [문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것(서사 연속 · 사건 아님) · 캐릭터 설정·[원래 모습]·[조아 인물 카드]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
 [사용자가 거슬려 한 문장]이 있으면 그게 왜 거슬렸는지를 먼저 판단하고(특정 낱말 하나 때문이면 그 낱말을 짚음) 같은 버릇을 다른 답에서도 찾는다. 사용자가 거슬려 한 건 캐릭터 설정보다 우선해서 처방전에 넣는다(낱말이면 그 낱말과 비슷한 표현까지 묶어서 금지).
 [지금 처방전]이 있으면 효과를 보고 고쳐 쓴다(나아졌으면 줄이고, 그대로면 더 구체적으로 · 이번 답들에 근거가 없는 줄은 버림).
@@ -277,7 +277,7 @@ const FIXED = {
   질문: '#주도권\n턴 끝 = 자유(행동·묘사·대사 등) · 질문은 정말 궁금할 때만\n금지: 양자택일·의향 묻기로 공 넘기기',
   어미: '#말투\n말투 = 이 방에서 해 온 어미·호칭 그대로',
   반복: '#진행\n진행 = 앞 답 되풀이 없이 장면을 한 걸음씩',
-  외국어: '#언어\n언어 = 지금까지 쓴 언어 그대로', 시점: '#시점\n시점 = 지금까지 써 온 시점 그대로',
+  외국어: '#언어\n언어 = 지금까지 쓴 그대로(대사·지문 각각)\n금지: 한국어 문장 속 일본어·한자 섞기', 시점: '#시점\n시점 = 지금까지 써 온 시점 그대로',
 };
 function currentRx() {
   if (!S) return { text: '', from: '' };
@@ -338,7 +338,7 @@ const soon = ms => { clearTimeout(refreshT); refreshT = setTimeout(() => analyze
         const i = d.indexOf('['), a = JSON.parse(d.slice(i)), p = a[1];
         if (a[0] === 'send' && p && typeof p.message === 'string' && String(p.chatId) === S.c && S.c === chatId()) {
           const line = rxHidden();
-          if (line && p.message.length + line.length < 1900) {
+          if (line && clean(p.message).length + line.length < 1900) { // 조아가 먼저 붙인 숨은 메모는 길이에서 뺌
             d = d.slice(0, i) + JSON.stringify([a[0], { ...p, message: p.message + '\n[ ](# "MEMO_DOC ' + line + '")' }, ...a.slice(2)]);
             if (!S.R.rxAt) { S.R.rxAt = Date.now(); saveRoom(); }
           }
@@ -416,7 +416,7 @@ function anon(t) {
   for (const c of (S?.note.match(/【([^】]+)】/g) || []).map(x => x.slice(1, -1).replace(/\s*\(.*$/, '').trim())) rep(c, '{{char}}');
   return t;
 }
-const unanon = t => { const n = S?.R.names || {}; return t.split('{{user}}').join(n.user || '{{user}}').split('{{char}}').join(n.chars?.[0] || '{{char}}'); };
+const unanon = t => { const n = S?.R.names || {}; return t.split('{{user}}').join(n.user || '{{user}}').split('{{char}}').join((n.chars || []).length === 1 ? n.chars[0] : '{{char}}'); }; // 인물이 여럿이면 {{char}} 그대로(AI가 맡은 인물 전체)
 function shareNums() {
   const since = S.R.rxAt; if (!since) return null;
   const before = S.rs.filter(r => idTime(r.id) < since).slice(-10), after = S.rs.filter(r => idTime(r.id) >= since);
