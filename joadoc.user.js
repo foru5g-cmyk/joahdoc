@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.2.5
+// @version      0.2.6
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.2.5', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.2.6', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -197,11 +197,11 @@ async function analyze(force) {
 const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는 진단 담당이다. 이야기를 이어 쓰지 않는다.
 [볼 것] [답 1]~[답 N]은 같은 방의 최근 AI 답(뒤로 갈수록 최근) · 각 답 위 [유저]는 그 답 직전 유저 메시지. 아래 종류만 본다. 대부분의 답은 정상 · 확실한 것만 잡음 · 없으면 items 빈 배열·rx 빈 문자열이 정답.
 사건: 흐름과 상관없이 끼어든 사건·인물 난입·위기 · 질문: 결정을 상대에게 넘기는 양자택일·의향 질문으로 끝냄 · 어미: 그 인물이 쓰던 어미 체계가 이유 없이 바뀜 · 표독: 이유 없이 말투가 날 서거나 비꼬거나 차가워짐 · 호칭: 부르던 호칭이 이유 없이 바뀜 · 대행: 유저 캐릭터의 대사·행동·속마음을 AI가 대신 씀 · 반복: 앞 답의 문장·묘사를 되풀이 · 고착: 답마다 같은 틀(같은 시작·같은 전개·같은 끝맺음)로 굳음 · 음침: 장면과 안 맞는 불길한 암시 · "조아닥이 중간 생략"은 답 문제 아님 · 봇이 매 답 쓰는 고정 양식(상태창·이미지·「이름ㅣ대사」 꼴·대사 뒤 번역)은 틀 아님(고착은 전개·감정 흐름이 답마다 같을 때만) · 어휘: 장면·캐릭터에 안 맞는 저속하거나 과한 낱말 · 외국어: 이 방에서 안 쓰던 언어 글자(한자·일본어 등)가 섞임(캐릭터가 원래 하는 영어 등 외국어 대사·번역은 아님) · 시점: 서술 시점이 바뀜
-[문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것(서사 연속 · 사건 아님) · 캐릭터 설정·[원래 모습]·[조아 인물 카드]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
-[사용자가 거슬려 한 문장]이 있으면 그게 왜 거슬렸는지를 먼저 판단하고(특정 낱말 하나 때문이면 그 낱말을 짚음) 같은 버릇을 다른 답에서도 찾는다. 사용자가 거슬려 한 건 캐릭터 설정보다 우선해서 처방전에 넣는다(낱말이면 그 낱말과 비슷한 표현까지 묶어서 금지).
+[문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것(서사 연속 · 사건 아님) · [원래 모습]·[조아 인물 카드]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
+[사용자가 거슬려 한 문장]이 있으면 그게 왜 거슬렸는지를 먼저 판단하고(특정 낱말 하나 때문이면 그 낱말을 짚음) 같은 버릇을 다른 답에서도 찾는다. 사용자가 거슬려 한 건 [원래 모습]보다 우선해서 처방전에 넣는다(낱말이면 그 낱말과 비슷한 표현까지 묶어서 금지).
 [지금 처방전]이 있으면 효과를 보고 고쳐 쓴다(나아졌으면 줄이고, 그대로면 더 구체적으로 · 이번 답들에 근거가 없는 줄은 버림).
 [처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목(예: #레이 주도권). 명사형 종결. 기호 = → / · ( ) 사용. 금지는 블록당 한 줄 "금지: …". 캐릭터 실제 이름·호칭·장면을 넣어 구체적으로. 캐릭터 말투·성격 틀을 새로 정하지 않음. 문제 없는 것은 안 씀. 유저 메시지에 나온 행동·낱말은 금지하지 않음. 다음 장면·전개 방향(무엇에 집중할지)은 정하지 않고 굳은 버릇만 고침. "- " 목록·"~할 것" 문장·"다채롭게" 같은 두루뭉술한 말 안 씀. 블록 1~3개, 전체 8줄 이하. 큰따옴표 대신 「」.
-[출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 찾은 버릇을 구체적으로(「점검해야」 같은 막연한 말 안 씀) · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게"}],"habit":"이 모델 버릇 한 줄 · 없으면 빈 문자열","rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]}}`;
+[출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 찾은 버릇을 구체적으로(「점검해야」 같은 막연한 말 안 씀 · 제작자 캐릭터 설정은 못 보므로 「설정에 부합·어긋남」이라 말하지 않고 근거는 「이 방 앞쪽 모습」「조아 인물 카드」「지문에 드러난 성격·관계」로) · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게"}],"why":[{"t":"dx 안 **강조한 말** 그대로","w":"그 말의 근거 1~2문장 · 해요체 · 실제로 본 것(몇 번째 답·어느 지문·인물 카드)만"}],"habit":"이 모델 버릇 한 줄 · 없으면 빈 문자열","rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]}}`;
 
 let aiBusy = false, aiSt = '';
 const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite (기본)'], ['gemini-3.1-flash-lite', '3.1 Flash-Lite (가장 쌈)'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash']];
@@ -262,7 +262,7 @@ async function diagnose(why) {
     const items = (Array.isArray(o.items) ? o.items : []).filter(x => CATS[x.k] && x.k !== '모순').slice(0, 8).map(x => ({ id: pick(x.n).id, k: x.k, q: String(x.q || '').slice(0, 120) }));
     const from = Number(o.from) > 0 ? pick(o.from).id : '';
     const rx = tidyRx(String(o.rx || '').replace(/"/g, '」').trim().slice(0, 900), S.users, recent, recent.flatMap(r => S.R.marks[r.id]?.s || []));
-    R.diag = { at: Date.now(), last: recent[recent.length - 1].id, dx: String(o.dx || '').slice(0, 300), from, items, model: recent[recent.length - 1].m, turn: turnOf(recent[recent.length - 1]) };
+    R.diag = { at: Date.now(), last: recent[recent.length - 1].id, dx: String(o.dx || '').slice(0, 300), why: (Array.isArray(o.why) ? o.why : []).map(x => ({ t: String(x?.t || '').replace(/\*\*/g, '').trim().slice(0, 60), w: String(x?.w || '').trim().slice(0, 240) })).filter(x => x.t && x.w).slice(0, 4), from, items, model: recent[recent.length - 1].m, turn: turnOf(recent[recent.length - 1]) };
     R.diagN = (R.diagN || 0) + 1;
     if (rx) { if (!R.rxPin) { if (rx !== R.rx) { R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); } } R.clean = 0; }
     else if (R.rx && !R.rxPin && ++R.clean >= 2) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); }
@@ -519,7 +519,7 @@ css.textContent = `
 #jd-pop .hero{border-radius:18px;padding:14px 15px;display:flex;gap:13px;align-items:center;background:var(--hb)}
 #jd-pop .ring{width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--rc) 0 calc(var(--p)*1%),var(--rb) 0 100%);position:relative}
 #jd-pop .ring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--hb)}#jd-pop .ring span{position:relative;font-weight:800;font-size:15px}
-#jd-pop .hero .t{flex:1;min-width:0}#jd-pop .hero b{display:block;font-size:16px;line-height:1.45}#jd-pop .hero b em{font-style:normal;color:var(--rc)}
+#jd-pop .hero .t{flex:1;min-width:0}#jd-pop .hero{position:relative}#jd-pop .jq{display:inline;font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;text-decoration:underline dotted;text-underline-offset:3px}#jd-pop .jq.on em{background:var(--rb);border-radius:4px}#jd-pop .jqm{display:inline-flex;width:17px;height:17px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#fff;color:var(--rc);border:1px solid var(--rb);vertical-align:2px}#jd-pop .jqb{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #E6E1F0;box-shadow:0 10px 30px rgba(34,30,46,.16);font-weight:400}#jd-pop .hero .jqb b{display:block;font-size:12.5px;line-height:1.4;margin-bottom:3px}#jd-pop .jqb p{margin:0;font-size:12px;line-height:1.55;color:#4A4458;white-space:pre-line}#jd-pop .hero b{display:block;font-size:16px;line-height:1.45}#jd-pop .hero b em{font-style:normal;color:var(--rc)}
 #jd-pop .hero small{display:block;color:#6F6981;font-size:12.5px;margin-top:3px}
 #jd-pop .lnk{color:#221E2E;font-weight:700;border-bottom:1px solid #CFC9D9;line-height:1.3}
 #jd-pop .h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#4A4558;margin:18px 0 8px}#jd-pop .h .r{margin-left:auto;font-weight:600;font-size:12px;color:#8C869C}
@@ -573,12 +573,15 @@ function place() {
   if (!chatId()) { btn.remove(); if (open) closePop(); return; }
   const group = document.querySelector('button[aria-label="상황 추가"]')?.parentElement; if (!group) return;
   const cam = document.getElementById('jm-cap-btn'), prev = cam && cam.parentElement === group ? cam : null;
+  // 입력창이 새로 그려지면 조아 카메라가 먼저 자리 잡게 1.5초 기다림(조아는 맨 끝 버튼 뒤에 붙어서, 먼저 들어가면 서로 밀어냄)
+  if (group !== placeG) { placeG = group; placeAt = Date.now(); }
+  if (!prev && Date.now() - placeAt < 1500) { if (btn.parentElement !== group) setTimeout(place, 1600 - (Date.now() - placeAt)); return; }
   if (btn.parentElement === group && (prev ? btn.previousElementSibling === prev : btn === group.lastElementChild)) return;
   const ref = group.querySelector('button[aria-label="상황 추가"]'), cs = getComputedStyle(ref), r = ref.getBoundingClientRect();
   btn.style.cssText = `width:${r.width}px;height:${r.height}px;border:${cs.borderTopWidth} solid ${cs.borderTopColor};color:${cs.color};background:${cs.backgroundColor}`;
   if (prev) prev.after(btn); else group.appendChild(btn);
 }
-let lastPath = location.pathname, placeT = 0;
+let lastPath = location.pathname, placeT = 0, placeG = null, placeAt = 0;
 new MutationObserver(ms => {
   if (placeT || ms.every(m => pop.contains(m.target) || m.target === btn)) return;
   placeT = setTimeout(() => {
@@ -607,6 +610,12 @@ function head() {
     + (view === 'main' ? `<div class="seg">${[['dx', '진단'], ['model', '모델'], ['board', '게시판'], ['set', '설정']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>` : '');
 }
 const emph = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>');
+let tipAt = -1; // 지금 펼친 근거 번호
+const whyTip = (label, i) => `<button class="jq${tipAt === i ? ' on' : ''}" data-a="tip" data-v="${i}">${label}</button>`;
+const whyList = (s, why) => { const left = why.map((y, i) => ({ ...y, i })), used = []; String(s).replace(/\*\*(.+?)\*\*/g, (a, x) => { const k = left.findIndex(y => y.t === x || x.includes(y.t) || y.t.includes(x)); if (k >= 0) used.push({ x, ...left.splice(k, 1)[0] }); return a; }); return { used, left }; };
+const emphWhy = (s, why) => { const { used, left } = whyList(s, why); let out = esc(s).replace(/\*\*(.+?)\*\*/g, (a, x) => { const u = used.find(y => esc(y.x) === x); return u ? whyTip(`<em>${x}</em>`, u.i) : `<em>${x}</em>`; });
+  if (left.length) out += ' ' + whyTip('<span class="jqm">?</span>', left[0].i); return out; };
+const tipHtml = why => { const y = why[tipAt]; return y ? `<div class="jqb"><b>${esc(y.t)}</b><p>${esc(y.w)}</p></div>` : ''; };
 const rxHtml = t => esc(t).split('\n').map(l => l.startsWith('#') ? `<span class="t">${l}</span>` : l).join('\n');
 
 function boxWhy(r, i) {
@@ -620,14 +629,14 @@ function dxHtml() {
   const d = R.diag, last5 = rs.slice(-5), bad5 = last5.filter(r => r.cats.length).length, fresh = d && rs.some(r => r.id === R.diagAt);
   const tone = bad5 >= 3 ? ['#FFF1EE', '#E5675A', '#F6DAD5'] : bad5 ? ['#FFF6EC', '#E0883A', '#F6E3CC'] : ['#EEF8F2', '#2E7D57', '#D3EADC'];
   const kinds = [...new Set(last5.flatMap(r => r.cats))];
-  const title = d && fresh && d.dx ? emph(d.dx) : bad5 >= 3 ? '방이 굳는 중이에요' : bad5 ? '살짝 튀는 중이에요' : '지금은 괜찮아요';
+  const title = d && fresh && d.dx ? emphWhy(d.dx, Array.isArray(d.why) ? d.why : []) : bad5 >= 3 ? '방이 굳는 중이에요' : bad5 ? '살짝 튀는 중이에요' : '지금은 괜찮아요';
   const fromR = d?.from && rs.find(r => r.id === d.from);
   let src = -1; for (let i = rs.length - 1; i >= Math.max(0, rs.length - 6); i--) { if (rs[i].cats.length) src = i; else if (src >= 0) break; }
   const strip = rs.slice(-15), off = rs.length - strip.length;
   const found = rs.map((r, i) => ({ r, i })).slice(-15).filter(x => x.r.cats.length).reverse().slice(0, 25), fpn = Math.ceil(found.length / 5), fp = Math.max(0, Math.min(fi, fpn - 1));
   const rx = currentRx(), eff = rx.text && R.rxAt ? effectText() : '', effBad = /다시 걸린/.test(eff);
   const nums = shareNums();
-  return `<div class="hero" style="--hb:${tone[0]};--rc:${tone[1]};--rb:${tone[2]};--p:${bad5 * 20}"><div class="ring"><span>${bad5}/5</span></div><div class="t"><b>${title}</b>
+  return `<div class="hero" style="--hb:${tone[0]};--rc:${tone[1]};--rb:${tone[2]};--p:${bad5 * 20}"><div class="ring"><span>${bad5}/5</span></div><div class="t"><b>${title}</b>${d && fresh && Array.isArray(d.why) ? tipHtml(d.why) : ''}
 <small>${fromR ? `${esc(turnOf(fromR))} 답부터 굳었어요 · <button class="lnk" data-a="goto" data-v="${fromR.id}">그 답 보기</button>` : `최근 5턴 중 ${bad5}턴에 버릇`}${d && fresh ? ` · ${esc(d.turn)} AI 진단` : ''}</small>
 ${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join('')}</div>` : ''}</div></div>
 <div class="jcard"><div class="jrow"><div class="t"><b>자동 관리</b><small>버릇이 보이면 이 방에 맞는 처방전을 다음 메시지에 조용히 넣어요</small></div><button class="sw${rxOn ? ' on' : ''}" data-a="auto" role="switch" aria-checked="${rxOn}" aria-label="자동 관리"></button></div></div>
@@ -747,6 +756,7 @@ pop.addEventListener('click', async e => {
   const a = t.dataset.a, v = t.dataset.v;
   if (a !== 'wipe') wipeAsk = false;
   if (a === 'close') return closePop();
+  if (a !== 'tip') tipAt = -1;
   if (a === 'tab') { tab = v; view = 'main'; pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'auto') { rxOn = !rxOn; LS.set('rx', rxOn); toast(rxOn ? '자동 관리를 켰어요 · 다음 메시지부터 처방전을 넣어요' : '자동 관리를 껐어요'); if (rxOn) maybeDiagnose(); }
   else if (a === 'dxnow') diagnose('manual');
@@ -768,6 +778,7 @@ pop.addEventListener('click', async e => {
     if (ss.length && canAI() && aiMode() !== 'off') { toast('알려 줬어요 · AI가 왜 거슬렸는지 보고 처방전을 고쳐요'); diagnose('manual'); } else if (ss.length) toast('알려 줬어요 · 되살리기로 이 문장을 지울 수 있어요');
   }
   else if (a === 'revive') view = 'revive';
+  else if (a === 'tip') tipAt = tipAt === +v ? -1 : +v;
   else if (a === 'revivego') { t.setAttribute('disabled', ''); return revive(); }
   else if (a === 'lang') { if (!canAI()) { toast('뜻 보기는 키가 있어야 해요 · 설정을 봐 주세요'); return; } return langOpen(v); }
   else if (a === 'langgo') { t.setAttribute('disabled', ''); return langFix(); }
