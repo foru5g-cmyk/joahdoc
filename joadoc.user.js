@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.25
+// @version      0.3.26
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.25', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.26', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -988,7 +988,7 @@ css.textContent = `
 #jd-pop .hero .t{flex:1;min-width:0}#jd-pop .hero{position:relative}#jd-pop textarea.jw{width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.5;border:1px solid #E6E1F0;border-radius:12px;padding:9px 11px;resize:none;background:#fff;color:#221E2E}#jd-pop .jq{display:inline;font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;text-decoration:underline dotted;text-underline-offset:3px}#jd-pop .jq.on em{background:var(--rb);border-radius:4px}#jd-pop .jqm{display:inline-flex;width:17px;height:17px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#fff;color:var(--rc,#6F6981);border:1px solid var(--rb,#E6E1F0);vertical-align:2px}#jd-pop .jqb{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #E6E1F0;box-shadow:0 10px 30px rgba(34,30,46,.16);font-weight:400}#jd-pop .hero .jqb b{display:block;font-size:12.5px;line-height:1.4;margin-bottom:3px}#jd-pop .jqb p{margin:0;font-size:12px;line-height:1.55;color:#4A4458;white-space:pre-line}#jd-pop .hero b{display:block;font-size:16px;line-height:1.45}#jd-pop .hero b em{font-style:normal;color:var(--rc)}
 #jd-pop .hero small{display:block;color:#6F6981;font-size:12.5px;margin-top:3px}
 #jd-pop .lnk{color:#221E2E;font-weight:700;border-bottom:1px solid #CFC9D9;line-height:1.3}
-#jd-pop .h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#4A4558;margin:18px 0 8px}#jd-pop .h .r{margin-left:auto;font-weight:600;font-size:12px;color:#8C869C}
+#jd-pop .h{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;font-weight:800;color:#4A4558;margin:18px 0 8px}#jd-pop .h .r{margin-left:auto;font-weight:600;font-size:12px;color:#8C869C}
 #jd-pop .strip{display:grid;grid-template-columns:repeat(var(--n,15),1fr);gap:3px}#jd-pop .cell{height:22px;border-radius:5px;background:#F1EEF6}#jd-pop .cell.src{outline:2px solid #221E2E;outline-offset:1px}#jd-pop .cell.mk{box-shadow:inset 0 -3px 0 #221E2E}
 #jd-pop .axis{display:flex;justify-content:space-between;font-size:11.5px;color:#A9A4B5;margin-top:5px}
 #jd-pop .pl{display:inline-flex;align-items:center;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);white-space:nowrap}
