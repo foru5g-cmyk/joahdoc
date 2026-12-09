@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.24
+// @version      0.3.25
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.24', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.25', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1226,7 +1226,7 @@ function hourLines(bk, sel = -1, day = 0) { // bk = { 날짜시: { n 답 수, b 
   const inDay = dh => Math.floor(dh / 100) === dk, week = sum(dh => Math.floor(dh / 100) >= dayOf(6)); if (week.n < 5) return null; // 적어도 보여 줌(적으면 아래 줄에서 「기록 적음」)
   const all = sum(inDay), atH = sum(dh => inDay(dh) && dh % 100 === h), lines = [];
   const t3 = Object.entries(atH.k).filter(([c]) => c !== '모순').sort((x, y) => y[1] - x[1]).slice(0, 3);
-  lines.push(atH.n < 10 ? `${h}시는 기록이 적어요` : t3.length ? `<b>${!day && h === nowH ? '지금 ' : ''}${h}시 가장 많은 찐빠</b><span class="pls" style="margin-top:4px">${t3.map(([c, x]) => pill(c, ' ' + pc(x / atH.n))).join('')}</span>` : `${h}시엔 찐빠가 거의 없어요 👍`);
+  lines.push(atH.n < 10 ? `${h}시는 기록이 적어요` : t3.length ? `<b>${!day && h === nowH ? '지금 ' : ''}${h}시 가장 많은 찐빠</b><div class="pls" style="margin-top:6px">${t3.map(([c, x]) => pill(c, ' ' + pc(x / atH.n))).join('')}</div>` : `${h}시엔 찐빠가 거의 없어요 👍`);
   const rec = sum(dh => dh >= dhOf(now - 3 * 36e5)), hot = day || h !== nowH || rec.n < 5 || all.n < 20 ? [] : Object.entries(rec.k).filter(([c]) => c !== '모순').map(([c, x]) => [c, x / rec.n, (all.k[c] || 0) / all.n]).filter(([, x, y]) => x >= 0.2 && x >= y * 1.5).sort((x, y) => y[1] - x[1]).slice(0, 2);
   if (hot.length) lines.push(`<b style="color:#D2546E">최근 3시간 오늘 평소보다 많이 튀어요</b> · ${hot.map(([c, x, y]) => `${CATS[c]} ${pc(x)}(오늘 ${pc(y)})`).join(' · ')}`);
   const bars = Array.from({ length: 24 }, (_, i) => { const o = sum(dh => inDay(dh) && dh % 100 === i); return `<button class="${i === h ? 'now' : ''}" data-a="hsel" data-v="${i}" style="height:${o.n >= 5 ? Math.max(8, Math.round(100 * o.b / o.n)) : 3}%" aria-label="${i}시 ${o.n >= 5 ? '찐빠 ' + pc(o.b / o.n) : '기록 적음'}"></button>`; }).join('');
@@ -1243,7 +1243,7 @@ function boardTimeHtml(cur) { // 처방 모음 · 조아닥 쓰는 랙시들 기
   const [m, t] = ms.find(([x]) => x === hourM) || ms[0];
   const head = `<button class="hsum" data-a="hopen" aria-expanded="${hourOpen}"><b>시간대</b>${hourOpen ? '' : `<span class="small">${esc(modelName(m))} · 지금 ${t.h}시</span>`}${hourOpen ? '' : t.top || '<span class="small">기록 적음</span>'}<span class="small" style="margin-left:auto">${hourOpen ? '▴' : '▾'}</span></button>`;
   if (!hourOpen) return `<div class="jcard">${head}</div>`;
-  return `<div class="jcard">${head}<div class="hpick">${ms.length > 1 ? `<select data-k="hmodel" aria-label="모델">${ms.map(([x]) => `<option value="${esc(x)}"${x === m ? ' selected' : ''}>${esc(modelName(x))}</option>`).join('')}</select>` : `<span class="small">${esc(modelName(m))}</span>`}<select data-k="hday" aria-label="날짜">${Array.from({ length: 7 }, (_, i) => { const d = String(dayOf(i)); return `<option value="${i}"${i === hourDay ? ' selected' : ''}>${i === 0 ? '오늘' : i === 1 ? '어제' : +d.slice(4, 6) + '/' + +d.slice(6)}</option>`; }).join('')}</select></div>${t.bars}${t.lines.map(l => `<p class="small" style="margin:4px 0 0">${l}</p>`).join('')}${t.weekTop}</div>`;
+  return `<div class="jcard">${head}<div class="hpick">${ms.length > 1 ? `<select data-k="hmodel" aria-label="모델">${ms.map(([x]) => `<option value="${esc(x)}"${x === m ? ' selected' : ''}>${esc(modelName(x))}</option>`).join('')}</select>` : `<span class="small">${esc(modelName(m))}</span>`}<select data-k="hday" aria-label="날짜">${Array.from({ length: 7 }, (_, i) => { const d = String(dayOf(i)); return `<option value="${i}"${i === hourDay ? ' selected' : ''}>${i === 0 ? '오늘' : i === 1 ? '어제' : +d.slice(4, 6) + '/' + +d.slice(6)}</option>`; }).join('')}</select></div>${t.bars}${t.lines.map(l => `<div class="small" style="margin:4px 0 0">${l}</div>`).join('')}${t.weekTop}</div>`;
 }
 function modelHtml() { // 통계 탭: 조아닥 쓰는 랙시들 기록 · 시간대 · 모델별 자주 잡힌 버릇 · 내 기록은 따로
   const my = '<button class="hsum" data-a="mystat" style="margin-top:12px;padding:10px 2px"><b>내 기록</b><span class="small">이 기기에서 잡힌 버릇</span><span class="small" style="margin-left:auto">›</span></button>';
