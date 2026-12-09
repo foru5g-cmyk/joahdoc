@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.10
+// @version      0.3.11
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.10', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.11', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1031,6 +1031,7 @@ function helpHtml() { // 사용법 · 칸마다 눌러서 펼침
     + sec('board', '💊 처방 모음 탭', li(['사람들이 올린 처방전 · 이 모델 / 전체 / 내가 올린 것 · 추천순·최신순', '글마다 <b>올린 날짜·시간</b>과 <b>효과</b>(넣기 전% → 넣은 뒤%)', '<b>이 방에 쓰기</b> · <b>조아에 넣기</b>(지금 방 조아 고정 설정 · 같은 게 있으면 안 넣어요)', '인물 이름은 {{char}}·{{user}}로 바뀌어 올라가요']))
     + sec('catch', '🧪 무엇을 잡나요', li(['<b>키 없이</b> · 질문·양자택일 끝맺음 · 되묻기 · 앞 답 되풀이 · 외국어 튐 · 어미 붕괴 · 시점 튐 · 같은 이모티콘 · 상태창 굳음', '<b>AI 연결하면</b> · 뜬금·억지 사건 · 유저 대신 씀 · 같은 틀 반복 · 말투가 날 섬 · 호칭 바뀜 · 급호감 · 거슬리는 낱말 · 음침한 암시 · 같은 캐릭터 방 비교 · 고정 설정 확인 · 그 방 인물에 맞춘 처방', '같은 모델에서 <b>효과 좋았던 처방</b>을 참고해서 그 모델이 잘 알아듣는 모양으로 써요']))
     + sec('joa', '🤝 조아메모리랑 같이', li(['조아 노트의 줄거리·현재상태는 <b>관계가 변해 온 기록</b>으로만 봐요 · 성격 기준은 제작자 프롬', '캐릭터 AI에게 물을 땐 <b>메모 노트·고정 설정은 기준 아님</b>이라고 따로 말해요', '조아 고정 설정과 겹치는 처방 블록은 조아닥이 안 넣어요(중복 없음)', '조아메모리 6.0.191부터 조아닥 숨은 줄이 조아 기억에 안 섞여요']))
+    + sec('send', '🔒 무엇이 어디로 가나요', li(['<b>게시판 서버</b> · 모델 버릇 숫자 · 시간대 · ✓?× 판단 = 「모델 버릇 통계에 보태기」 켜져 있을 때만 · 숫자만 가요', '<b>게시판 서버</b> · 처방전 올리기·추천·지우기 = 그 버튼을 누를 때만 · 인물 이름은 {{char}}·{{user}}로 바뀌어요', '<b>AI 진단</b>(설정에 넣은 AI 키 쪽) · 최근 답 글 · 조아 노트 줄거리·현재상태 · 고정 설정 = 진단할 때만 · 대화 글이 나가는 건 여기뿐이에요 · 키가 없거나 AI 진단을 끄면 안 가요', '<b>크랙</b> · 처방전과 「조아닥 질문」 확인 줄이 다음 메시지에 숨겨져서 가요(화면엔 안 보여요)']))
     + sec('limit', '⚠️ 한계', li(['한 번만 나온 건 버릇으로 안 쳐요(2~3답 이어질 때)', 'AI 진단은 3턴마다(자동 관리 켜짐) · 다른 방 비교는 15답에 한 번(돈 아낌)', '제작자 프롬은 조아닥이 직접 못 봐요 · 캐릭터 AI 답으로만 알아요', '크랙이 자체로 넣는 규칙이 처방보다 셀 때도 있어요', '진단·찾은 것·키·설정은 기기마다 따로예요 · 처방전은 방을 열면 따라와요']))
     + `<p class="small" style="margin:12px 2px 0">지금 판 v${VER}${hasUpdate() ? ` · <a class="lnk" href="${RAW}" target="_blank" rel="noopener" style="text-decoration:none">${esc(newVer)} 업데이트 받기</a>` : ' · 최신이에요'}</p>`;
 }
