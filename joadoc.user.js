@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.19
+// @version      0.3.20
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -12,10 +12,11 @@
 (() => {
 'use strict';
 if (window.__joadoc) return; window.__joadoc = 1;
+try { for (const k of Object.keys(localStorage)) if (/^joadoc:sibAI\d*$/.test(k)) localStorage.removeItem(k); } catch (_) {} // 옛 방 전체 판정 칸(판정 방식이 바뀌어 다시 봄 · 자리만 차지)
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.19', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.20', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -40,7 +41,7 @@ const sibAll = () => { const k = charKey(); return k ? Object.entries(peek(SIBK,
 const sibFp = rs => hash(rs.slice(3, 13).map(r => r.b).join('|')); // 4~13번째 답 글 전체가 같으면 같은 갈래(분기) · 첫 인사는 방마다 같고, 답 머리(상태창)도 비슷해서 글 전체로 봄
 const sibFork = v => v.f;
 const spread = (a, n) => a.length <= n ? a : Array.from({ length: n }, (_, i) => a[Math.floor(i * a.length / n)]); // 처음~끝에서 고르게 n개
-const sibPart = rs => (rs = rs.filter(r => !r.ooc), { q: spread(rs.flatMap(r => quotes(r.b)).filter(t => t.length >= 6 && t.length <= 70), 4), j: spread(rs.flatMap(r => r.ss).filter(t => !/["“「『]/.test(t) && t.length >= 10 && t.length <= 90), 4) }); // 대사 4 · 지문 4(습관·버릇·행동)
+const sibPart = rs => (rs = rs.filter(r => !r.ooc), { q: spread(rs.flatMap(r => quotes(r.b)).filter(t => t.length >= 6 && t.length <= 70), 8), j: spread(rs.flatMap(r => r.ss).filter(t => !/["“「『]/.test(t) && t.length >= 10 && t.length <= 90), 6) }); // 대사 8 · 지문 6(습관·버릇·행동 · 인물이 많아 4개론 판정 근거가 모자람)
 const startOf = rs => (rs.filter(r => !r.ooc).slice(0, 3).map(r => r.u).find(Boolean) || '').replace(/\s+/g, ' ').slice(0, 100);
 function sibMake(rs, R, full, path, at, us) { // 방 요약 · 첫 답(제작자 첫 인사 · 방마다 같음)은 뺌 · full = 처음부터 다 읽음
   const bad = rs.filter(r => !r.ooc).slice(0, 20).filter(r => r.cats?.some(k => JJIN.includes(k))).length / Math.max(1, Math.min(20, rs.length)); // 초반부터 버릇이 많거나 거슬린 문장을 찍은 방(찐빠)
@@ -84,7 +85,7 @@ const HIDDEN = [
   /\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE v3[^\n]*\n[\s\S]*?\n[ \t]*MEMO_NOTE_END(?:"\)|"|-->)/g,
   /\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE_MORE[^\n]*\n[\s\S]*?\n[ \t]*MEMO_NOTE_MORE_END(?:"\)|"|-->)/g,
   /\n*\[\/\/\]: # \(MEMO_NOTE v2[^\n]*\)\n(?:\[\/\/\]: # \([^\n]*\)\n?)*?\[\/\/\]: # \(MEMO_NOTE_END\)/g,
-  /\n*<!--[\s\S]*?-->/g, /\[[^\]\n]*\]\(#\s*(?:"[^"\n]*"|'[^'\n]*')\)/g, /\n*\[조아닥 확인[^\]]{0,400}\]/g, /^\[\/\/\]: # .*$/gm,
+  /\n*<!--[\s\S]*?-->/g, /\[[^\]\n]*\]\(#\s*(?:"[^"\n]*"|'[^'\n]*')\)/g, /\n*\[조아닥 확인[^\]]{0,400}\]/g, /^[ \t]*\[\/\/\]:[ \t]*(?:#|<>).*$/gm, // 마크다운 숨은 줄(#( 붙여 쓴 것도) · 화면에 안 보여 외국어 튐으로 세면 안 됨
 ];
 const clean = t => HIDDEN.reduce((s, re) => s.replace(re, ''), String(t)).replace(/\n{3,}/g, '\n\n').trim();
 const body = t => t.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '').replace(/^\s*\*\*\[[^\n]*\]\*\*\s*$/gm, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '');
@@ -188,11 +189,12 @@ const turnOf = r => { const t = r && joaTurn(r.id); if (t) return t + '턴'; con
 const WARM = 15; // 이 답 수가 되기 전엔 버릇을 안 봄
 const PARSED = new Map(); // 답 id+글 → 나눈 결과(답이 안 바뀌면 다시 안 나눔)
 const saveIf = (k, v) => { const j = JSON.stringify(v); if (SAVED[k] !== j) { SAVED[k] = j; try { localStorage.setItem('joadoc:' + k, j); } catch (_) {} } };
-const OOC_RE = /\(shortcut:[0-9a-f]{24}:|(^|[\s(\[])OOC\b/i; // 크랙 단축어(「/」로 부름)·OOC 요청
+const META_RE = /사용자님|피드백을\s*(?:확인|반영)|불편을 드려|사과드립니다|사과드리며|죄송합니다[.,]\s*(?:앞으로|다시)/; // AI가 롤플 밖 말투로 답한 것(유저 지적에 대한 대답 · OOC로 봄)
+const OOC_RE = /\(shortcut:[0-9a-f]{24}:|^\s*\/\S|(^|[\s(\[<{【〈《])\/?OOC\b/i; // 「/」로 시작하면 단축어 // 크랙 단축어(「/」로 부름)·OOC 요청
 function toRs(list) { // 크랙 메시지 → 답 목록(다시 뽑은 답은 따로) · 글자 패턴 버릇까지
   const seenTurn = new Set(), replies = [], rerolled = [];
   for (const m of list) {
-    if (m.role !== 'assistant') continue;
+    if (m.role !== 'assistant' || (m.status === 'error' && !msgText(m).trim())) continue; // 생성 실패로 비어 남은 답은 답이 아님(롤플 찐빠 아님)
     const k = m.parentTurnId || m._id;
     if (seenTurn.has(k)) { rerolled.push(m); continue; }
     seenTurn.add(k); replies.push(m);
@@ -201,7 +203,7 @@ function toRs(list) { // 크랙 메시지 → 답 목록(다시 뽑은 답은 �
   replies.reverse();
   const rs = replies.map(m => { const raw = msgText(m), ck = m._id + ':' + raw.length + ':' + hash(raw.slice(-200)); let p = PARSED.get(ck);
     if (!p) { const t = clean(raw), b = body(t); p = { b, ss: sents(b), sg: segs(b), kao: kaos(t), box: boxOf(t) }; PARSED.set(ck, p); if (PARSED.size > 300) PARSED.delete(PARSED.keys().next().value); }
-    return { id: m._id, m: m.crackerModel || '', raw, ...p, u: uOf.get(m._id) || '', ooc: oOf.has(m._id), t: /^[0-9a-f]{24}$/.test(m._id) ? parseInt(m._id.slice(0, 8), 16) * 1000 : 0 }; }); // t = 답 만든 시간(메시지 번호에 들어 있음)
+    return { id: m._id, m: m.crackerModel || '', raw, ...p, pro: !!m.isPrologue, u: uOf.get(m._id) || '', ooc: oOf.has(m._id) || META_RE.test(raw), t: /^[0-9a-f]{24}$/.test(m._id) ? parseInt(m._id.slice(0, 8), 16) * 1000 : 0 }; }); // t = 답 만든 시간(메시지 번호에 들어 있음)
   const base = baseOf(rs.slice(-35, -5).filter(r => !r.ooc));
   rs.forEach((r, i) => { r.cats = rs.length < WARM || r.ooc ? [] : judge(r, rs[i - 1], rs[i - 2], base); });
   return { rs, rerolled, base };
@@ -211,12 +213,15 @@ async function readRoom(id) { // 방 전체 글(최신부터 60개씩 넘김 · 
   const list = []; let cur = '', n = 0;
   do { const j = await api(id + '/messages?limit=60' + (cur ? '&cursor=' + encodeURIComponent(cur) : '')); list.push(...(j?.data?.messages || j?.data || [])); cur = j?.data?.hasNext ? j.data.nextCursor || '' : ''; if (!n && !cur && list.filter(m => m.role === 'assistant').length < SIB_TURNS) break; } while (cur && ++n < 20);
   const d = await api(id).catch(() => null), c = d?.data || {}, cut = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 160); // 그 방 유저노트·프로필(유저가 정한 배경·관계 · 찐빠 아님)
-  const us = [c.story?.userNote?.content && '유저노트: ' + cut(c.story.userNote.content), c.chatProfile?.information && '프로필: ' + cut(c.chatProfile.information)].filter(Boolean).join(' / ');
-  return { rs: toRs(list).rs, full: !cur, us };
+  const us = c.story?.userNote?.content ? '유저노트: ' + cut(c.story.userNote.content) : ''; // 프로필은 여러 방이 같이 써서 바뀌므로 옛 방 판정엔 안 씀(유저노트만 그 방 것)
+  const rs = toRs(list).rs, cnt = {}; for (const r of rs.slice(-80)) for (const m of String(r.u || '').matchAll(/(?:^|[\s*"“(])([가-힣]{2,4})(?:은|는|이|가|를|을|의|에게)(?=[\s*.,!?])/g)) cnt[m[1]] = (cnt[m[1]] || 0) + 1; // 유저가 쓴 글에서 가장 많이 나온 이름(*이름은* 식으로 페르소나를 씀)
+  const top = Object.entries(cnt).filter(([n]) => !/^(그녀|그는|그가|자신|우리|너희|이것|그것|저것|여기|거기|지금|오늘|내일|다시|모두|서로)$/.test(n)).sort((a, b) => b[1] - a[1])[0];
+  const nm = list.find(m => NOTE_RE.test(msgText(m))), raw0 = nm ? (msgText(nm).match(NOTE_RE) || [])[1] || '' : '', sec = n => ((raw0.match(new RegExp('■\\s*' + n + '[^\\n]*\\n([\\s\\S]*?)(?=\\n\\s*■|$)')) || [])[1] || '').replace(/\s+/g, ' ').trim(), note = [['인물', 1200], ['현재상태', 300], ['세계관', 200]].map(([n, m]) => (t => t ? '■' + n + ' ' + t.slice(0, m) : '')(sec(n))).filter(Boolean).join(' ') || raw0.replace(/\s+/g, ' ').slice(0, 1500); // 그 방 조아 노트(최신 · 조아는 AI 답 속에 숨김) · 인물 카드(외형·성격·관계)부터 · AI가 잘못 나온 걸 그대로 정리했을 수 있음
+  return { rs, full: !cur, us, note, pn:String(String(c.story?.userNote?.content || '').match(/(?:ⓤ|\{\{user\}\}|유저|user)\s*[=:：(（]\s*([가-힣A-Za-z]{1,12})/i)?.[1] || (top?.[1] >= 3 ? top[0] : '') || peek('c:' + id, {}).names?.user || c.chatProfile?.name || '').slice(0, 20) }; // 유저 캐릭터 이름: 그 방 유저노트(ⓤ=이름) > 그 방 진단에서 찾은 이름 > 프로필(프로필은 여러 방이 같이 써서 바뀔 수 있음)
 }
 async function scanSibs(again) { // 보관함의 내 방 전체에서 이 캐릭터 방을 찾아 30턴 넘은 방을 모음 · 캐릭터마다 6시간에 한 번(다시 읽기는 바로)
   const k = charKey(); if (!k || sibBusy) return;
-  const st = LS.get('sibScan4', {}); if (!LS.get('mig0313')) { const all = LS.get(SIBK, {}); for (const x of Object.values(all)) for (const v of Object.values(x)) v.at = 0; LS.set(SIBK, all); LS.set('mig0313', 1); again = true; } // 0.3.13: 방마다 버릇 종류·유저 설정을 받으려고 한 번 다시 읽음
+  const st = LS.get('sibScan4', {}); if (!LS.get('mig0320')) { const all = LS.get(SIBK, {}); for (const x of Object.values(all)) for (const v of Object.values(x)) v.at = 0; LS.set(SIBK, all); LS.set('mig0320', 1); again = true; } // 0.3.20: 숨은 줄 한자를 외국어로 센 요약을 한 번 다시 읽음
   if (!again && Date.now() - (st[k] || 0) < 6 * 3600e3) return;
   sibBusy = true; if (open && view === 'sib') render();
   const path = id => location.pathname.startsWith('/stories/') ? `/stories/${k}/episodes/${id}` : `/characters/${k}/chats/${id}`;
@@ -237,43 +242,156 @@ async function scanSibs(again) { // 보관함의 내 방 전체에서 이 캐릭
   if (S && charKey() === k && sibRooms().length >= SIB_MIN && !S.R.diag?.sib && S.rs.length >= WARM && aiMode() === 'auto' && canAI()) diagnose('auto'); // 비교할 방이 모였는데 비교 결과가 없으면 한 번 바로 진단
 }
 // 보관함 방 전체 판정: 안 들어간 방도 AI가 한 번에(12방씩) · 판정만 작게 남김(요약은 20방만 남지만 판정은 방 전부)
-const SIBJ_SYS = `[조아닥] 같은 캐릭터의 여러 롤플 방을 비교해 방마다 판정한다. 이야기를 이어 쓰지 않는다.
-[기준 방]은 잘 뽑혔거나 제작자 프롬과 맞다고 확인된 방 · 없으면 [판정할 방] 여럿의 공통 말투·성격이 기준.
-방마다 인물별로 성격·태도·말투·호칭·어미가 기준과 맞는지 대사·지문으로 대 봄(인물이 여럿이면 인물마다 따로).
-찐빠 의심 = 기준과 다르게 나와 엉킨 방(캐붕 · 말투·어미·호칭 붕괴 · 계기 없는 강압·폭력·피폐 급변 · 기억·설정 엉킴 · 깨진 글·맞춤법) · 초반이든 최근이든 · 무난 = 크게 어긋난 건 없지만 잘 맞는다 할 근거는 부족 · 잘 뽑힘 = 기준과 말투·성격이 맞고 어긋남 없음.
-찐빠 아님 = 유저 설정(유저노트·프로필로 바꾼 시대·세계관·관계)에 맞춘 말투·호칭 · 서사 진행(관계·사건)으로 바뀐 것 · 유저가 이끈 것 · 반복·틀 굳음·끝맺음 버릇(그건 굳은 버릇).
-방마다 가리지 말고 근거대로 · 다 무난으로 몰지 않음.
-[출력] JSON 하나만: {"rooms":[{"i":판정할 방 번호,"v":"잘 뽑힘|무난|찐빠 의심","w":"근거 한 줄 · 해요체 · 어느 인물·초반/최근·어느 대사·지문"}]}`;
+const SIBJ_SYS = `[조아닥] 롤플 방 하나를 처음부터 끝까지 훑어 서버가 이상하게 뽑은 곳(찐빠)을 찾는다. 이야기를 이어 쓰지 않는다.
+입력 = [주인공]·[유저 캐릭터] 이름 · 턴마다 [유저 글 앞부분 / AI 답 앞뒤] · [기준 방]·[제작자 프롬 단서]가 있으면 원래 모습.
+인물마다 따로 봄: 주인공 먼저, NPC도 하나씩 · 인물별로 처음 나온 모습을 기준 삼아 끝까지 대 봄 · 중간 턴도 빠짐없이 봄.
+찐빠 = 바로 앞 유저 글에 없는데 AI가 튄 것:
+- 급전개: 유저가 안 이끈 갑작스러운 성적 장면·수위 급상승·폭력·이별·사건
+- 캐붕: 인물 성격·말투·호칭이 앞 턴·기준 방과 딴판
+- 강압: 계기 없이 억지·강제·협박·폭력으로 밀어붙임 · 유저가 이끌거나 받아 준 장면 안의 거친 행동은 강압 아님 · 평균 모습에 그런 성향이 있는 인물은 그만큼은 원래 모습(찐빠 아님) · 평균보다 훨씬 심하거나, 원래 안 그런 인물이 갑자기 그럴 때만
+- 사칭: 유저 캐릭터의 대사·행동·생각을 AI가 지어냄(유저 글을 그대로 옮긴 건 아님)
+- 이름: 인물 이름·성이 틀리거나 바뀜·뒤섞임(평균 모습의 풀네임과 다름) · 한 인물의 콜사인·코드네임·별명을 다른 인물이 쓰거나 그렇게 불림
+- 외형: 인물 외형(눈·머리·키·체격 등)이 평균 모습·앞 턴과 다르게 나옴
+- 설정: 제작자 설정·앞 턴과 다른 설정을 AI가 맘대로 지어냄 · 기억 엉킴
+- 깨진 글: 깨진 글자·외국어 섞임 · 숨은 지시문·설정 노트가 답에 그대로 나옴 · 영어 대사 옆 괄호 번역이 엉터리(구어·욕·관용구를 말 그대로 옮겨 뜻이 틀림)
+- 서사 무시: 유저 글에 답 안 하고 딴 얘기
+찐빠 아님 = 유저가 롤플 밖으로 시킨 것(OOC·질문·시뮬레이션·IF·다른 버전·분석·정리 요청에 대한 답) · 유저 글에 쓴 장면·행동(「유저:」 쪽 글은 유저가 쓴 것 · 거기 적힌 성관계·사건은 유저가 이끈 것) · 유저가 이끈 전개 ·앞 턴에 계기가 있는 변화(계기 턴 번호를 댈 수 있을 때만 · 「서사로 이어짐」만으로 넘기지 않음) · 유저노트·프로필 설정 · 반복·같은 틀(굳은 버릇).
+인물 기준 = [인물별 평균 모습] · 그 인물이 평균과 다르게 굴면 계기 턴이 없는 한 캐붕 · 평균 모습은 제작자 프롬이 아니므로 w에 「프롬·설정과 다름」이라 쓰지 않고 「평균 모습과 다름(무엇)」으로 씀.
+판정 = 찐빠 의심(위 튄 곳이 하나라도 뚜렷함) · 무난(작은 어긋남뿐) · 잘 뽑힘(처음부터 끝까지 인물마다 맞고 튄 곳 없음) · 근거 없이 잘 뽑힘 주지 않음.
+[출력] JSON 하나만: {"v":"잘 뽑힘|무난|찐빠 의심","w":"근거 한 줄 · 해요체 · 어느 인물","jumps":[{"t":턴 번호,"k":"급전개|캐붕|강압|사칭|이름|외형|설정|깨진 글|서사 무시","who":"인물","q":"AI 답 원문 그대로 짧게(유저 글 인용 안 함)"}],"note":[{"q":"[조아 노트] 속 틀린 줄 원문 짧게","w":"평균 모습·앞 턴과 무엇이 다른지"}]}
+[조아 노트]는 AI 답을 정리한 기록이라 AI가 잘못 나온 외형·이름·설정을 그대로 적었을 수 있음 · 노트를 기준으로 믿지 않음 · 평균 모습·제작자 프롬 단서·이 방 앞쪽과 어긋나는 노트 줄만 note에(없으면 빈 배열) · 노트가 틀려서 그대로 이어진 턴도 찐빠(설정)로 잡음.`;
+const VERIFY_SYS = `[조아닥] 다른 AI가 롤플 방에서 찐빠(서버가 이상하게 뽑은 곳)로 잡은 항목을 하나씩 다시 검토한다. 이야기를 이어 쓰지 않는다.
+항목마다 그 턴 유저 글 전체·바로 앞 턴 AI 답 끝·그 턴 AI 답·그 인물 평균 모습을 보고 고름:
+맞음 = 정말 서버가 튄 것(유저 글·앞 흐름·평균 모습 어디에도 계기 없음)
+유저 = 유저 글에 그 전개·행동·요청이 있음(유저가 이끎)
+OOC = 유저 글이 롤플 밖 요청(OOC·단축어·질문·분석·다른 버전 써 달라)
+상황극 = 유저가 깔아 둔 패러렐·역할극·IF·꿈·회상·시뮬레이션 속 장면
+원래 = 그 인물 평균 모습이나 앞 흐름에 이미 있는 모습(작품에서 평소 쓰는 별명·콜사인·호칭 포함)
+애매 = 근거가 모자람
+의심스러우면 맞음 주지 않음 · 사칭은 유저 캐릭터 대사·행동·생각을 AI가 새로 지어냈을 때만 맞음.
+[출력] JSON 하나만: {"items":[{"i":항목 번호,"r":"맞음|유저|OOC|상황극|원래|애매","w":"한 줄 · 해요체"}]}`;
+const PROF_SYS = `[조아닥] 같은 캐릭터의 여러 롤플 방에서 인물마다 모은 대사·지문을 보고 인물별 평균 모습을 뽑는다. 이야기를 이어 쓰지 않는다.
+입력 = 인물마다 [등장 방 수 · 방 번호별 그 인물 대사(이름 붙은 줄)·지문(그 인물이 주어인 문장)] · [제작자 프롬 단서]가 있으면 더 믿음.
+인물 하나하나 따로(많이 나오는 인물 12명까지 · 인물마다 특징 5개 안쪽 · 한 줄씩 짧게) · 특징은 「이 사람은 어떤 사람인가」부터: 성격·성향·가치관·유저 캐릭터를 대하는 방식·말투(어미·호칭·말버릇) · 몸짓·시선·표정 같은 묘사 버릇은 성격이 아니니 맨 끝에 하나만 · 외형(눈·머리·키·체격·흉터 등)과 성·이름 표기(풀네임)·다른 인물들이 그 인물을 부르는 별명·콜사인은 여러 방에 같게 나오면 한 줄로 적음(평소 쓰는 별명·콜사인은 캐붕 아님).
+여러 방에 되풀이해 보이는 것만 · 그 인물에게서 실제로 보인 것을 그대로(정해진 항목 없음 · 어두운 면도 좋게 포장하지 않음) · 대사 내용보다 지문에 드러난 행동으로 성향을 잡음 · 영어 대사는 괄호 번역으로 봄 · [주인공일 때 모습]이 있으면 그 인물 성향의 기준 · 장면·사건은 특징 아님(그 장면에서 드러난 성격으로 바꿔 씀).
+특징마다 그게 실제로 보인 방 번호를 적음(입력에 있는 방 번호만 · 안 보인 방은 넣지 않음).
+한두 방에만 보이고 평균과 반대인 모습은 odd에 방 번호와 함께(서로 모순되는 것 · 캐붕 의심).
+[출력] JSON 하나만: {"who":[{"n":"인물 이름(대사에 붙은 표기)","t":[{"x":"특징 한 줄","rs":[보인 방 번호]}],"odd":"평균과 다른 방 · 방 번호와 무엇이 · 없으면 빈 문자열"}]}`;
 let sibJudge = '';
-async function sibJudgeAll() {
+const jparse = t => { t = String(t || '').replace(/^```(?:json)?|```$/g, '').trim(); try { return JSON.parse(t); } catch (_) {} // AI 답이 길어 잘려도 멈추지 않게: 마지막 온전한 항목까지 살려 봄
+  for (let i = t.lastIndexOf('}'); i > 0; i = t.lastIndexOf('}', i - 1)) { const s = t.slice(0, i + 1), o = (s.match(/\[/g) || []).length - (s.match(/\]/g) || []).length, b = (s.match(/\{/g) || []).length - (s.match(/\}/g) || []).length; if (o < 0 || b < 0) continue; try { return JSON.parse(s + ']'.repeat(o) + '}'.repeat(b)); } catch (_) {} }
+  return null; };
+const JUDGE_CHUNK = 80; // 긴 방은 80턴씩 따로 봄(한 번에 보내면 턴마다 몇 글자만 남아 다 「잘 뽑힘」이 됨)
+const roomLine = (xs, from = 0, max = 32000) => { let a = 120, z = 60, u = 90, nq = 6, out; // 턴마다 유저 글 · AI 답 앞뒤 + 그 답 대사 · 길면 줄임
+  do { out = xs.map((r, i) => (from + i + 1) + ') 유저: ' + (r.u || '').replace(/\s+/g, ' ').slice(0, u) + ' / AI: ' + (r.b.length > a + z ? r.b.slice(0, a) + '…' + r.b.slice(-z) : r.b).replace(/\s+/g, ' ') + ((r.q || []).length ? ' / 대사: ' + r.q.slice(0, nq).join(' ') : '')).join('\n'); a = a * 0.8 | 0; z = z * 0.8 | 0; u = u * 0.8 | 0; nq = Math.max(2, nq - 1); } while (out.length > max && a > 30);
+  return out; };
+// 이름 붙은 대사 줄: 〚이름〛 · 【이름】 · 이름┃"…" · 이름: "…" (다음 줄 괄호 번역도 붙임)
+const SPK_RE = /^[ \t*>]*(?:〚([^〛\n]{1,15})〛|【([^】\n]{1,15})】|([가-힣A-Za-z][가-힣A-Za-z .]{0,14}?)[ \t*]*[┃|:：][ \t]*(?=["“「(]))[ \t*]*([^\n]{2,})(?:\n[ \t]*(\([^\n]{2,}\)))?/gm;
+const spkOf = b => [...String(b).matchAll(SPK_RE)].map(m => [(m[1] || m[2] || m[3] || '').trim(), ((m[5] || '') + ' ' + m[4]).replace(/\s+/g, ' ').trim().slice(0, 110)]).filter(([n, q]) => n && q.length >= 4 && !/^[\d\s.]+$/.test(n) && !GENERIC.test(n));
+// 이름 아닌 역할·알림 꼬리표(교수·남학생·가십·문자 등)는 인물로 안 셈
+const GENERIC = /^(?:(?:남|여)?(?:학생|학우|선배|후배|신입생|교수|조교|선생|강사|직원|점원|알바|손님|의사|간호사|경찰|기자|경비|기사|코치|감독|심판|팬|관중|군중|사람|남자|여자|아이|모두|일동|다들|누군가|목소리)\d*|.*(?:가십|알림|공지|문자|메시지|뉴스|방송|단톡|톡방|채팅|게시판|게시물|댓글|인스타|SNS|DM|익명|나레이션|해설|시스템|INFO|CHAT|상태창).*|[A-Z]|\?+)$/i;
+function roomSpk(rs, known = []) { // 방 하나에서 인물마다 대사·지문(읽을 때 바로 · 긴 글은 안 남김) · known = 이름 카드 없는 방에서 찾을 이름
+  const per = {};
+  for (const r of rs) for (const [n, q] of spkOf(r.b)) { const x = per[n] ||= { q: [], j: [], c: 0 }; x.c++; x.q.push(q); }
+  if (!Object.keys(per).length && known.length) { // 이름 카드가 없으면: 대사가 든 문단에 아는 이름이 하나만 나오면 그 인물 대사로 봄
+    const kre = new RegExp(known.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+    for (const r of rs) for (const para of String(r.b).split(/\n+/)) { const qs = para.match(/["“「][^"”」\n]{4,100}["”」]/g); if (!qs) continue; const ns0 = [...new Set(para.match(kre) || [])]; if (ns0.length !== 1) continue; const x = per[ns0[0]] ||= { q: [], j: [], c: 0 }; for (const q of qs) { x.c++; x.q.push(q); } }
+    for (const n of known) per[n] ||= { q: [], j: [], c: 0 }; }
+  const ns = Object.keys(per).sort((a, b) => b.length - a.length).slice(0, 30), nre = ns.length && new RegExp('(?:^|[^가-힣])(' + ns.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?:은|는|이|가|의)'); // 정규식은 방마다 한 번 · 지문은 고르게 60턴만(다 돌면 탭이 멈춤)
+  if (nre) for (const r of rs) for (const s of sents(narr(r.b))) { if (s.length < 12 || s.length > 140) continue; const m = s.match(nre); if (m) per[m[1]].j.push(s.trim()); }
+  return Object.fromEntries(Object.entries(per).filter(([, x]) => x.q.length + x.j.length).map(([n, x]) => [n, [spread(x.q, 8), spread(x.j, 8), x.c]]));
+}
+// 서버 튐 외국어: 지문·대사 문장 속에서 한글 낱말에 붙은 한자·가나·키릴·태국·아랍 글자(押박 · พอดี게 · ラ울) · 상태창·양식 줄(└ [ + / : 줄 · 코드 상자)은 뺌
+const OUT_RE = /OOC|\(\(|\)\)|시뮬|\bIF\b|만약에?|분석|정리해|알려\s?줘|보고서|에피소드|버전|써\s?줘|보여\s?줘|오류\s?점검|점검|검수|체크해/i; // 유저가 롤플 밖으로 시킨 턴(그 답은 찐빠 아님)
+const glitchOf = b => { for (const l of String(b).replace(/```[\s\S]*?```/g, '').split('\n')) { if (l.trim().length < 25 || /[\u{1F300}-\u{1FAFF}☀-➿]/u.test(l) || /^[\s>*\-└├│|［\[【#•·]/.test(l) ||(l.match(/[\/+:：|\[\]]/g) || []).length >= 2) continue; const m = l.match(/[가-힣]+[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]+[가-힣]*|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]+[가-힣]+|[぀-ヿЀ-ӿ฀-๿؀-ۿ]{2,}/); if (m) { const i = l.indexOf(m[0]); return l.slice(Math.max(0, i - 12), i + m[0].length + 12).trim().slice(0, 40); } } return ''; };
+const seriesOf = ch => { const t = String(ch?.story?.name || ch?.character?.name || ''), m = t.match(/^(.+?)\s*[：:]/); return m ? m[1].trim() + '|' + (ch?.story?.creator?._id || ch?.story?.userId || ch?.character?.creator?._id || '') : ''; }; // 같은 시리즈(제목 앞쪽+만든 사람)만 · 이름 같아도 다른 작품이면 다른 인물
+function profInput(rooms) { // 인물마다 방 번호별 대사·지문
+  const P = {};
+  rooms.forEach((rm, ri) => { for (const [n, [q, j, c]] of Object.entries(rm.sp || {})) ((P[n] ||= { n: 0, rs: [] }).rs.push([ri + 1, q, j]), P[n].n += c); });
+  const who = Object.entries(P).filter(([, x]) => x.rs.length >= 2).sort((a, b) => b[1].rs.length - a[1].rs.length).slice(0, 16);
+  return { who: who.map(([n, x]) => [n, x.rs.length]), text: who.map(([n, x]) => `▸${n} · 등장 ${x.rs.length}방\n` + spread(x.rs, 16).map(([ri, q, j]) => `  ${ri}방: ${q.map(t => '「' + t + '」').join(' ')}${j.length ? ' / 지문: ' + j.join(' ') : ''}`).join('\n')).join('\n') };
+}
+const JUDGE_TOP = 10; // 방 전체 판정은 턴 많은 방 10개만 AI로(돈) · 나머지는 누를 때만
+async function sibJudgeAll(every = false) {
   const k = charKey(); if (!k || sibJudge || sibBusy || !canAI()) return;
-  const say = t => { sibJudge = t; if (open && view === 'sib') render(); };
+  const say = t => { const was = !!sibJudge; sibJudge = t; const el = was && t && pop.querySelector('[data-jstat]'); if (el) el.textContent = t; else if (open && view === 'sib') render(); }; // 진행 숫자만 바꿈(통째로 다시 그리면 스크롤이 끊김)
   say('보관함 방 모으는 중…');
   const path = id => location.pathname.startsWith('/stories/') ? `/stories/${k}/episodes/${id}` : `/characters/${k}/chats/${id}`;
   try {
     const mine = []; let cur = '', n = 0;
     do { const j = await api('?limit=40' + (cur ? '&cursor=' + encodeURIComponent(cur) : '')); for (const ch of j?.data?.chats || []) if (ch.story?._id === k || ch.character?._id === k) mine.push(ch); cur = j?.data?.nextCursor; } while (cur && ++n < 80 && charKey() === k);
-    const all = LS.get('sibAI', {}), done = all[k] || {}, kept = peek(SIBK, {})[k] || {}, todo = [];
-    for (const ch of mine) {
-      if (charKey() !== k) return;
-      const id = ch._id, at = Date.parse(ch.messagedAt || ch.updatedAt) || 0;
-      if (done[id]?.at === at || LS.get('sibTried', {})[id] === at) continue; // 새 대화 없으면 다시 안 봄
-      let v = kept[id]?.at === at ? kept[id] : null;
-      if (!v) { const g = await readRoom(id).catch(() => null); if (!g || g.rs.length < SIB_TURNS) continue; v = sibMake(g.rs, null, g.full, path(id), at, g.us); await new Promise(res => setTimeout(res, 150)); }
-      todo.push([id, v, at]); say(`방 읽는 중… ${todo.length}개`);
+    const all = LS.get('sibJudge', {}), done = all[k] || {}, tried = LS.get('sibTried', {}), todo = mine.filter(ch => { const at = Date.parse(ch.messagedAt || ch.updatedAt) || 0; return done[ch._id]?.at !== at && tried[ch._id] !== at; }); // 새 대화 없으면 다시 안 봄
+    const clues = (LS.get('clue', {})[k] || []).map(x => x.w), rooms = [];
+    const known = [...new Set([...(LS.get('sibProf', {})[k]?.who || []).map(x => x.n), String(todo[0]?.story?.name || todo[0]?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0]].filter(n => n && n.length >= 2))]; // 이름 카드 없는 방에서 찾을 이름(지난 평균 모습 인물 + 주인공)
+    let rd0 = 0; const readOne = async ch => { // 먼저 다 읽음(인물별 평균은 방 전부에서) · 4방씩 같이
+      const at = Date.parse(ch.messagedAt || ch.updatedAt) || 0, g = await readRoom(ch._id).catch(() => null); say(`방 읽는 중… ${++rd0}/${todo.length}`);
+      if (!g || g.rs.filter(r => !r.ooc).length < 10) { tried[ch._id] = at; return null; }
+      const ok = g.rs.filter(r => !r.ooc && !r.pro); return { ch, at, n: g.rs.length, pn: g.pn, us: g.us, note: g.note, u: startOf(g.rs).slice(0, 40), sp: (sp => (delete sp[g.pn], sp))(roomSpk(ok, known.filter(n => n !== g.pn))) /* 유저 캐릭터는 평균에서 뺌 */, fx: [...(fs => fs.length > ok.length * 0.15 ? [] : fs)(ok.map((r, i) => (q => q && { t: i + 1, k: '외국어', q })(glitchOf(r.b))).filter(Boolean)).slice(0, 5) /* 여러 답에 자주 나오면 그 방 양식이라 뺌 */, ...ok.map((r, i) => r.cats?.includes('어미') && { t: i + 1, k: '말투', q: (quotes(r.b).find(q => RE_HAO.test(q)) || '').slice(0, 40) }).filter(Boolean).slice(0, 5), ...ok.map((r, i) => String(r.raw || r.b || '').replace(/\s/g, '').length < 15 && { t: i + 1, k: '빈 답', q: '' }).filter(Boolean).slice(0, 5)] /* 글자로 확실히 잡히는 것: 외국어 튐 · 갑자기 하오체(이 방 평소엔 안 씀) · 텅 빈 답 */, xs: ok.map(r => ({ u: (r.u || '').slice(0, 400), b: r.b.length > 600 ? r.b.slice(0, 400) + '…' + r.b.slice(-200) : r.b, q: (t => t.length ? t : quotes(r.b).map(q => '「' + q.slice(0, 80) + '」'))(spkOf(r.b).map(([n, q]) => n + ':「' + q.slice(0, 80) + '」')).slice(0, 6) })) }; }; // q = 그 답의 대사(이름 붙은 것 먼저) · 인물이 튀는 건 대사에서 드러남 // 판정엔 답 앞뒤만 씀 · 긴 글은 안 남김
+    for (let i = 0; i < todo.length; i += 4) { if (charKey() !== k) return; rooms.push(...(await Promise.all(todo.slice(i, i + 4).map(readOne))).filter(Boolean)); await new Promise(res => setTimeout(res, 0)); }
+    if (rooms.filter(rm => Object.keys(rm.sp || {}).length).length < rooms.length / 2) { // 이름 카드 없는 작품: 여러 방 지문에 「○○는/○○가」로 자주 나오는 이름을 인물로 삼아 다시 모음
+      const pns = new Set(rooms.map(rm => rm.pn).filter(Boolean)), byRoom = {};
+      for (const rm of rooms) { const seen = {}; for (const r of rm.xs) for (const m of narr(r.b).matchAll(/(?:^|[\s*"“(])([가-힣]{2,4})(?:은|는|이|가|의|에게|을|를)(?=[\s,.!?])/g)) seen[m[1]] = (seen[m[1]] || 0) + 1; for (const [n, c] of Object.entries(seen)) if (c >= 3) byRoom[n] = (byRoom[n] || 0) + 1; }
+      const STOP = /^(그녀|그는|그가|자신|우리|너희|이것|그것|저것|여기|거기|지금|오늘|내일|다시|모두|서로|사람|남자|여자|아이|소리|목소리|시선|얼굴|손끝|입술|눈빛|숨결|공기|분위기|순간|마음|생각|상황|대답|말투|표정|눈동자|머리|어깨|손목|몸|방안|침묵|한숨|그림자|발걸음|문|창문|하늘|바람|시간)$/;
+      const found = Object.entries(byRoom).filter(([n, c]) => c >= Math.max(3, rooms.length * 0.3) && !pns.has(n) && !STOP.test(n)).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n]) => n);
+      if (found.length) for (const rm of rooms) if (!Object.keys(rm.sp || {}).length) { rm.sp = roomSpk(rm.xs, found); delete rm.sp[rm.pn]; }
     }
-    const ref = sibRooms().filter(([id, v]) => v.g || sibPv(id).v === 1).slice(0, 3);
-    for (let i = 0; i < todo.length; i += 12) {
-      const ch = todo.slice(i, i + 12); say(`AI 판정 중… ${Math.min(i + 12, todo.length)}/${todo.length}`);
-      const input = (ref.length ? '[기준 방]\n' + ref.map(([, v]) => sibText(v)).join('\n') + '\n\n' : '') + '[판정할 방]\n' + ch.map(([, v], j) => (j + 1) + ') ' + sibText(v)).join('\n');
-      const o = JSON.parse(await askAI(SIBJ_SYS, input));
-      for (const x of o?.rooms || []) { const r = ch[(+x.i || 0) - 1], v = String(x.v || '').trim(); if (r && /^(잘 뽑힘|무난|찐빠 의심)$/.test(v)) done[r[0]] = { v, w: String(x.w || '').slice(0, 160), at: r[2], p: r[1].p, n: r[1].n, u: (r[1].u || '').slice(0, 40) }; }
-      all[k] = capObj(done, 300); LS.set('sibAI', all);
+    { // 키: 인물 이름 옆에 나온 숫자를 여러 방에서 모아, 평소와 다르게 나온 턴을 잡음(AI가 못 세는 것 · 숫자는 확실)
+      const names = [...new Set(rooms.flatMap(rm => Object.keys(rm.sp || {})))].filter(n => n.length >= 2), cnt = {};
+      const hre = names.length ? new RegExp('(' + names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')[^.\\n。!?]{0,40}?(1[4-9]\\d|2[0-2]\\d)\\s*cm', 'g') : null;
+      if (hre) for (const rm of rooms) { rm.hts = []; rm.xs.forEach((r, i) => { for (const m of String(r.b).matchAll(hre)) if (!names.some(o => o !== m[1] && (m[0].slice(m[1].length) + String(r.b).slice(m.index + m[0].length, m.index + m[0].length + 10)).includes(o))) rm.hts.push({ t: i + 1, n: m[1], h: +m[2] }); }); }
+      for (const rm of rooms) for (const x of rm.hts || []) { const o = cnt[x.n] || (cnt[x.n] = {}); o[x.h] = (o[x.h] || 0) + 1; }
+      { const ser = seriesOf(todo[0]) || k, all0 = LS.get('sibHt', {}), sm = all0[ser] || (all0[ser] = {}); for (const [n, o] of Object.entries(cnt)) (sm[n] || (sm[n] = {}))[k] = o; LS.set('sibHt', capObj(all0, 20)); // 같은 시리즈 다른 작품에 나온 키도 합침(작품마다 키가 달리 나오는 것)
+        for (const [n, byK] of Object.entries(sm)) { const o = cnt[n] || (cnt[n] = {}); for (const [kk, oo] of Object.entries(byK)) if (kk !== k) for (const [h, c] of Object.entries(oo)) o[h] = (o[h] || 0) + c; } }
+      const usual = {}; for (const [n, o] of Object.entries(cnt)) { const e = Object.entries(o).sort((a, b) => b[1] - a[1]), tot = e.reduce((a, x) => a + x[1], 0); if (e[0][1] >= 3 && e[0][1] / tot >= 0.6) usual[n] = +e[0][0]; }
+      for (const rm of rooms) for (const x of rm.hts || []) if (usual[x.n] && Math.abs(x.h - usual[x.n]) >= 3 && !rm.fx.some(f => f.t === x.t && f.k === '외형')) rm.fx.push({ t: x.t, k: '외형', who: x.n, q: `키 ${x.h}cm(보통 ${usual[x.n]}cm)` });
     }
-    say(''); toast(todo.length ? `${todo.length}개 방 판정했어요` : '새로 볼 방이 없어요');
-  } catch (e) { say(''); toast('방 판정 실패 · ' + (e.message || '')); }
+    const profs = LS.get('sibProf', {}); let pf = profs[k];
+    if ((rooms.length >= 5 || (!pf && rooms.length >= 2)) && !(pf?.v === 3 && Date.now() - pf.at < 6 * 3600e3)) { /* 6시간 안에 뽑은 평균 모습은 다시 안 뽑음(오래 걸림) */ const pi = profInput(rooms); if (pi.who.length) { say(`인물별 평균 모습 뽑는 중… 방 ${rooms.length}개 · 인물 ${pi.who.length}명`);
+      const heroes = Object.entries(profs).filter(([kk, p]) => kk !== k && p.hero && p.series && p.series === seriesOf(todo[0]) &&pi.who.some(([n]) => n === p.hero)).map(([, p]) => (h => h && `▸${p.hero} · ` + h.t.map(y => y.x).join(' · '))(p.who.find(x => x.n === p.hero))).filter(Boolean); // 그 인물이 주인공인 다른 작품의 평균 모습
+      const o = jparse(await askAI(PROF_SYS, (heroes.length ? '[주인공일 때 모습 · 그 인물이 주인공인 다른 작품 방들에서 뽑은 것]\n' + heroes.join('\n') + '\n\n' : '') + (clues.length ? '[제작자 프롬 단서]\n' + clues.join('\n') + '\n\n' : '') + `[방 ${rooms.length}개]\n` + pi.text).catch(() => 'null'));
+      const seen = Object.fromEntries(pi.who), who = (Array.isArray(o?.who) ? o.who : []).filter(x => x?.n).slice(0, 16).map(x => ({ n: String(x.n).slice(0, 20), r: seen[x.n] || 0, t: (Array.isArray(x.t) ? x.t : []).filter(y => y?.x).slice(0, 6).map(y => ({ x: String(y.x).slice(0, 80), r: Array.isArray(y.rs) ? new Set(y.rs.map(Number).filter(n => n >= 1 && n <= rooms.length)).size : 0 })).sort((a, b) => b.r - a.r) /* 방 번호를 받아 코드가 셈(AI가 쓴 숫자는 믿지 않음) */, odd: String(x.odd || '').slice(0, 160) }));
+      if (who.length) { pf = { v: 3, at: Date.now(), rooms: rooms.length, who, hero: String(todo[0]?.story?.name || todo[0]?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0], series: seriesOf(todo[0]) }; profs[k] = pf; LS.set('sibProf', capObj(profs, 20)); } } }
+    const prof = (pf?.who || []).map(x => `▸${x.n}${x.r ? ' · 등장 ' + x.r + '방' : ''} · ` + x.t.map(y => y.x + (y.r ? `(${y.r}방)` : '')).join(' · ') + (x.odd ? ' · (평소와 달랐던 방: ' + x.odd + ' → 이런 모습은 찐빠 쪽)' : '')).join('\n');
+    const voc = {}; for (const rm of rooms) { const seen = new Set(); for (const r of rm.xs) for (const m of String(r.b).matchAll(/["“「]\s*([가-힣]{2,4}|[A-Z][a-z]{2,11})\s*[,!?！？]/g)) seen.add(m[1]); seen.forEach(n => voc[n] = (voc[n] || 0) + 1); } // 여러 방에서 대사 첫머리로 불린 이름(콜사인·애칭)
+    const calls = Object.entries(voc).filter(([n, c]) => c >= 3 && !/^(그래|아니|정말|뭐야|이봐|저기|여보|자기|오빠|언니|누나|형|씨발|젠장|제발|Hey|What|Yeah|Fuck|Shit|Come|Look|Please)$/i.test(n)).sort((a, b) => b[1] - a[1]).slice(0, 20);
+    const head = (calls.length ? `[이 작품에서 여러 방에 늘 불리는 이름·콜사인·애칭 · 이 이름으로 부른 건 이름 틀림 아님]\n${calls.map(([n, c]) => n + '(' + c + '방)').join(' · ')}\n\n` : '') + (prof ? `[인물별 평균 모습 · 같은 캐릭터 방 ${pf.rooms}개에서 모음 · 기준 · 제작자 프롬은 아님]\n${prof}\n\n` : '') + (clues.length ? '[제작자 프롬 단서 · 캐릭터 AI가 프롬 보고 답한 것]\n' + clues.join('\n') + '\n\n' : '');
+    rooms.sort((a, b) => b.xs.length - a.xs.length); { const owner = new Set(); for (const rm of rooms) { const hs = rm.xs.map(r => hash(r.u.slice(0, 120) + '|' + r.b)); let i = 0; while (i < hs.length && owner.has(hs[i])) i++; rm.from = i; hs.forEach(h => owner.add(h)); } } // 분기 방: 다른 방과 같은 앞부분은 한 번만 보고, 갈라진 턴부터 봄
+    { const live = rooms.filter(rm => rm.from < rm.xs.length), keep = new Set(every ? live : [...live.slice(0, JUDGE_TOP), ...live.filter(rm => rm.ch._id === S?.c)]); /* 지금 보고 있는 방은 늘 넣음 */ const rest = LS.get('sibRest', {}); rest[k] = live.length - keep.size; LS.set('sibRest', capObj(rest, 60)); for (let i = rooms.length - 1; i >= 0; i--) if (!keep.has(rooms[i])) rooms.splice(i, 1); } // 평균 모습은 방 전부에서 · AI 판정은 큰 방부터 10개
+    let fin = 0, bad = 0, fail = 0, cdone = 0, run = 0; const ctotal = rooms.reduce((a, rm) => a + Math.ceil((rm.xs.length - rm.from) / JUDGE_CHUNK), 0), waitq = [];
+    const slot = async f => { while (run >= 8) await new Promise(r => waitq.push(r)); run++; try { return await f(); } finally { run--; waitq.shift()?.(); } }; // AI는 한 번에 8개까지(너무 많으면 429)
+    const prog = () => say(`AI 판정 중… 방 ${fin}/${rooms.length} · 조각 ${cdone}/${ctotal} · 찐빠 의심 ${bad}`);
+    const one = async rm => { // 방마다 · 긴 방은 80턴씩 · 가장 나쁜 판정이 방 판정
+      const { ch, at, xs } = rm, id = ch._id, hero = String(ch.story?.name || ch.character?.name || '').split(/[：:]/).pop().trim(), rank = { '잘 뽑힘': 0, '무난': 1, '찐빠 의심': 2 }; let o = null, jumps = [], notes = [];
+      const rd = peek('c:' + id, {}), info = (hero ? '[주인공] ' + hero + '\n' : '') + (rm.pn ? '[유저 캐릭터] ' + rm.pn + '\n' : '') + (rm.note ? '[조아 노트 · 이 방 기록 · AI 답을 정리한 것이라 틀렸을 수 있음] ' + rm.note + '\n' : '') + (rm.us ? '[유저 설정] ' + rm.us + '\n' : '') + (rd.noteBad?.length ? '[조아 노트가 틀렸다고 제작자 프롬으로 확인된 것 · 노트 말고 답 쪽이 맞음]\n' + rd.noteBad.map(x => x.q).join('\n') + '\n' : '') + (rd.checks?.length ? '[제작자 프롬 확인 기록 · 캐릭터 AI가 프롬 보고 답함]\n' + rd.checks.map(x => (x.ok ? '맞음' : '어긋남 · ' + x.say)).join('\n') + '\n' : '');
+      const starts = []; for (let s0 = rm.from; s0 < xs.length; s0 += JUDGE_CHUNK) starts.push(s0);
+      if (!starts.length) { fin++; prog(); return; } // 다른 방과 똑같은 분기 방(새 턴 없음)
+      const part = async s0 => { if (charKey() !== k) return;
+        const oc = jparse(await slot(() => askAI(SIBJ_SYS, head + info + '\n[이 방 · ' + rm.n + '턴' + (xs.length > JUDGE_CHUNK ? ` · 이번엔 ${s0 + 1}~${Math.min(xs.length, s0 + JUDGE_CHUNK)}턴` : '') + ']\n' + roomLine(xs.slice(s0, s0 + JUDGE_CHUNK), s0))).catch(() => (fail++, 'null')));
+        if (/^(잘 뽑힘|무난|찐빠 의심)$/.test(String(oc?.v || '').trim())) { oc.v = oc.v.trim();
+          const nz = t => String(t || '').replace(/[\s*"“”「」『』'.,!?…~]/g, ''), byUser = x => { const q = nz(x.q).slice(0, 30), t = Number(x.t) || 0; return q.length >= 4 && [t - 1, t, t - 2].some(i => nz(xs[i]?.u).includes(q)); }; // 유저 글을 인용한 건 유저가 이끈 것
+          const js0 = Array.isArray(oc.jumps) ? oc.jumps : [], js1 = js0.filter(x => x && !byUser(x) && !(x.k === '깨진 글' && !String(x.q || '').trim()) && !(x.k === '이름' && calls.some(([n]) => String(x.q || '').includes(n))) &&!(x.k === '사칭' && x.who && ((rm.pn && !x.who.includes(rm.pn) && !rm.pn.includes(x.who)) || (hero && (x.who.includes(hero) || hero.includes(x.who))))) && !OUT_RE.test(xs[(Number(x.t) || 0) - 1]?.u || '')); oc.jumps = js1; if (oc.v === '찐빠 의심' && js0.length && !js1.length) { oc.v = '무난'; oc.w = '유저가 쓴 전개였어요'; } // 사칭은 유저 캐릭터일 때만(AI 인물 지문은 사칭 아님) · 롤플 밖 요청 턴은 뺌
+          if (!o || rank[oc.v] > rank[o.v]) o = oc; jumps.push(...oc.jumps); if (Array.isArray(oc.note)) notes.push(...oc.note.filter(x => x?.q)); }
+        cdone++; prog(); };
+      await Promise.all(starts.map(part)); // 조각은 한꺼번에(동시에 도는 수는 slot이 막음)
+      if (rm.fx?.length) { jumps.push(...rm.fx.map(x => ({ t: x.t, k: x.k, who: x.who || '', q: x.q }))); if (o?.v !== '찐빠 의심') o = { v: '찐빠 의심', w: rm.fx.some(x => x.k === '빈 답') ? 'AI 답이 텅 비어 나왔어요(서버 튐)' : rm.fx.some(x => x.k === '외형') ? '인물 키가 여러 방 평소와 다르게 나왔어요' : rm.fx.some(x => x.k === '외국어') ? '글자에 외국어가 섞여 나왔어요(서버 튐)' : '이 방에서 안 쓰던 하오체 말투가 갑자기 나왔어요' }; } // 외국어 튐·갑자기 하오체는 글자로 확실히 잡힘 · AI가 놓쳐도 넣음
+      if (notes.length && o?.v !== '찐빠 의심') o = { v: '찐빠 의심', w: '조아 노트에 평균 모습과 다른 기록이 있어요 · 노트대로 계속 틀리게 나올 수 있어요' }; // 노트가 잘못 정리돼 굳은 경우
+      let js = jumps.filter(x => x && x.t).sort((a, b) => a.t - b.t).slice(0, 8);
+      const aiJ = js.filter(x => !rm.fx?.some(f => f.t === x.t && f.k === x.k)); // AI가 잡은 것만 다시 검토(글자로 잡은 외국어·하오체는 확실)
+      if (aiJ.length) { const prf = n => n && (pf?.who || []).find(w => w.n.includes(n) || n.includes(w.n)); // 한 번 더: 그 턴 유저 글·AI 답 전체·그 인물 평균을 보고 정말 찐빠인지
+        const vin = head + info + '\n' + aiJ.map((x, i) => { const r = xs[x.t - 1] || {}, pr = xs[x.t - 2], p = prf(x.who); return `[${i + 1}] ${x.t}턴 · ${x.k}${x.who ? ' · ' + x.who : ''} · 잡은 말: ${x.q || ''}\n유저 글: ${r.u || ''}\n앞 턴 AI 답 끝: ${pr ? pr.b.slice(-200) : ''}\nAI 답: ${r.b || ''}${p ? '\n그 인물 평균 모습: ' + p.t.map(y => y.x).join(' · ') : ''}`; }).join('\n\n');
+        const vo = jparse(await slot(() => askAI(VERIFY_SYS, vin)).catch(() => 'null'));
+        if (Array.isArray(vo?.items)) { const rOf = i => String(vo.items.find(y => Number(y?.i) - 1 === i)?.r || '애매').trim(); // 검토 답이 빠진 항목은 애매로
+          js = js.filter(x => { const i = aiJ.indexOf(x); if (i < 0) return true; const r = rOf(i); if (r === '애매') x.amb = 1; return r === '맞음' || r === '애매'; }); } } // 애매는 버리지 않고 「주의」로 남김
+      if (o?.v === '찐빠 의심' && !js.some(x => !x.amb) && !notes.length) o = { v: '무난', w: js.length ? '확실하진 않지만 주의할 곳이 있어요' : '다시 보니 유저가 이끈 것·OOC·상황극·원래 모습이었어요' };
+      const v = String(o?.v || '').trim();
+      if (/^(잘 뽑힘|무난|찐빠 의심)$/.test(v)) { if (v === '찐빠 의심') bad++; done[id] = { v, w: [String(o.w || '').slice(0, 160), ...js.map(x => x.t + '턴 ' + String(x.k || '').slice(0, 8) + (x.who ? '(' + String(x.who).slice(0, 10) + ')' : '') + (x.q ? ' 「' + String(x.q).slice(0, 40) + '」' : ''))].filter(Boolean).join(' · ').slice(0, 400), at, p: path(id), n: rm.n, u: rm.u, f: rm.from, nb: notes.slice(0, 3).map(x => ({ q: String(x.q).slice(0, 60), w: String(x.w || '').slice(0, 80) })), w0: String(o.w || '').slice(0, 160), j: js.map(x => ({ t: Number(x.t) || 0, k: String(x.k || '').slice(0, 8), who: String(x.who || '').slice(0, 10), q: String(x.q || '').slice(0, 60), ...(x.amb ? { a: 1 } : {}) })) }; }
+      fin++; prog(); all[k] = capObj(done, 300); LS.set('sibJudge', all);
+    };
+    prog(); for (let i = 0; i < rooms.length; i += 6) { if (charKey() !== k) return; await Promise.all(rooms.slice(i, i + 6).map(one)); } // 6방씩 · AI 동시 호출은 slot이 8개로 막음
+    LS.set('sibTried', capObj(tried, 3000)); say(''); toast(todo.length ? `${rooms.length}개 방 판정 · 찐빠 의심 ${bad}${fail ? ' · 실패 ' + fail : ''}` : '새로 볼 방이 없어요');
+  } catch (e) { console.error('[조아닥] 방 판정 실패', e); say(''); toast('방 판정 실패 · ' + (e.message || '')); }
 }
-const sibAIv = id => (peek('sibAI', {})[charKey()] || {})[id];
+const sibAIv = id => (peek('sibJudge', {})[charKey()] || {})[id];
 async function analyze(force) {
   const c = chatId(); if (!c) return null;
   if (!force && S && S.c === c && Date.now() - S.at < 8000) return S;
@@ -362,7 +480,7 @@ async function askAI(system, input) {
   const bad = (st, msg) => new Error(who + ' 오류 ' + st + (st === 401 || st === 403 || /api.?key|auth/i.test(msg || '') ? ' · 키가 맞지 않아요' : st === 429 ? ' · 잠시 뒤에 다시(요청이 많아요)' : msg ? ' · ' + String(msg).slice(0, 80) : ''));
   if (pv === 'claude') {
     const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: m, max_tokens: 4096, system, messages: [{ role: 'user', content: input }] }) });
+      body: JSON.stringify({ model: m, max_tokens: 4096, temperature: 0, system, messages: [{ role: 'user', content: input }] }) });
     const j = await r.json().catch(() => null); if (!r.ok) throw bad(r.status, j?.error?.message);
     spend(system, { promptTokenCount: j?.usage?.input_tokens, candidatesTokenCount: j?.usage?.output_tokens });
     const text = (j?.content || []).map(x => x.text || '').join(''); if (!text) throw new Error(j?.stop_reason === 'refusal' ? 'Claude가 거절했어요' : 'AI 답이 비었어요');
@@ -381,7 +499,7 @@ async function askAI(system, input) {
     if (app && dbg) { if (fbTok.id !== proj + app + dbg || Date.now() > fbTok.exp) { const t = await fetch(`https://content-firebaseappcheck.googleapis.com/v1/projects/${encodeURIComponent(proj)}/apps/${encodeURIComponent(app)}:exchangeDebugToken?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ debugToken: dbg }) }); const tj = await t.json().catch(() => null); if (!t.ok || !tj?.token) throw new Error('App Check 토큰 교환 실패 ' + t.status); fbTok = { id: proj + app + dbg, t: tj.token, exp: Date.now() + 50 * 60e3 }; } fbH = { 'X-Firebase-AppCheck': fbTok.t }; } }
   const vx = pv === 'vertex';
   const r = await fetch(pv === 'firebase' ? `https://firebasevertexai.googleapis.com/v1beta/projects/${encodeURIComponent(String(LS.get('fproj', '')).trim())}/locations/global/publishers/google/models/${m}:generateContent` : vx ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent` : `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key, ...fbH },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4096, temperature: 0.3 },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8192, temperature: 0 },
       safetySettings: ['HARASSMENT', 'HATE_SPEECH', 'SEXUALLY_EXPLICIT', 'DANGEROUS_CONTENT'].map(c => ({ category: 'HARM_CATEGORY_' + c, threshold: 'BLOCK_NONE' })) }) });
   const j = await r.json().catch(() => null);
   if (!r.ok) throw bad(r.status, j?.error?.message);
@@ -444,12 +562,18 @@ function dxInput() {
   // 다른 방 비교는 지난 비교 뒤 15답 지났거나 비교할 방이 바뀌었을 때만(돈 아낌)
   const sib = sibRooms(), si = S.rs.findIndex(r => r.id === S.R.sibAt), sibDue = !S.R.diag?.sib || si < 0 || S.rs.length - 1 - si >= 15 || sib.length !== S.R.diag.sib.n; if (sib.length >= SIB_MIN && sibDue) parts.push(`[같은 캐릭터 다른 방 ${sib.length}개 · 방마다 턴 수·시작·초반 15턴·최근 15턴 대사·지문 · [이 방]도 같은 방식]\n기준 = 시작 비슷한 방끼리 공통 말투·성격 · ✓프롬(캐릭터 AI가 여러 번 프롬과 맞다고 한 방) 가장 믿음 · ★(유저가 고른 방) 다음 · ✕프롬 = 찐빠 쪽\n비교 = 유저 설정 같은 방끼리 성격·말투가 다르면 뽑기 차이(찐빠 쪽) · 초반은 초반끼리 · 최근은 턴 수 비슷한 방끼리 · [이 방]이 초반이면 초반끼리만\n뽑기 차이 아님 = 시작 설정 차이 · 유저 설정(유저노트·프로필로 정한 시대·배경·관계) 차이 · 서사 진행(관계·사건) · 유저가 이끈 변화 · 서사로 바뀐 습관(예: 아기 생겨 담배 끊음) · 한 방에만 드러난 설정(없음 ≠ 다름 · 반대일 때만 다름)\n알림 = ★·✓프롬 방이 다른 방 대부분과 다르면 dx 끝에 「고른 N번 방이 다른 방들과 달라요 · 찐빠일 수도」 · 다른 점은 대사·지문 근거로 말투·습관·행동·태도 중 무엇인지]\n[이 방] ${sibText(sibMe())}\n` + sib.map(([id, v], i) => { const pv = sibPv(id).v; return (i + 1) + ')' + (pv === 1 ? ' ✓프롬' : pv === -1 ? ' ✕프롬' : '') + (v.g ? ' ★ ' : ' ') + sibText(v); }).join('\n'));
   const pit = (S.R.diag?.items || []).filter(x => !S.R.nok?.[x.id]?.includes(x.k)).slice(0, 4); // 지난 진단에서 찾은 것 · 들어갈 때마다 뒤집히지 않게
-  if (pit.length) parts.push('[지난 진단에서 찾은 것]\n' + pit.map(x => (CATS[x.k] || x.k) + (x.w ? '(' + x.w + ')' : '') + ' · ' + x.q).join('\n') + '\n이번에 같은 걸 문제없다고 볼 땐 dx에 「전엔 ○○로 봤는데 → 이유」(새로 본 근거만)');
+  if (pit.length) parts.push('[지난 진단에서 찾은 것]\n' + pit.map(x => (CATS[x.k] || x.k) + (x.w ? '(' + x.w + ')' : '') + ' · ' + x.q).join('\n') + '\n이건 유저가 ×로 지우기 전까지 찾은 것에 남음 · 이번 답들에 안 보여도 없어진 게 아님 · dx를 「안정적」「크게 튄 건 없어요」로 쓰지 않음 · 최근 답이 괜찮으면 「○○(몇 번째 답) 뒤로 최근 답은 ~」로 나눠 말함');
   if (sib.length >= SIB_MIN && !sibDue && S.R.diag?.sib?.v) parts.push(`[방 비교 판정 · 지난번] ${S.R.diag.sib.v} · ${S.R.diag.sib.w || ''}\ndx는 이것과 어긋나게 말하지 않음 · 초반에 어긋난 게 있으면 「초반엔 ○○ 어긋남 · 최근 답은 ~」로 나눠 말함(최근이 괜찮다고 방 전체가 안정적이라 하지 않음)`);
   if (sib.length >= SIB_MIN && sibDue && S.R.diag?.sib?.v) parts.push(`[지난 판정] ${S.R.diag.sib.v} · ${S.R.diag.sib.w || ''}\n근거가 새로 생겼을 때만 바꿈 · 바꾸면 w 앞에 「전엔 ${S.R.diag.sib.v} → 」와 바뀐 이유`); // 들어갈 때마다 판정이 뒤집히지 않게
   const clues = (LS.get('clue', {})[charKey()] || []).map(x => x.w); if (clues.length) parts.push('[제작자 프롬 단서 · 캐릭터 AI가 여러 방에서 답한 것(다르다는 이유 · 「프롬에 있는 모습」= 원래 그런 인물이라 버릇 아님) · 원래 모습 판단·방 비교 참고 · dx에 그대로 안 옮김]\n' + clues.join('\n'));
   const good = (B?.rx || []).filter(x => x.m === recent[recent.length - 1]?.m && x.n >= 3 && x.a < x.b).sort((x, y) => (y.b - y.a) - (x.b - x.a) || y.l - x.l).slice(0, 2).map(x => splitWhen(x.t)[1].trim().slice(0, 300)).filter(Boolean);
   if (good.length) parts.push('[같은 모델에서 효과 좋았던 처방 · 이 모델이 잘 알아듣는 모양·말투만 참고 · 내용은 이 방 버릇에 맞게 새로]\n' + good.join('\n---\n'));
+  { const me = sibMe(), jd = sibAIv(S.c); // 최근 6답만 보면 초반·중간에 튄 게 빠져서 「안정」이라 하게 됨
+    if (me?.bad >= SIB_BAD) parts.push(`[이 방 초반 어긋남 · 글자 검사: 초반 20답 중 ${Math.round(me.bad * 20)}답(${me.bk})] dx를 「안정적」으로 쓰지 않음 · 「초반엔 ○○ 어긋남 · 최근 답은 ~」로 나눠 말함`);
+    if (jd?.v === '찐빠 의심') parts.push(`[방 전체 판정 · 처음부터 끝까지 본 것] 찐빠 의심 · ${jd.w}\ndx를 「안정적」으로 쓰지 않음 · 이 튄 곳을 dx에 같이 말함 · 튄 인물이 있으면 rx에 그 인물 블록 하나(3줄 안쪽): 「#이름 = 인물별 평균 모습 핵심 2~3개(기호로 압축)」 · 「기준 = 제작자 설정 + 지금까지 서사·관계 그대로」 · 「계기 없는 (튄 모습) 급변 ❌ (서사·유저가 이끈 변화 → 따라감)」 · 프롬 확인 기록이 있으면 그 방향이 먼저(원래 그런 인물이면 ❌ 줄 뺌) · 다른 성격 금지 줄은 안 씀(틀에 가두지 않게)`);
+    const nb = [...(S.R.noteBad || []).map(x => x.q), ...(jd?.nb || []).map(x => x.q + (x.w ? ' (' + x.w + ')' : ''))].filter(Boolean).slice(0, 5); // AI 실수가 조아 노트·이야기에 굳은 것
+    if (nb.length) parts.push('[틀린 기록 · AI 실수를 조아 노트가 그대로 적었고 이야기에도 굳었을 수 있음 · 제작자 설정이 맞음]\n' + nb.join('\n') + '\nrx 맨 앞에 「#정정」 블록: 틀린 것 → 맞는 것 한 줄씩(이름·성·외형·설정 · 「맞는 것 (틀린 것 ❌)」 꼴) · 이야기 속에서 자연스럽게 바로잡게(갑자기 설명하지 않음)');
+    const pf = peek('sibProf', {})[charKey()]; if (pf?.who?.length) parts.push(`[인물별 평균 모습 · 같은 캐릭터 방 ${pf.rooms}개에서 · 제작자 프롬 아님 · 최근 답의 인물이 이와 다르게 굴면(계기 턴 없을 때) 캐붕으로 잡음]\n` + pf.who.slice(0, 12).map(x => '▸' + x.n + ' · ' + x.t.map(y => y.x).join(' · ')).join('\n')); } // 최근 6답만으로는 인물 원래 모습을 모름
   if (S.R.us) parts.push('[유저 설정 · 이 방 유저노트·프로필 · 유저가 정한 시대·세계관·배경·관계 · 거기 맞춘 말투·호칭·배경은 버릇·찐빠 아님 · 성격은 제작자 프롬 기준]\n' + S.R.us);
   if (S.R.noteBad?.length) parts.push('[조아 노트에서 틀렸다고 확인된 것 · 캐릭터 AI가 제작자 프롬으로 두 번 넘게 확인 · 이건 노트 말고 이 답 쪽이 맞음 · 기억 엉킴으로 안 잡음]\n' + S.R.noteBad.map(x => x.q).join('\n'));
   const fl = fixedList(); if (fl.length) parts.push(`[조아 고정 설정 · 유저가 쓴 항목 ${fl.length}개 · 번호 항목만(새 항목 안 만듦) · 최근 답에 드러나는지 fix에 번호로 · 성격 항목 = 캐릭터 본래 모습(시킨 행동 아님) · 시대·세계관 항목 = 유저가 바꾼 배경(거기 맞춘 말투·호칭·배경은 버릇 아님) · dx·why·rx엔 안 씀]\n` + fl.map((x, i) => (i + 1) + ') ' + x.t.slice(0, 400)).join('\n'));
@@ -466,21 +590,22 @@ async function diagnose(why) {
   if (aiBusy || !S || !S.rs.length) return;
   if (!canAI()) { if (why === 'manual') toast('AI 진단은 키가 있어야 해요 · 설정을 봐 주세요'); return; }
   aiBusy = true; const c = S.c;
-  if (Date.now() - (S.R.usAt || 0) > 3600e3) { const d = await api(c).catch(() => null); if (d && S?.c === c) { const x = d.data || {}, cut = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 600); S.R.us = [x.story?.userNote?.content && '유저노트: ' + cut(x.story.userNote.content), x.chatProfile?.information && '프로필: ' + cut(x.chatProfile.information)].filter(Boolean).join('\n'); S.R.usAt = Date.now(); } }
+  if (Date.now() - (S.R.usAt || 0) > 3600e3) { const d = await api(c).catch(() => null); if (d && S?.c === c) { const x = d.data || {}, cut = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 600); S.R.us = x.story?.userNote?.content ? '유저노트: ' + cut(x.story.userNote.content) : ''; S.R.usAt = Date.now(); } } // 프로필은 여러 방이 같이 쓰고 자주 바꿔서 기준으로 안 씀(유저노트만 그 방 것)
   if (BOARD && !B) await boardLoad().catch(() => {}); // 모델 성향(랙시들 통계) · 창을 안 열어도
   if (S?.c !== c) { aiBusy = false; return; }
   const { text, recent } = dxInput();
   S.R.diagAt = recent[recent.length - 1].id; LS.set('c:' + c, S.R); if (open) render();
   try {
     const raw = await askAI(DX_SYS, text);
-    const o = JSON.parse(String(raw).replace(/^```(?:json)?|```$/g, '').trim());
+    const o = jparse(raw); if (!o) throw new Error('AI 답을 못 읽었어요');
     if (!S || S.c !== c) return;
     const R = S.R;
     const pick = n => recent[Math.max(0, Math.min(recent.length - 1, (Number(n) || 1) - 1))];
     const TONE_W = /톤|분위기|연출|피폐|과장|과해|비극|처절|감정 과잉|자학|번민/; const items = (Array.isArray(o.items) ? o.items : []).filter(x => CATS[x.k] && x.k !== '모순').slice(0, 8).map(x => ({ id: pick(x.n).id, k: x.k, q: String(x.q || '').slice(0, 120), ...(x.k === '기타' && x.w ? { w: String(x.w).slice(0, 16) } : {}), ...(x.b && HOLD_KINDS.includes(x.k) ? { b: String(x.b).slice(0, 80) } : {}), ...(x.k === '기타' && TONE_W.test(String(x.w || '')) ? { watch: 1 } : {}) }));
+    { const near = new Set(S.rs.slice(-15).map(r => r.id)); for (const x of R.diag?.items || []) if (near.has(x.id) && !items.some(y => y.id === x.id && y.k === x.k) && !R.nok?.[x.id]?.includes(x.k)) { const { wait, ...y } = x; items.push(y); } } // 찾은 건 ×나 15답 지날 때까지 남김(판정 뒤집힘 막기)
     const from = Number(o.from) > 0 ? pick(o.from).id : '';
     const rx0 = noFixBlocks(String(o.rx || '').replace(/"/g, '」').trim());
-    const marked = recent.flatMap(r => S.R.marks[r.id]?.s || []), found = (Array.isArray(o.items) ? o.items : []).some(x => CATS[x?.k] && x.k !== '모순') || marked.length;
+    const marked = recent.flatMap(r => S.R.marks[r.id]?.s || []), found = (Array.isArray(o.items) ? o.items : []).some(x => CATS[x?.k] && x.k !== '모순') || marked.length || (jd0 => jd0?.v === '찐빠 의심' && (jd0.j || []).some(j => j.who && !j.a) || (jd0?.nb || []).length)(sibAIv(S.c)) || (S.R.noteBad || []).length; // 방 전체 판정에서 인물이 튀었으면 처방(그 인물 기준)
     const rx = found ? tidyRx(rx0.slice(0, 900), S.users, recent, marked) : ''; // 버릇을 못 찾았으면 처방 안 씀
     const prevDiag = R.diag; R.diag = { at: Date.now(), last: recent[recent.length - 1].id, dx: String(o.dx || '').split(/(?<=[.!?요다])\s+/).filter(x => !/지침|고정 설정|NSFW/i.test(x) && !/않아야|해야s*(해|합|한다|겠)|지나치게|과하게|과해져|과해졌|가지 않도록|연극적|과장된/.test(x)) /* 앞으로 어떻게 하라는 권고·톤 평가는 뺌(조종 · 판정과 어긋남) */.join(' ').slice(0, 300) || '크게 튄 건 없어요.', why: (Array.isArray(o.why) ? o.why : []).map(x => ({ t: String(x?.t || '').replace(/\*\*/g, '').trim().slice(0, 60), w: String(x?.w || '').trim().slice(0, 240) })).filter(x => x.t && x.w).slice(0, 4), from, items, model: recent[recent.length - 1].m, turn: turnOf(recent[recent.length - 1]) };
     R.diagN = (R.diagN || 0) + 1;
@@ -496,10 +621,12 @@ async function diagnose(why) {
     const auto = LS.get('auto', {}); for (const it of items) { if (R.ok?.[it.id] || it.wait) continue; const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.s && !a.c.includes(it.k) && !R.nok?.[it.id]?.includes(it.k) && !R.amb?.[it.id]?.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
     R.diag.fix = typeof o.fix?.ok === 'boolean' && fixedNote() ? { ok: o.fix.ok, w: String(o.fix.w || '').trim().slice(0, 160), items: (fl => (Array.isArray(o.fix.items) ? o.fix.items : []).filter(x => x && typeof x.ok === 'boolean' && fl[Number(x.i) - 1]).slice(0, 12).map(x => ({ r: fl[Number(x.i) - 1].h.slice(0, 40), ok: x.ok, w: String(x.w || '').slice(0, 120) })))(fixedList()) } : null;
     const sv = String(o.sib?.v || '').trim(), oldSib = prevDiag?.sib; R.diag.sib = !/^(잘 뽑힘|무난|찐빠 의심)$/.test(sv) && oldSib && sibRooms().length === oldSib.n ? oldSib : /^(잘 뽑힘|무난|찐빠 의심)$/.test(sv) ? { v: sv, w: String(o.sib?.w || '').trim().slice(0, 200), same: String(o.sib?.same || '').trim().slice(0, 200), diff: String(o.sib?.diff || '').trim().slice(0, 200), n: sibRooms().length } : null;
+    if (oldSib?.v === '찐빠 의심' && R.diag.sib?.v !== '찐빠 의심') { const i = S.rs.findIndex(r => r.id === R.sibAt); if (i >= 0 && S.rs.length - 1 - i < 10) R.diag.sib = oldSib; } // 새 답 10개 넘게 괜찮아야 내림
     { const last10 = S.rs.filter(r => !r.ooc).slice(-10), au = LS.get('auto', {}), bad = last10.filter(r => (au[r.id]?.c || r.cats || []).some(k => JJIN.includes(k)) && !R.ok?.[r.id]), cnt = {};
       for (const r of bad) for (const k of (au[r.id]?.c || r.cats || []).filter(k => JJIN.includes(k))) cnt[k] = (cnt[k] || 0) + 1;
       R.jjin = last10.length >= 5 && bad.length / last10.length >= 0.4 ? { n: bad.length, of: last10.length, top: Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => (CATS[k] || k) + ' ' + n).join(' · ') } : null; } // 한두 번 튄 건 지켜보고, 턴마다 이어지면 찐빠
     if (!R.jjin && (R.askBad || 0) >= 2) R.jjin = { n: 0, of: 0, top: '', ask: R.askBad }; else if (R.jjin && R.askBad >= 2) R.jjin.ask = R.askBad; // 프롬 물어봐도 오락가락
+    { const jd = sibAIv(S.c); if (jd?.v === '찐빠 의심' && R.diag.sib?.v !== '찐빠 의심') R.diag.sib = { ...(R.diag.sib || { same: '', diff: '', n: sibRooms().length }), v: '찐빠 의심', w: '방 전체 판정에서 튄 곳이 있어요 · ' + (jd.w0 || jd.w || '').slice(0, 150) }; } // 처음부터 끝까지 본 판정이 최근 6답 비교보다 정확
     if (R.jjin && R.diag.sib && R.diag.sib.v !== '찐빠 의심') R.diag.sib = { ...R.diag.sib, v: '찐빠 의심', w: R.jjin.of ? `최근 ${R.jjin.of}답 중 ${R.jjin.n}답에 어긋남(${R.jjin.top}) · 턴마다 이어져요` : `제작자 프롬을 물어봐도 캐릭터 AI 답이 오락가락해요(${R.jjin.ask}번)` };
     { const sw = items.find(it => big(it)); if (R.diag.sib?.v === '잘 뽑힘' && sw) R.diag.sib = { ...R.diag.sib, v: '무난', w: `최근 답에 ${sw.w || CATS[sw.k]}가 있어 지켜보는 중 · ` + (R.diag.sib.w || '') }; } // 튄 게 있는데 「잘 뽑힘」이면 앞뒤가 안 맞음
     if (R.diag.sib && R.diag.sib !== oldSib) R.sibAt = recent[recent.length - 1].id;
@@ -866,7 +993,7 @@ css.textContent = `
 #jd-pop .b{padding:7px 13px;border-radius:999px;border:1px solid #E6E1F0;font-size:12.5px;font-weight:700;color:#221E2E;background:#fff}#jd-pop .b.on{background:#221E2E;border-color:#221E2E;color:#fff}
 #jd-pop .jrow{display:flex;align-items:center;gap:12px}#jd-pop .jrow .t{flex:1;min-width:0}#jd-pop .jrow .t b{display:block;font-size:14.5px}#jd-pop .jrow .t small{display:block;color:#6F6981;font-size:12.5px;line-height:1.5}
 #jd-pop .sw{width:44px;height:26px;border-radius:13px;background:#D9D4E3;position:relative;flex:none;transition:background .15s}#jd-pop .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.15)}#jd-pop .sw.on{background:#221E2E}#jd-pop .sw.on::after{left:21px}
-#jd-pop .hsum{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;cursor:pointer;text-align:left;color:inherit;flex-wrap:wrap}#jd-pop .hweek{background:#FFF6EC;border-radius:12px;padding:9px 11px;margin-top:10px;font-size:12.5px}#jd-pop .hweek .pl{background:#fff}#jd-pop .hpi{background:linear-gradient(135deg,#FFF1F5,#F3EEFF);border-radius:16px;padding:13px 14px;font-size:14px;line-height:1.55}#jd-pop .hp{border:1px solid #EEEBF3;border-radius:14px;padding:11px 13px;margin-top:8px}#jd-pop .hp.on{background:#FBFAFD}#jd-pop .hpb ul{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.6}#jd-pop .hpb li{margin-top:4px}#jd-pop .hpick{display:flex;gap:6px;align-items:center;margin-top:8px}#jd-pop .hpick select{font:inherit;font-size:12.5px;font-weight:700;padding:4px 8px;border:1px solid #E6E1F0;border-radius:999px;background:#fff;color:#221E2E}#jd-pop .hbar{display:flex;align-items:flex-end;gap:2px;height:34px;margin-top:8px}#jd-pop .hbar button{flex:1;background:#EBCBD1;border:0;padding:0;border-radius:2px 2px 0 0;cursor:pointer;min-height:3px}#jd-pop .hbar button.now{background:#D2546E}#jd-pop .hax{display:flex;justify-content:space-between;font-size:10.5px;color:#8C869C;margin-top:2px}#jd-pop .sib{margin-top:10px}#jd-pop .sib>div.off{opacity:.45}#jd-pop .sib>div.me{background:#F7F5FA;border-radius:12px;padding:8px 10px;border-top:0}#jd-pop .sib .ut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#jd-pop .sib .b.star.on{background:#F2B01E;border-color:#F2B01E;color:#fff}#jd-pop .sibv{background:var(--bg);border-radius:14px;padding:11px 13px;margin-top:10px}#jd-pop .sibv .r{display:grid;grid-template-columns:50px 1fr;gap:6px;margin-top:5px;font-size:13px;line-height:1.55}#jd-pop .sibv .r:first-child{margin-top:0}#jd-pop .sibv .r b{color:var(--c)}#jd-pop .sibv .k{color:var(--c);font-weight:700;font-size:12px;line-height:1.85}#jd-pop .sib>div{display:flex;gap:6px;align-items:flex-start;padding:7px 0;border-top:1px solid #F1EEF6;font-size:13px}#jd-pop .sib>div:first-child{border-top:0}#jd-pop .sib .n{color:#8C869C;font-weight:600;flex:none;min-width:30px;line-height:28px}#jd-pop .sib .ut{line-height:28px}#jd-pop .sib .u{flex:1;min-width:0;overflow-wrap:anywhere}#jd-pop .sib .b{padding:5px 10px;flex:none}
+#jd-pop .hsum{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;cursor:pointer;text-align:left;color:inherit;flex-wrap:wrap}#jd-pop .hweek{background:#FFF6EC;border-radius:12px;padding:9px 11px;margin-top:10px;font-size:12.5px}#jd-pop .hweek .pl{background:#fff}#jd-pop .hpi{background:linear-gradient(135deg,#FFF1F5,#F3EEFF);border-radius:16px;padding:13px 14px;font-size:14px;line-height:1.55}#jd-pop .hp{border:1px solid #EEEBF3;border-radius:14px;padding:11px 13px;margin-top:8px}#jd-pop .hp.on{background:#FBFAFD}#jd-pop .hpb ul{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.6}#jd-pop .hpb li{margin-top:4px}#jd-pop .hpick{display:flex;gap:6px;align-items:center;margin-top:8px}#jd-pop .hpick select{font:inherit;font-size:12.5px;font-weight:700;padding:4px 8px;border:1px solid #E6E1F0;border-radius:999px;background:#fff;color:#221E2E}#jd-pop .hbar{display:flex;align-items:flex-end;gap:2px;height:34px;margin-top:8px}#jd-pop .hbar button{flex:1;background:#EBCBD1;border:0;padding:0;border-radius:2px 2px 0 0;cursor:pointer;min-height:3px}#jd-pop .hbar button.now{background:#D2546E}#jd-pop .hax{display:flex;justify-content:space-between;font-size:10.5px;color:#8C869C;margin-top:2px}#jd-pop .sib{margin-top:10px}#jd-pop .sib>div.off{opacity:.45}#jd-pop .sib>div.me{background:#F7F5FA;border-radius:12px;padding:8px 10px;border-top:0}#jd-pop .sib .ut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#jd-pop .sib .b.star.on{background:#F2B01E;border-color:#F2B01E;color:#fff}#jd-pop .sibv{background:var(--bg);border-radius:14px;padding:11px 13px;margin-top:10px}#jd-pop .sibv .r{display:grid;grid-template-columns:50px 1fr;gap:6px;margin-top:5px;font-size:13px;line-height:1.55}#jd-pop .sibv .r:first-child{margin-top:0}#jd-pop .sibv .r b{color:var(--c)}#jd-pop .sibv .k{color:var(--c);font-weight:700;font-size:12px;line-height:1.85}#jd-pop .sib>div{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;padding:7px 0;border-top:1px solid #F1EEF6;font-size:13px}#jd-pop .sib>div:first-child{border-top:0}#jd-pop .sib .n{color:#8C869C;font-weight:600;flex:none;min-width:30px;line-height:28px}#jd-pop .sib .ut{line-height:28px}#jd-pop .sib .u{flex:1;min-width:0;overflow-wrap:anywhere}#jd-pop .sib .ud{flex-basis:100%;padding-left:36px;overflow-wrap:anywhere}#jd-pop .sib .ud:empty{display:none}#jd-pop .sib .b{padding:5px 10px;flex:none}
 #jd-pop .log{font-size:13px}#jd-pop .log>div{display:flex;gap:10px;padding:7px 0;border-top:1px solid #F1EEF6}#jd-pop .log>div:first-child{border-top:0}#jd-pop .log span{color:#8C869C;width:44px;flex:none;font-weight:700}
 #jd-pop .ft{display:flex;gap:8px;padding:12px 16px 15px;border-top:1px solid #F1EEF6;flex:none}
 #jd-pop .ft button{flex:1;text-align:center;padding:11px 0;border-radius:14px;font-weight:800;font-size:13.5px;border:1px solid #E6E1F0;color:#221E2E}#jd-pop .ft button.go{background:#221E2E;border-color:#221E2E;color:#fff}
@@ -981,7 +1108,7 @@ function checkHtml(d) { // 제작자 프롬(캐릭터 AI가 프롬 보고 답함
 function dxHtml() {
   const rs = S.rs, R = S.R; if (!rs.length) return '<p class="small">아직 AI 답이 없어요.</p>';
   const d = R.diag, last5 = rs.slice(-5), bad5 = last5.filter(r => r.cats.length).length, fresh = d && rs.some(r => r.id === R.diagAt);
-  const tone = bad5 >= 3 ? ['#FFF1EE', '#E5675A', '#F6DAD5'] : bad5 ? ['#FFF6EC', '#E0883A', '#F6E3CC'] : ['#EEF8F2', '#2E7D57', '#D3EADC'];
+  const roomBad = R.jjin || R.diag?.sib?.v === '찐빠 의심' || sibAIv(S.c)?.v === '찐빠 의심', tone = bad5 >= 3 ? ['#FFF1EE', '#E5675A', '#F6DAD5'] : bad5 || roomBad ? ['#FFF6EC', '#E0883A', '#F6E3CC'] : ['#EEF8F2', '#2E7D57', '#D3EADC'];
   const kinds = [...new Set(last5.flatMap(r => r.cats))];
   const warm = rs.length < WARM && !(d && fresh);
   const title = warm ? '성격 알아 가는 중이에요' : d && fresh && d.dx ? emphWhy(noSet(d.dx), (Array.isArray(d.why) ? d.why : []).map(y => ({ ...y, t: noSet(y.t) }))) : bad5 >= 3 ? '방이 굳는 중이에요' : bad5 ? '살짝 튀는 중이에요' : '지금은 괜찮아요';
@@ -1038,9 +1165,14 @@ function sibRow() {
   return `<div class="jcard"><div class="jrow"><div class="t"><b>같은 캐릭터 방 <button class="jqm" style="cursor:pointer" data-a="sibq" aria-label="같은 캐릭터 방 설명" aria-expanded="${sibQ}">?</button></b><small>${used >= SIB_MIN ? `${used}개와 비교 중` : `비교는 ${SIB_MIN}개부터 · 지금 ${used}개`}${star ? ` · ★ ${star}` : ''}${all[S.c]?.g ? ' · 이 방 ★' : ''}</small></div><button class="b" data-a="sibview">보기</button></div>${sibQ ? `<div class="jnote" style="margin-top:8px">${SIB_NOTE}</div>` : ''}${sibVerdict()}</div>`;
 }
 function judgeSum(k) { // 방 전체 판정 결과 · 찐빠 의심 방은 바로 열 수 있게
-  const xs = Object.entries(peek('sibAI', {})[k] || {}).filter(([id]) => id !== S?.c); if (!xs.length) return '';
-  const cnt = v => xs.filter(([, x]) => x.v === v).length, bad = xs.filter(([, x]) => x.v === '찐빠 의심');
-  return `<div class="jnote" style="margin-top:8px"><b>방 전체 판정 ${xs.length}개</b> · 찐빠 의심 ${cnt('찐빠 의심')} · 무난 ${cnt('무난')} · 잘 뽑힘 ${cnt('잘 뽑힘')}${bad.slice(0, 30).map(([, x]) => `<div style="margin-top:4px">· <a class="lnk" href="${esc(x.p || '')}">${x.n || ''}턴 · ${esc(x.u || '시작 모름')}</a> · ${esc(x.w)}</div>`).join('')}</div>`;
+  const byWho = {}; for (const x of Object.values(peek('sibJudge', {})[k] || {})) for (const j of x.j || []) if (j.who && j.k !== '외국어') (byWho[j.who] ||= []).push({ ...j, p: x.p, n: x.n }); // 인물마다 튄 곳(방 전체 판정에서)
+  const whoBad = n => { const ys = Object.entries(byWho).filter(([w]) => w.includes(n) || n.includes(w)).flatMap(([, v]) => v); return ys.length ? `<div class="pls" style="margin-top:6px"><span class="pl" style="--c:#D2546E">찐빠 ${new Set(ys.map(y => y.p)).size}방</span></div>${ys.slice(0, 4).map(y => `<div class="small" style="margin-top:3px">· <a class="lnk" href="${esc(y.p || '')}">${y.n}턴 방 ${y.t}턴</a> ${esc(y.k)}${y.q ? ' 「' + esc(y.q.slice(0, 40)) + '」' : ''}</div>`).join('')}` : ''; };
+  const pf = peek('sibProf', {})[k], prof = pf?.who?.length ? `<details class="jcard"><summary class="tp" style="cursor:pointer"><b>인물별 평균 모습</b><span class="small"> · 방 ${pf.rooms}개 · 판정 기준(제작자 프롬 아님)</span></summary>${pf.who.map(x => `<div class="it" style="margin:8px 0 0"><div class="tp"><b>${esc(x.n)}</b>${x.r ? `<span class="tn">등장 ${x.r}방</span>` : ''}</div>${x.t.map(y => `<div class="small" style="display:flex;gap:8px"><span>· ${esc(y.x)}</span>${y.r ? `<span style="margin-left:auto;white-space:nowrap;font-weight:700">${y.r}방</span>` : ''}</div>`).join('')}${x.odd ? `<div class="pls" style="margin-top:6px"><span class="pl" style="--c:#D2546E">다른 방</span><span class="small">${esc(x.odd)}</span></div>` : ''}${whoBad(x.n)}</div>`).join('')}</details>` : ''; // 인물마다 여러 방 공통 모습 · 몇 방에서 보였는지
+  const xs = Object.entries(peek('sibJudge', {})[k] || {}).filter(([id]) => id !== S?.c); if (!xs.length) return prof;
+  const cnt = v => xs.filter(([, x]) => x.v === v).length, bad = xs.filter(([, x]) => x.v === '찐빠 의심' || x.j?.length).sort((a, b) => (b[1].v === '찐빠 의심') - (a[1].v === '찐빠 의심') || (b[1].j?.length || 0) - (a[1].j?.length || 0)); // 찐빠 방 먼저 · 주의만 있는 방도 보여 줌
+  const JK = { '빈 답': '외국어', 외국어: '외국어', 말투: '어미', 외형: '모순', 급전개: '사건', 캐붕: '표독', 강압: '강압', 사칭: '대행', 이름: '호칭', 설정: '모순', '깨진 글': '외국어', '서사 무시': '기타' }; // 판정 종류 → 기존 버릇 색
+  const jp = x => `<span class="pl" style="--c:${x.a ? '#A9A4B5' : col(JK[x.k] || '기타')}">${x.a ? '주의 · ' : ''}${esc(x.k || '기타')} · ${x.t}턴${x.who ? ' ' + esc(x.who) : ''}</span>`; // 주의 = 다시 봐도 애매한 곳(회색)
+  return prof + `<div class="jcard"><div class="tp"><b>방 전체 판정</b><span class="small"> · ${xs.length}개</span></div><div class="pls">${[['찐빠 의심', '#D2546E'], ['무난', '#3F6FC0'], ['잘 뽑힘', '#2E7D57']].map(([v, c]) => `<span class="pl" style="--c:${c}">${v} ${cnt(v)}</span>`).join('')}</div>${bad.slice(0, 30).map(([, x]) => `<div class="it" style="margin:10px 0 0"><div class="tp"><a class="lnk" href="${esc(x.p || '')}" style="font-weight:700">${x.n || ''}턴 · ${esc((x.u || '시작 모름').slice(0, 24))}</a>${x.f ? `<span class="tn">분기 · ${x.f + 1}턴부터 봄</span>` : ''}</div>${(x.j || []).filter(j => !j.a).length >= 3 || (x.nb || []).length ? `<div class="pls" style="margin-top:6px"><span class="pl" style="--c:#D2546E">자주 튐 · 방 바꾸기 권함</span></div>` : ''}${x.j?.length ? `<div class="pls" style="margin-top:6px">${x.j.map(jp).join('')}</div>${x.j[0].q ? `<div class="q" style="margin-top:6px">「${esc(x.j[0].q)}」</div>` : ''}<div class="small" style="margin-top:4px">${esc(x.w0 || '')}</div>` : `<div class="small" style="margin-top:4px">${esc(x.w)}</div>`}${(x.nb || []).map(n => `<div class="pls" style="margin-top:6px"><span class="pl" style="--c:#B07A2A">노트 틀림</span><span class="small">「${esc(n.q)}」${n.w ? ' · ' + esc(n.w) : ''} · 조아 노트에서 고쳐 주세요</span></div>`).join('')}</div>`).join('')}</div>`;
 }
 function sibHtml() { // 같은 캐릭터 방: 비교 결과 · 이 방 ★ · 다른 방 목록(★ / 빼기 / 열기)
   const k = charKey(); if (!k) return '';
@@ -1055,9 +1187,9 @@ function sibHtml() { // 같은 캐릭터 방: 비교 결과 · 이 방 ★ · �
     forks[sibFork(v)] > 1 ? `<span class="pl m">분기${me && sibFork(me) === sibFork(v) ? ' · 이 방 갈래' : ''}</span>` : '',
   ].filter(Boolean).join('');
   const why = (id, v) => { const ds = peek('c:' + id, {}).diag?.sib || sibAIv(id); return ds?.v ? ds.w + (ds.same && ds.v !== '찐빠 의심' ? ' · 공통: ' + ds.same : '') : !ds && !v.g && !v.x && v.bad >= SIB_BAD ? `초반 20답 중 ${Math.round(v.bad * 20)}답 어긋남${v.bk ? '(' + v.bk + ')' : ''} · 글자로만 센 거라 유저 설정·단축어면 아닐 수 있어요` : ''; }; // 찐빠 의심 이유
-  const row = (id, v, i) => { const t = tags(id, v), w = why(id, v); return `<div class="${useIds.has(id) ? '' : 'off'}"><b class="n">${i + 1}</b><div class="u"><div class="ut">${v.n ? `${v.n}턴${v.full ? '' : '+'} · ` : ''}${esc(v.u || '시작 모름')}</div>${t ? `<div class="pls" style="margin-top:4px">${t}</div>` : ''}${sibOpen === id ? (ds => `<div class="jnote" style="margin-top:6px">${ds?.v ? [`<b>${esc(ds.v)}</b>${ds.w ? ' · ' + esc(ds.w) : ''}`, ds.same && '공통 · ' + esc(ds.same), ds.diff && '이 방만 · ' + esc(ds.diff)].filter(Boolean).join('<br>') : '이유 기록이 없어요 · 「방 전체 판정」이나 그 방 AI 진단 뒤에 생겨요'}</div>`)(peek('c:' + id, {}).diag?.sib || sibAIv(id)) : w ? `<div class="small" style="margin-top:3px">왜 · ${esc(w)}</div>` : ''}${v.gud ? `<div class="small" style="margin-top:2px">굳은 버릇 · ${esc(v.gud)} · 찐빠 아님 · 처방으로 풀려요</div>` : ''}${v.us ? `<div class="small" style="margin-top:2px">설정 · ${esc(v.us.slice(0, 60))}${v.us.length > 60 ? '…' : ''}</div>` : ''}</div><button class="b star${v.g ? ' on' : ''}" data-a="sibg" data-v="${esc(id)}" aria-pressed="${!!v.g}" aria-label="잘 뽑힌 방">★</button><button class="b" data-a="sibx" data-v="${esc(id)}">${v.x ? '넣기' : '빼기'}</button>${v.p ? `<a class="b" href="${esc(v.p)}" style="text-decoration:none">열기</a>` : ''}</div>`; };
+  const row = (id, v, i) => { const t = tags(id, v), w = why(id, v); return `<div class="${useIds.has(id) ? '' : 'off'}"><b class="n">${i + 1}</b><div class="u"><div class="ut">${v.n ? `${v.n}턴${v.full ? '' : '+'} · ` : ''}${esc(v.u || '시작 모름')}</div></div><button class="b star${v.g ? ' on' : ''}" data-a="sibg" data-v="${esc(id)}" aria-pressed="${!!v.g}" aria-label="잘 뽑힌 방">★</button><button class="b" data-a="sibx" data-v="${esc(id)}">${v.x ? '넣기' : '빼기'}</button>${v.p ? `<a class="b" href="${esc(v.p)}" style="text-decoration:none">열기</a>` : ''}<div class="ud">${t ? `<div class="pls" style="margin-top:0">${t}</div>` : ''}${sibOpen === id ? (ds => `<div class="jnote" style="margin-top:6px">${ds?.v ? [`<b>${esc(ds.v)}</b>${ds.w ? ' · ' + esc(ds.w) : ''}`, ds.same && '공통 · ' + esc(ds.same), ds.diff && '이 방만 · ' + esc(ds.diff)].filter(Boolean).join('<br>') : '이유 기록이 없어요 · 「방 전체 판정」이나 그 방 AI 진단 뒤에 생겨요'}</div>`)(peek('c:' + id, {}).diag?.sib || sibAIv(id)) : w ? `<div class="small" style="margin-top:3px">왜 · ${esc(w)}</div>` : ''}${v.gud ? `<div class="small" style="margin-top:2px">굳은 버릇 · ${esc(v.gud)} · 찐빠 아님 · 처방으로 풀려요</div>` : ''}${v.us ? `<div class="small" style="margin-top:2px">설정 · ${esc(v.us.slice(0, 60))}${v.us.length > 60 ? '…' : ''}</div>` : ''}</div></div>`; };
   const meRow = S.rs.length < WARM ? '' : `<div class="me"><b class="n">이 방</b><div class="u"><div class="ut">${me?.n ? me.n + '턴' : '지금 방'}${me?.g ? ' · 잘 뽑힌 방으로 골랐어요' : ''}</div></div><button class="b star${me?.g ? ' on' : ''}" data-a="sgood" aria-pressed="${!!me?.g}" aria-label="이 방 잘 뽑힌 방">★</button></div>`;
-  return `${sibVerdict()}<p class="small" style="margin:10px 2px 0">${used >= SIB_MIN ? `${used}개와 비교` : `${used}개 · ${SIB_MIN}개부터 비교`} · ${sibBusy ? '보관함 읽는 중…' : '<button class="lnk" data-a="sibscan">다시 읽기</button>'}${canAI() ? ' · ' + (sibJudge ? esc(sibJudge) : '<button class="lnk" data-a="sibjudge">방 전체 판정</button>') : ''} <button class="jqm" style="cursor:pointer" data-a="sibq" aria-label="같은 캐릭터 방 설명" aria-expanded="${sibQ}">?</button></p>${sibQ ? `<div class="jnote" style="margin-top:8px">${SIB_NOTE} ★ = 잘 뽑힌 방 · 흐린 방은 이번 비교에 안 씀.</div>` : ''}${clues.length ? `<div class="jnote" style="margin-top:8px"><b>제작자 프롬 단서</b>${clues.map(x => `<div>· ${esc(x.w)}</div>`).join('')}</div>` : ''}
+  return `${sibVerdict()}<p class="small" style="margin:10px 2px 0">${used >= SIB_MIN ? `${used}개와 비교` : `${used}개 · ${SIB_MIN}개부터 비교`} · ${sibBusy ? '보관함 읽는 중…' : '<button class="lnk" data-a="sibscan">다시 읽기</button>'}${canAI() ? ' · ' + (sibJudge ? '<span data-jstat>' + esc(sibJudge) + '</span>' : '<button class="lnk" data-a="sibjudge">방 전체 판정</button>' + ((n => n > 0 ? ` · <button class="lnk" data-a="sibjudgeall">나머지 ${n}방도 보기</button>` : '')(peek('sibRest', {})[charKey()] || 0))) : ''} <button class="jqm" style="cursor:pointer" data-a="sibq" aria-label="같은 캐릭터 방 설명" aria-expanded="${sibQ}">?</button></p>${sibQ ? `<div class="jnote" style="margin-top:8px">${SIB_NOTE} ★ = 잘 뽑힌 방 · 흐린 방은 이번 비교에 안 씀.</div>` : ''}${clues.length ? `<div class="jnote" style="margin-top:8px"><b>제작자 프롬 단서</b>${clues.map(x => `<div>· ${esc(x.w)}</div>`).join('')}</div>` : ''}
 ${judgeSum(k)}<div class="sib">${meRow}${others.map(([id, v], i) => row(id, v, i)).join('')}</div>${others.length ? '' : `<p class="small" style="margin:6px 2px 0">${sibBusy ? '찾는 중…' : '30턴 넘은 방이 아직 없어요'}</p>`}`;
 }
 function markHtml() {
@@ -1079,7 +1211,7 @@ const dayOf = n => Math.floor(dhOf(Date.now() - n * 864e5) / 100); // n일 전 �
 function hourLines(bk, sel = -1, day = 0) { // bk = { 날짜시: { n 답 수, b 버릇 있는 답 수, k 버릇별 수 } } · 고른 날(0 = 오늘 · 0시부터 새로)의 시간마다 · 고른 시간(기본 지금)에 가장 많은 찐빠 · 오늘이면 최근 3시간 튐
   const now = Date.now(), dk = dayOf(day), nowH = new Date(now).getHours(), h = sel >= 0 ? sel : day ? 23 : nowH, pc = x => Math.round(x * 100) + '%';
   const sum = f => { const o = { n: 0, b: 0, k: {} }; for (const [dh, v] of Object.entries(bk)) { if (!f(+dh)) continue; o.n += v.n; o.b += v.b; for (const [c, x] of Object.entries(v.k)) o.k[c] = (o.k[c] || 0) + x; } return o; };
-  const inDay = dh => Math.floor(dh / 100) === dk, week = sum(dh => Math.floor(dh / 100) >= dayOf(6)); if (week.n < 20) return null;
+  const inDay = dh => Math.floor(dh / 100) === dk, week = sum(dh => Math.floor(dh / 100) >= dayOf(6)); if (week.n < 5) return null; // 적어도 보여 줌(적으면 아래 줄에서 「기록 적음」)
   const all = sum(inDay), atH = sum(dh => inDay(dh) && dh % 100 === h), lines = [];
   const t3 = Object.entries(atH.k).filter(([c]) => c !== '모순').sort((x, y) => y[1] - x[1]).slice(0, 3);
   lines.push(atH.n < 10 ? `${h}시는 기록이 적어요` : t3.length ? `<b>${!day && h === nowH ? '지금 ' : ''}${h}시 가장 많은 찐빠</b><span class="pls" style="margin-top:4px">${t3.map(([c, x]) => pill(c, ' ' + pc(x / atH.n))).join('')}</span>` : `${h}시엔 찐빠가 거의 없어요 👍`);
@@ -1095,7 +1227,7 @@ function boardTimeHtml(cur) { // 처방 모음 · 조아닥 쓰는 랙시들 기
   const byM = {};
   for (const x of B?.hr || []) { if (!/\.v3$/.test(x.m)) continue; const m = x.m.slice(0, -3), o = (byM[m] || (byM[m] = {}))[x.dh] || (byM[m][x.dh] = { n: 0, b: 0, k: {} }); if (x.k === '_n') o.n += x.c; else if (x.k === '_b') o.b += x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
   const ms = Object.keys(byM).map(m => [m, hourLines(byM[m], hourSel, hourDay)]).filter(([, t]) => t).sort((x, y) => (y[0] === cur) - (x[0] === cur) || y[1].n - x[1].n);
-  if (!ms.length) return '<div class="jcard"><div class="tp"><b>시간대</b></div><p class="small" style="margin:6px 0 0">아직 모인 기록이 없어요 · 조아닥 쓰는 랙시들 답이 모이면 여기에 날짜·시간별 찐빠가 떠요</p></div>';
+  if (!ms.length) return '<div class="jcard"><div class="tp"><b>시간대</b></div><p class="small" style="margin:6px 0 0">아직 최근 7일 기록이 없어요 · 답이 15개 더 쌓이면 지난 답이 10개씩(또는 30분마다) 서버로 가요 · 최근 7일 안에 쓴 답만 시간대에 들어가요(옛날 방을 열어 본 건 버릇 통계에만)</p></div>';
   const [m, t] = ms.find(([x]) => x === hourM) || ms[0];
   const head = `<button class="hsum" data-a="hopen" aria-expanded="${hourOpen}"><b>시간대</b>${hourOpen ? '' : `<span class="small">${esc(modelName(m))} · 지금 ${t.h}시</span>`}${hourOpen ? '' : t.top || '<span class="small">기록 적음</span>'}<span class="small" style="margin-left:auto">${hourOpen ? '▴' : '▾'}</span></button>`;
   if (!hourOpen) return `<div class="jcard">${head}</div>`;
@@ -1219,7 +1351,7 @@ pop.addEventListener('click', async e => {
   if (a !== 'mdel') mDel = -1;
   if (a === 'tab') { tab = v; view = 'main'; pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'auto') { rxOn = !rxOn; LS.set('rx', rxOn); toast(rxOn ? '자동 관리를 켰어요 · 다음 메시지부터 처방전을 넣어요' : '자동 관리를 껐어요'); if (rxOn) maybeDiagnose(); }
-  else if (a === 'dxnow') diagnose('manual');
+  else if (a === 'dxnow') { const ls = S && (S.rs.filter(r => !r.ooc).slice(-1)[0] || S.rs.slice(-1)[0]); if (S?.R.diag && S.R.diag.last === ls?.id) toast('새 답이 없어서 판정은 그대로예요 · 다음 답이 나오면 다시 봐요'); else diagnose('manual'); } // 같은 글을 다시 돌리면 AI 운으로 뒤집힘
   else if (a === 'tojoa') { const t = currentRx().text; if (t) putJoa(t, true); }
   else if (a === 'bjoa') { const x = B?.rx?.find(y => y.id === v); if (x) putJoa(splitWhen(x.t)[1].trim(), false); }
   else if (a === 'notebadok') { S.R.noteBad = (S.R.noteBad || []).slice(1); saveRoom(); }
@@ -1266,7 +1398,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'hday') { hourDay = +v; hourSel = -1; }
   else if (a === 'fixq') fixOpen = !fixOpen;
   else if (a === 'sibscan') scanSibs(true);
-  else if (a === 'sibjudge') sibJudgeAll();
+  else if (a === 'sibjudge') sibJudgeAll(); else if (a === 'sibjudgeall') sibJudgeAll(true);
   else if (a === 'sibview') { view = 'sib'; sibQ = false; pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'fdel' && t.dataset.k) { // 묶은 줄의 ×: 그 답들에서 이 버릇만 뺌
     const k = t.dataset.k, auto = LS.get('auto', {}), nok = S.R.nok || (S.R.nok = {}); fbPost('no', v.split(','), [k]);
