@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.7
+// @version      0.3.8
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,12 +15,13 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.7', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.8', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
+const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('joadoc:' + k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
-  set(k, v) { try { localStorage.setItem('joadoc:' + k, JSON.stringify(v)); } catch (_) {} },
+  set(k, v) { try { const j = JSON.stringify(v); SAVED[k] = j; localStorage.setItem('joadoc:' + k, j); } catch (_) {} },
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
@@ -150,6 +151,8 @@ const joaTurn = id => { const b = document.querySelector(`.memo-turn-badge[data-
 const turnOf = r => { const t = r && joaTurn(r.id); if (t) return t + '턴'; const i = S.rs.indexOf(r), k = S.rs.findIndex((x, j) => j > i && joaTurn(x.id)); if (i >= 0 && k > i) return (+joaTurn(S.rs[k].id) - (k - i)) + '턴'; const n = S.rs.length - 1 - i; return n ? n + '턴 전' : '방금 답'; };
 
 const WARM = 15; // 이 답 수가 되기 전엔 버릇을 안 봄
+const PARSED = new Map(); // 답 id+글 → 나눈 결과(답이 안 바뀌면 다시 안 나눔)
+const saveIf = (k, v) => { const j = JSON.stringify(v); if (SAVED[k] !== j) { SAVED[k] = j; try { localStorage.setItem('joadoc:' + k, j); } catch (_) {} } };
 async function analyze(force) {
   const c = chatId(); if (!c) return null;
   if (!force && S && S.c === c && Date.now() - S.at < 8000) return S;
@@ -165,7 +168,9 @@ async function analyze(force) {
   }
   const uOf = new Map(); { let u = ''; for (const m of [...list].reverse()) { if (m.role === 'user') u = clean(msgText(m)); else if (m.role === 'assistant') uOf.set(m._id, u); } }
   replies.reverse();
-  const rs = replies.map(m => { const t = clean(msgText(m)), b = body(t); return { id: m._id, m: m.crackerModel || '', raw: msgText(m), b, ss: sents(b), sg: segs(b), kao: kaos(t), box: boxOf(t), u: uOf.get(m._id) || '' }; });
+  const rs = replies.map(m => { const raw = msgText(m), ck = m._id + ':' + raw.length + ':' + hash(raw.slice(-200)); let p = PARSED.get(ck);
+    if (!p) { const t = clean(raw), b = body(t); p = { b, ss: sents(b), sg: segs(b), kao: kaos(t), box: boxOf(t) }; PARSED.set(ck, p); if (PARSED.size > 300) PARSED.delete(PARSED.keys().next().value); }
+    return { id: m._id, m: m.crackerModel || '', raw, ...p, u: uOf.get(m._id) || '' }; });
   const base = baseOf(rs.slice(-35, -5));
   rs.forEach((r, i) => { r.cats = rs.length < WARM ? [] : judge(r, rs[i - 1], rs[i - 2], base); });
   const R = room(c), auto = LS.get('auto', {}), user = LS.get('user', {});
@@ -184,6 +189,7 @@ async function analyze(force) {
     for (const k of ai) if (!r.cats.includes(k)) r.cats.push(k);
     if (R.ok?.[r.id]) r.cats = [];
     if (R.nok?.[r.id]) r.cats = r.cats.filter(k => !R.nok[r.id].includes(k));
+    const a = auto[r.id]; if (!a.s) a.c = R.ok?.[r.id] ? [] : [...new Set([...a.c, ...r.cats])].filter(k => !R.nok?.[r.id]?.includes(k));
   }
   for (const m of rerolled) {
     if (user[m._id] || rs.length < WARM) continue;
@@ -202,7 +208,7 @@ async function analyze(force) {
   const noteMsg = list.find(m => NOTE_RE.test(msgText(m)));
   takeCheck(R, rs, c); sendStats(R, rs, c, auto);
   S = { c, rs, base, R, at: Date.now(), list, users, note: noteMsg ? (msgText(noteMsg).match(NOTE_RE) || [])[1] || '' : '' };
-  LS.set('c:' + c, R); LS.set('auto', capObj(auto, 4000)); LS.set('user', capObj(user, 3000));
+  saveIf('c:' + c, R); saveIf('auto', capObj(auto, 4000)); saveIf('user', capObj(user, 3000));
   paintBtn();
   return S;
 }
@@ -323,7 +329,7 @@ async function diagnose(why) {
     else if (R.rx && !R.rxPin && ++R.clean >= 2 + 2 * Math.min(R.back || 0, 2)) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; }
     if (!R.rxAsk && /성격|말투|캐릭터|인물|관계|호칭|태도/.test(R.diag.dx)) { R.rxAsk = true; R.askDx = R.diag.dx.replace(/\*\*/g, '').slice(0, 60); }
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
-    const auto = LS.get('auto', {}); for (const it of items) { if (R.ok?.[it.id]) continue; const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.c.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
+    const auto = LS.get('auto', {}); for (const it of items) { if (R.ok?.[it.id]) continue; const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.s && !a.c.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
     if (o.names && typeof o.names === 'object') R.names = { user: String(o.names.user || '').slice(0, 30), chars: (Array.isArray(o.names.chars) ? o.names.chars : []).map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 12) };
     const habit = String(o.habit || '').trim(); if (habit) { const h = LS.get('habit', {}), m = R.diag.model; h[m] = [habit, ...(h[m] || []).filter(x => x !== habit)].slice(0, 3); LS.set('habit', h); }
     LS.set('c:' + c, R);
@@ -380,19 +386,18 @@ const scrubCheck = () => { // 확인 줄이 여러 글 조각으로 나뉘어 �
   }
 };
 let hider = null, hiderT = 0, scrubT = 0;
-const scrubSoon = () => { if (!scrubT) scrubT = setTimeout(() => { scrubT = 0; if (document.body.textContent.includes('조아닥 확인')) scrubCheck(); }, 400); };
+const scrubSoon = ms => { if (scrubT || !ms.some(m => !pop.contains(m.target) && (m.target.nodeType === 3 ? m.target.nodeValue : m.target.textContent || '').includes('조아닥 확인'))) return; scrubT = setTimeout(() => { scrubT = 0; scrubCheck(); }, 150); };
 function hideOn(ms = 120000) { if (!hider) { hider = new MutationObserver(scrubSoon); hider.observe(document.body, { childList: true, subtree: true, characterData: true }); } clearTimeout(hiderT); hiderT = setTimeout(hideOff, ms); }
 function hideOff() { clearTimeout(hiderT); if (hider) { hider.disconnect(); hider = null; } }
 function sendStats(R, rs, c, auto) { // 통계: 지나간 답(최근 6개는 AI 진단이 아직 볼 수 있어서 뺌)만 한 번씩 · 글자 패턴+AI가 잡은 것 · ×로 뺀 건 빼고
-  if (!LS.get('shareStats', true) || !BOARD || rs.length < WARM) return;
-  const sent = R.sent2 || (R.sent2 = {}), fresh = rs.slice(0, -6).filter(r => !sent[r.id] && r.m).slice(-10), by = {};
-  for (const r of fresh) { sent[r.id] = 1; (by[r.m] || (by[r.m] = [])).push(r); }
-  R.sent2 = capObj(sent, 300); delete R.sent; // 0.3.7: 새 기준으로 다시 셈(서버 seen이 겹치는 건 걸러 줌)
-  // rs: 답마다 표시(방+답 id 해시) · 같은 답을 다른 기기에서 또 보내도 서버가 한 번만 셈 · k는 옛 서버용
-  for (const [m, xs] of Object.entries(by)) {
-    const ks = r => R.ok?.[r.id] ? [] : [...new Set([...(auto[r.id]?.c || []), ...r.cats])].filter(x => !R.nok?.[r.id]?.includes(x));
-    const k = { _n: xs.length }; for (const r of xs) for (const x of ks(r)) k[x] = (k[x] || 0) + 1;
-    boardPost({ t: 'stat', m: m + '.v2', k, rs: xs.map(r => ({ h: hash('v2' + c + r.id) + hash(r.id + c), k: ks(r) })) });
+  if (!LS.get('shareStats', true) || !BOARD) return;
+  delete R.sent; delete R.sent2;
+  const fresh = rs.slice(0, -6).filter(r => r.m && auto[r.id] && !auto[r.id].s), by = {};
+  for (const r of fresh) { auto[r.id].s = 1; (by[r.m] || (by[r.m] = [])).push(r); }
+  // rs: 답마다 표시(방+답 id 해시) · 같은 답을 다른 기기에서 또 보내도 서버가 한 번만 셈 · 서버는 한 번에 10개까지 받아서 10개씩 나눠 보냄
+  for (const [m, all] of Object.entries(by)) for (let i = 0; i < all.length; i += 10) {
+    const xs = all.slice(i, i + 10), k = { _n: xs.length }; for (const r of xs) for (const x of auto[r.id].c) k[x] = (k[x] || 0) + 1;
+    boardPost({ t: 'stat', m: m + '.v3', k, rs: xs.map(r => ({ h: hash('v3' + c + r.id) + hash(r.id + c), k: auto[r.id].c })) });
   }
 }
 async function takeCheck(R, rs, c) { // 답 끝 확인 줄을 읽고 크랙 답에서 지움(화면 글자도)
@@ -581,9 +586,10 @@ function modelStats(only) {
   const auto = LS.get('auto', {}), user = LS.get('user', {}), st = {};
   if (only) { for (const k of Object.keys(auto)) if (!only.has(k)) delete auto[k]; for (const k of Object.keys(user)) if (!only.has(k)) delete user[k]; }
   const get = m => st[m] || (st[m] = { n: 0, bad: 0, a: {}, u: 0 });
-  for (const v of Object.values(auto)) { if (!v.m) continue; const s = get(v.m); s.n++; if (v.c.length) s.bad++; v.c.forEach(k => { s.a[k] = (s.a[k] || 0) + 1; }); }
-  for (const v of Object.values(user)) { if (!v.m) continue; const s = get(v.m); s.u++; v.c.forEach(k => { s.a[k] = (s.a[k] || 0) + 2; }); }
-  return Object.entries(st).map(([m, s]) => ({ m, ...s, top: Object.entries(s.a).filter(([k]) => k !== '기타' && k !== '모순').sort((a, b) => b[1] - a[1]).slice(0, 2) })).sort((a, b) => b.n - a.n);
+  const sentOnly = BOARD && LS.get('shareStats', true); // 처방 모음에 보낸 기록만 셈 → 두 화면 숫자가 같음
+  for (const v of Object.values(auto)) { if (!v.m || (sentOnly && !v.s)) continue; const s = get(v.m); s.n++; if (v.c.length) s.bad++; v.c.forEach(k => { s.a[k] = (s.a[k] || 0) + 1; }); }
+  for (const v of Object.values(user)) { if (!v.m) continue; get(v.m).u++; } // 거슬림은 개수만 · 퍼센트엔 안 섞음(처방 모음 숫자와 같은 기준)
+  return Object.entries(st).map(([m, s]) => ({ m, ...s, top: Object.entries(s.a).filter(([k]) => k !== '기타' && k !== '모순').sort((a, b) => b[1] - a[1]).slice(0, 4) })).sort((a, b) => b.n - a.n);
 }
 
 /* ---------- 화면 ---------- */
@@ -786,7 +792,7 @@ function boardHtml() {
   if (!B && !bBusy) { boardLoad(); return '<p class="small">불러오는 중…</p>'; }
   if (B?.err) return '<p class="small">게시판을 못 불러왔어요</p><div class="acts"><button class="b" data-a="breload">다시</button></div>';
   const cur = S.rs[S.rs.length - 1]?.m, byM = {};
-  for (const x of (B?.st || []).filter(x => x.k !== '모순' && /.v2$/.test(x.m)).map(x => ({ ...x, m: x.m.slice(0, -3) }))) { const o = byM[x.m] || (byM[x.m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
+  for (const x of (B?.st || []).filter(x => x.k !== '모순' && /.v3$/.test(x.m)).map(x => ({ ...x, m: x.m.slice(0, -3) }))) { const o = byM[x.m] || (byM[x.m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
   const sm = cur && byM[cur], top3 = sm ? Object.entries(sm.k).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
   const liked = LS.get('liked', {}), pages = B?.pages || 1, p = B?.p || 1, lo = Math.max(1, Math.min(p - 2, pages - 4)), hi = Math.min(pages, lo + 4);
   return `<div class="jcard" style="margin-top:0"><div class="tp"><b>${esc(modelName(cur))}</b><span class="small">랙시들 방에서 자주 잡힌 버릇</span></div>
