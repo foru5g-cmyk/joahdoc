@@ -295,7 +295,7 @@ const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는
 [출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 유저 지침·규칙(NSFW 등) 준수 평가·언급 안 함 · 찾은 버릇을 구체적으로(「점검해야」 같은 막연한 말 안 씀 · 제작자 캐릭터 설정은 못 보므로 「설정에 부합·어긋남」이라 말하지 않고 근거는 「이 방 앞쪽 모습」「지문에 드러난 성격·관계」로) · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게","w":"k가 기타일 때만 무엇이 튀었는지 10자 안쪽(예: 서사 무시 · 성격 급변 · 깨진 글자)"}],"why":[{"t":"dx 안 **강조한 말** 그대로","w":"그 말의 근거 1~2문장 · 해요체 · 실제로 본 것(몇 번째 답·어느 지문)만"}],"rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]},"fix":{"ok":"[조아 고정 설정] 있을 때만 true·false · 없으면 null","w":"지키는지 한 줄 · 해요체 · 어긋나면 어느 항목·몇 번째 답","items":[{"i":"항목 번호(목록에 있는 번호만)","ok":"true·false · 드러날 일 없던 항목은 뺌","w":"근거 한 줄 · 해요체 · 어느 답에 어떻게 드러났는지"}]},"sib":{"v":"[같은 캐릭터 다른 방] 있을 때만 잘 뽑힘·무난·찐빠 의심 중 하나 · 없으면 빈 문자열 · 찐빠 = 서버가 이상하게 뽑아 망가진 방(성격·말투 붕괴 · 설정 무시 · 이상한 출력)","same":"여러 방 공통 말투·습관·성격 한 줄 · 해요체","diff":"이 방만 다른 점 한 줄 · 해요체 · 어느 대사·지문 · 없으면 「크게 다른 점 없어요」","w":"이 방 한 줄 평 · 해요체 · 대사·지문 근거만(처방·지침 얘기 안 함)"}}`;
 
 let aiBusy = false, aiSt = '';
-const PROVS = { gemini: ['Gemini', 'key', 'AIza…', 'Google AI Studio'], vertex: ['Vertex', 'vkey', 'AQ.…', '구글 클라우드 콘솔'], firebase: ['Firebase', 'fkey', 'AIza… 웹 API 키', 'Firebase 콘솔 › 프로젝트 설정'], claude: ['Claude', 'ckey', 'sk-ant-…', 'Anthropic 콘솔'], gpt: ['GPT', 'okey', 'sk-…', 'OpenAI 플랫폼'] };
+const PROVS = { gemini: ['Gemini', 'key', 'AIza…', 'Google AI Studio'], vertex: ['Vertex', 'vkey', 'AQ.…', '구글 클라우드 콘솔'], firebase: ['Firebase', 'fkey', 'AIza… 웹 API 키', 'Firebase 콘솔 › 프로젝트 설정'], claude: ['Claude', 'ckey', 'sk-ant-…', 'Anthropic 콘솔'], gpt: ['OpenAI', 'okey', 'sk-…', 'OpenAI 플랫폼'] };
 const PROV_MODELS = { claude: [['claude-haiku-5-5', 'Haiku 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-opus-5-5', 'Opus 5.5']], gpt: [['gpt-5-mini', 'GPT-5 mini'], ['gpt-5', 'GPT-5'], ['gpt-4.1', 'GPT-4.1']] };
 const provNow = () => { const v = LS.get('prov', ''); if (PROVS[v]) return v; return /^AQ\./.test(String(LS.get('key', '')).trim()) ? 'vertex' : 'gemini'; }; // 예전엔 키 하나(AIza·AQ.)
 const keyNow0 = () => { const pv = provNow(); return String(LS.get(PROVS[pv][1], '') || (pv === 'vertex' && /^AQ\./.test(String(LS.get('key', ''))) ? LS.get('key', '') : '')).trim(); };
@@ -358,7 +358,7 @@ function spendHtml() {
   const sum = ks => ks.reduce((a, x) => ({ n: a.n + all[x].n, won: a.won + all[x].won }), { n: 0, won: 0 });
   const t = all[mon + '-' + String(d.getDate()).padStart(2, '0')] || { n: 0, won: 0 }, m = sum(days.filter(x => x.startsWith(mon))), w = x => x < 1 && x > 0 ? '1원 미만' : Math.round(x).toLocaleString() + '원';
   return `<div class="jcard"><div class="tp"><b>AI 쓴 돈</b><span class="small">이 기기 · 어림값</span></div>
-<div class="pls"><span class="pl d">오늘 ${w(t.won)} · ${t.n}번</span><span class="pl d">이번 달 ${w(m.won)} · ${m.n}번</span></div>
+<div class="pls"><span class="pl d">오늘 ${w(t.won)} · ${t.n}번</span></div>
 ${days.length ? `<div style="margin-top:8px">${days.slice(0, 7).map(x => `<div class="jrow" style="padding:5px 0;border-top:1px solid #F0EDF5"><div class="t"><small style="margin:0">${x.slice(5).replace('-', '/')} · ${Object.entries(all[x].k).map(([k, n]) => k + ' ' + n).join(' · ')}</small></div><b style="font-size:13px">${w(all[x].won)}</b></div>`).join('')}</div>` : '<p class="small" style="margin:8px 0 0">아직 쓴 게 없어요</p>'}
 <p class="small" style="margin:8px 0 0">어림값 · 실제는 그 회사 콘솔에서</p></div>`;
 }
@@ -1035,7 +1035,7 @@ function setHtml() {
   const stOk = /^잘 돼요|쓸 수 있어요/.test(aiSt);
   return `<div class="jcard" style="margin-top:0">
 <div class="tp"><b>AI 진단</b><span class="small">낱말 검사로 못 잡는 버릇까지 AI가 봐요</span></div>
-<div class="opt" style="margin-top:12px">${Object.entries(PROVS).map(([k, [n]]) => `<button class="${pv === k ? 'on' : ''}" data-a="prov" data-v="${k}">${n}</button>`).join('')}</div><div class="h" style="margin-top:10px">${PROVS[pv][0]} 키</div>
+<div class="opt" style="margin-top:12px">${Object.entries(PROVS).map(([k, [n]]) => `<button class="${pv === k ? 'on' : ''}" data-a="prov" data-v="${k}">${n}</button>`).join('')}</div><div class="h" style="margin-top:10px">${PROVS[pv][0]} 키<span class="r"><button class="lnk" data-a="joakeys">조아메모리 키 가져오기</button></span></div>
 <div class="jkey" style="margin-top:0"><input type="password" data-k="key" placeholder="${PROVS[pv][2]}" value="${esc(own)}" autocomplete="off" spellcheck="false"><button data-a="peek" style="background:#fff;color:#221E2E;border:1px solid #E6E1F0">보기</button><button data-a="keysave">저장</button></div>
 ${pv === 'firebase' ? `<div class="jkey" style="margin-top:6px"><input data-k="fproj" placeholder="프로젝트 ID" value="${esc(LS.get('fproj', ''))}" autocomplete="off" spellcheck="false"></div><div class="jkey" style="margin-top:6px"><input data-k="fapp" placeholder="앱 ID (선택)" value="${esc(LS.get('fapp', ''))}" autocomplete="off" spellcheck="false"><input type="password" data-k="fdbg" placeholder="디버그 토큰 (선택)" value="${esc(LS.get('fdbg', ''))}" autocomplete="off" spellcheck="false"></div>` : ''}<p class="small" style="margin:6px 0 0">${PROVS[pv][3]}에서 받아요</p>
 <div class="h">모델</div><select data-k="model" style="width:100%;font:15px/1.4 inherit;padding:9px 10px;border:1px solid #E6E1F0;border-radius:11px;background:#fff;color:#221E2E">${modelsNow().map(([id, n]) => `<option value="${esc(id)}"${id === m ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
@@ -1160,6 +1160,15 @@ pop.addEventListener('click', async e => {
     fetch(BOARD + '?a=del&id=' + encodeURIComponent(v) + '&admin=' + encodeURIComponent(LS.get('admin', ''))).then(r => r.json()).then(j => { if (!j?.ok) throw 0; }).catch(() => toast('못 지웠어요 · 관리자 비번을 확인해 주세요'));
   }
   else if (a === 'prov') { LS.set('prov', v); aiSt = ''; }
+  else if (a === 'joakeys') { // 조아메모리(6.0.192~)에 넣어 둔 AI 키를 받아 옴 · 조아 창에서 「확인」을 눌러야 줌
+    const done = e => { clearTimeout(tt); document.removeEventListener('joamemory:keys', done); let k = {}; try { k = JSON.parse(e.detail || '{}'); } catch (_) {}
+      if (k.no) return toast('조아메모리에서 취소했어요');
+      let c = 0; const put = (n, x) => { x = String(x || '').trim(); if (x) { LS.set(n, x); c++; } };
+      put('key', k.gemini); put('vkey', k.vertex); put('ckey', k.claude); put('okey', k.openai); put('fkey', k.firebase?.key); put('fproj', k.firebase?.proj); put('fapp', k.firebase?.app); put('fdbg', k.firebase?.dbg);
+      if (!keyNow()) { const p = ['gemini', 'vertex', 'firebase', 'claude', 'gpt'].find(x => LS.get(PROVS[x][1], '')); if (p) LS.set('prov', p); }
+      aiSt = ''; toast(c ? '조아메모리 키를 가져왔어요' : '조아메모리에 넣어 둔 키가 없어요'); if (open) render(); };
+    const tt = setTimeout(() => { document.removeEventListener('joamemory:keys', done); toast('조아메모리가 답이 없어요 · 6.0.192부터 돼요'); }, 60000);
+    document.addEventListener('joamemory:keys', done); document.dispatchEvent(new CustomEvent('joadoc:keyask')); toast('조아메모리가 묻는 창에서 「확인」을 눌러 주세요'); }
   else if (a === 'keysave') { const k = pop.querySelector('input[data-k="key"]')?.value.trim() || ''; LS.set(PROVS[provNow()][1], k); for (const f of ['fproj', 'fapp', 'fdbg']) { const x = pop.querySelector(`input[data-k="${f}"]`); if (x) LS.set(f, x.value.trim()); } aiSt = ''; toast(k ? '키를 저장했어요 · 연결 테스트를 눌러 보세요' : '키를 지웠어요'); }
   else if (a === 'peek') { const i = pop.querySelector('input[data-k="key"]'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; t.textContent = i.type === 'password' ? '보기' : '숨기기'; } return; }
   else if (a === 'aitest') { aiTest(); return; }
