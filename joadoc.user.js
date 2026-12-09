@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.15
+// @version      0.3.16
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.15', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.16', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -178,9 +178,9 @@ const modelName = id => {
 let S = null;
 const room = c => LS.get('c:' + c, { hs: {}, marks: {}, undo: null, diag: null, hist: [], rx: '', rxAt: 0, rxPin: false, clean: 0, diagN: 0 });
 const saveRoom = () => { if (S) LS.set('c:' + S.c, S.R); };
-function pruneRooms() { // 방 기록이 끝없이 쌓여 저장 칸이 차는 걸 막음
-  const ks = Object.keys(localStorage).filter(k => k.startsWith('joadoc:c:')); if (ks.length <= 60) return;
-  ks.map(k => [k, LS.get(k.slice(7), {}).seen || 0]).sort((a, b) => a[1] - b[1]).slice(0, ks.length - 60).forEach(x => localStorage.removeItem(x[0]));
+function pruneRooms() { // 방 기록이 끝없이 쌓여 저장 칸이 차는 걸 막음 · 최근 연 30개 방만
+  const ks = Object.keys(localStorage).filter(k => k.startsWith('joadoc:c:')); if (ks.length <= 30) return;
+  ks.map(k => { const o = LS.get(k.slice(7), {}); return [k, (o.seen || 0) + ((o.checks || []).length ? 1e13 : 0)]; }) /* 프롬 확인 기록 있는 방은 오래 남김(같은 캐릭터 방 비교의 ✓프롬) */.sort((a, b) => a[1] - b[1]).slice(0, ks.length - 30).forEach(x => localStorage.removeItem(x[0]));
 }
 const joaTurn = id => { const b = document.querySelector(`.memo-turn-badge[data-for="${CSS.escape(String(id))}"]`); return (b?.textContent.match(/(\d+)턴/) || [])[1] || ''; };
 const turnOf = r => { const t = r && joaTurn(r.id); if (t) return t + '턴'; const i = S.rs.indexOf(r), k = S.rs.findIndex((x, j) => j > i && joaTurn(x.id)); if (i >= 0 && k > i) return (+joaTurn(S.rs[k].id) - (k - i)) + '턴'; const n = S.rs.length - 1 - i; return n ? n + '턴 전' : '방금 답'; };
@@ -246,7 +246,7 @@ async function analyze(force) {
   if (R.rxHeld && R.rx && !R.rxPin) { R.rx = ''; R.rxAt = 0; R.rxAsk = false; } // 프롬 확인 중엔 옛 처방도 안 넣음(0.3.14 전에 남은 것까지)
   const di = R.diag ? rs.findIndex(r => r.id === (R.diag.last || R.diagAt)) : -1, dxSeen = id => { const i = rs.findIndex(r => r.id === id); return di >= 0 && i <= di && i > di - 6; };
   for (const r of rs) {
-    if (!auto[r.id]) auto[r.id] = { m: r.m, c: r.cats, t: r.t }; else if (r.t && !auto[r.id].t) auto[r.id].t = r.t;
+    if (!auto[r.id]) auto[r.id] = { m: r.m, c: r.cats, t: r.t, ...(r.t && r.t < Date.now() - 3 * 864e5 ? { s: 1 } : {}) }; // 3일 지난 답은 이미 보냈거나 지운 것 · 다시 안 보냄(통계 두 번 세기 막음) else if (r.t && !auto[r.id].t) auto[r.id].t = r.t;
     const now = r.ss.map((s, i) => [hash(s), sentCats(s, i === r.ss.length - 1)]), old = R.hs[r.id];
     if (old && rs.length >= WARM && !R.self?.[r.id]) {
       const keep = new Set(now.map(x => x[0])), gone = old.filter(x => !keep.has(x[0]));
@@ -269,7 +269,8 @@ async function analyze(force) {
   R.self = {};
   if (!LS.get('mig037')) { for (const [id, v] of Object.entries(user)) if (v.by === 'edit' && v.c.length === 1 && v.c[0] === '외국어') delete user[id]; LS.set('mig037', 1); } // 예전에 외국어 고치기가 거슬림으로 잘못 쌓인 것
   const live = new Set(rs.map(r => r.id));
-  for (const id of Object.keys(R.hs)) if (!live.has(id)) delete R.hs[id];
+  const live15 = new Set(rs.slice(-15).map(r => r.id)); // 문장 지문은 최근 15답만(고쳐 쓰기는 거의 최근 답 · 방마다 18KB → 절반)
+  for (const id of Object.keys(R.hs)) if (!live15.has(id)) delete R.hs[id];
   for (const id of Object.keys(R.marks)) if (!live.has(id)) delete R.marks[id];
   for (const id of Object.keys(R.ok || {})) if (!live.has(id)) delete R.ok[id];
   for (const id of Object.keys(R.nok || {})) if (!live.has(id)) delete R.nok[id];
@@ -439,7 +440,7 @@ async function diagnose(why) {
     const prevDiag = R.diag; R.diag = { at: Date.now(), last: recent[recent.length - 1].id, dx: String(o.dx || '').split(/(?<=[.!?요다])\s+/).filter(x => !/지침|고정 설정|NSFW/i.test(x) && !/않아야|해야s*(해|합|한다|겠)|지나치게|과하게|가지 않도록/.test(x)) /* 앞으로 어떻게 하라는 권고·톤 평가는 뺌(조종 · 판정과 어긋남) */.join(' ').slice(0, 300), why: (Array.isArray(o.why) ? o.why : []).map(x => ({ t: String(x?.t || '').replace(/\*\*/g, '').trim().slice(0, 60), w: String(x?.w || '').trim().slice(0, 240) })).filter(x => x.t && x.w).slice(0, 4), from, items, model: recent[recent.length - 1].m, turn: turnOf(recent[recent.length - 1]) };
     R.diagN = (R.diagN || 0) + 1;
     const hold = rx && !R.rxPin && items.find(it => HOLD_KINDS.includes(it.k) && (it.k !== '기타' || /성격|서사|폭력|설정|캐붕/.test(it.w || '')) && !R.okc?.[it.id] && !(R.nok?.[it.id] || []).includes(it.k));
-    if (hold) { R.rxHeld = 1; R.ambAsk = { ids: [hold.id], ks: [hold.k], q: (hold.w || CATS[hold.k]).slice(0, 40), trait: 1 }; if (R.rx && !R.rxPin) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = false; } } // 처방은 프롬 답을 받은 뒤 · 그동안 옛 처방도 안 넣음
+    if (hold) { R.rxHeld = 1; R.ambAsk = { ids: [hold.id], ks: [hold.k], q: (hold.w || CATS[hold.k]).slice(0, 40), trait: 1 }; if (!R.rxPin) { const keep = rx.split(/\n(?=#)/).filter(b => !/기준\s*=/.test(b)).join('\n').trim(); if (keep !== R.rx) { R.rx = keep; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = false; } } } // 처방은 프롬 답을 받은 뒤 · 그동안 인물 쪽(기준 줄)은 안 넣고 글 버릇 처방만 넣음
     else if (rx) { R.rxHeld = 0; if (!R.rx && R.dropped) { R.back = (R.back || 0) + 1; R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = [...items.map(it => it.k), ...recent.slice(-3).flatMap(x => x.cats)].some(k => ASK_KINDS.includes(k)); R.rxCheck = null; } } R.clean = 0; }
     else if (R.rx && !R.rxPin && ++R.clean >= 2 + 2 * Math.min(R.back || 0, 2)) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; }
     if (!R.rxAsk && /성격|말투|캐릭터|인물|관계|호칭|태도/.test(R.diag.dx)) { R.rxAsk = true; R.askDx = R.diag.dx.replace(/\*\*/g, '').replace(/\s+/g, ' ').slice(0, 60); }
@@ -613,6 +614,7 @@ function effectText() {
   return `넣은 뒤 ${after.length}턴 · ` + (bad ? `다시 걸린 답 ${bad}개` : '다시 안 나옴');
 }
 let rxOn = LS.get('rx', false);
+{ const day = new Date().toDateString(); if (LS.get('pruneDay') !== day) { const cut = Date.now() - 3 * 864e5, old = id => !/^[0-9a-f]{24}$/.test(id) || parseInt(id.slice(0, 8), 16) * 1000 < cut; for (const k of ['auto', 'user']) { const o = LS.get(k, {}); for (const id of Object.keys(o)) if (old(id)) delete o[id]; LS.set(k, o); } LS.set('pruneDay', day); } } // 내 기록은 최근 3일만 · 하루 한 번 지난 건 지움(통계는 그 전에 서버로 보냄 · 쌓여서 느려지지 않게)
 if (!LS.get('mig039')) { for (const k of ['habit', 'chars', 'sib2', 'sib3', 'sib4', 'sibScan', 'sibScan2', 'sibScan3', 'sibScan4']) try { localStorage.removeItem('joadoc:' + k); } catch (_) {} LS.set('mig039', 1); } // 안 쓰는 옛 저장 칸 지움(한 번)
 
 /* ---------- 보낼 때 숨겨 넣기 ---------- */
@@ -1030,7 +1032,7 @@ function myStatHtml() { // 내 기록(이 기기)
   const seg = `<div class="opt" style="margin:0 0 12px"><button class="${mScope === 'room' ? 'on' : ''}" data-a="mscope" data-v="room">이 방</button><button class="${mScope === 'all' ? 'on' : ''}" data-a="mscope" data-v="all">내 방 전체</button></div>`;
   if (!st.length) return seg + '<p class="small">아직 기록이 없어요.</p>';
   const list = [...st.filter(s => s.m === cur), ...st.filter(s => s.m !== cur)].slice(0, 6);
-  return seg + `<p class="small" style="margin:0 0 10px">${mScope === 'room' ? '이 방 최근 답만 · 방마다 버릇이 달라서 따로 봐요' : '내가 연 방들을 다 합친 거예요'}</p>` + list.map(s => { const p = Math.round(100 * s.bad / Math.max(1, s.n)); return `<div class="mc${s.m === cur ? ' cur' : ''}"><div class="tp"><b>${esc(modelName(s.m))}</b>${s.m === cur ? '<span class="pl g">지금</span>' : ''}<span class="r">답 ${s.n}${s.u ? ` · 거슬림 ${s.u}` : ''}</span></div>
+  return seg + `<p class="small" style="margin:0 0 10px">${mScope === 'room' ? '이 방 최근 답만 · 방마다 버릇이 달라서 따로 봐요' : '내가 연 방들 최근 3일을 합친 거예요'}</p>` + list.map(s => { const p = Math.round(100 * s.bad / Math.max(1, s.n)); return `<div class="mc${s.m === cur ? ' cur' : ''}"><div class="tp"><b>${esc(modelName(s.m))}</b>${s.m === cur ? '<span class="pl g">지금</span>' : ''}<span class="r">답 ${s.n}${s.u ? ` · 거슬림 ${s.u}` : ''}</span></div>
 <div class="jbar"><i><s style="width:${Math.min(100, p)}%"></s></i><b>${p}%</b></div>
 ${s.n < 10 ? '<p>아직 답이 적어서 보는 중이에요.</p>' : `${s.top.length ? `<div class="pls">${s.top.map(([k, v]) => pill(k, ' ' + Math.round(100 * v / s.n) + '%')).join('')}</div>` : '<p>눈에 띄는 버릇 없음 👍</p>'}`}</div>`; }).join('');
 }
