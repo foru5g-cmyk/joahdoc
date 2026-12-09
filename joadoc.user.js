@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.20
+// @version      0.3.21
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -16,7 +16,7 @@ try { for (const k of Object.keys(localStorage)) if (/^joadoc:sibAI\d*$/.test(k)
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.20', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.21', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1017,7 +1017,7 @@ const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const btn = document.createElement('button');
 btn.type = 'button'; btn.id = 'jd-btn'; btn.setAttribute('aria-label', '조아닥'); btn.title = '조아닥'; btn.innerHTML = ICON;
 const pop = document.createElement('div'); pop.id = 'jd-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '조아닥');
-let open = false, tab = 'dx', view = 'main', mark = null, wipeAsk = false;
+let open = false, tab = 'dx', view = 'main', mark = null, wipeAsk = false, resetAsk = false;
 
 function toast(t) {
   document.getElementById('jd-toast')?.remove();
@@ -1052,7 +1052,8 @@ new MutationObserver(ms => {
 }).observe(document.documentElement, { childList: true, subtree: true });
 
 function posPop() {
-  const r = btn.getBoundingClientRect(), W = innerWidth, bottom = Math.max(12, innerHeight - r.top + 10), h = Math.max(320, Math.min(600, r.top - 70)) + 'px';
+  const r0 = btn.getBoundingClientRect(); if (!btn.isConnected || !r0.height) return; // 크랙이 입력창을 다시 그리는 틈엔 버튼 자리가 0이라 창이 작아짐 → 그때는 크기 그대로
+  const r = r0, W = innerWidth, bottom = Math.max(12, innerHeight - r.top + 10), h = Math.max(320, Math.min(600, r.top - 70)) + 'px';
   if (W < 640) Object.assign(pop.style, { left: '10px', right: '10px', width: 'auto', bottom: bottom + 'px', height: h });
   else Object.assign(pop.style, { left: Math.min(Math.max(12, r.left - 20), W - 402) + 'px', right: 'auto', width: '390px', bottom: bottom + 'px', height: h });
 }
@@ -1246,14 +1247,14 @@ function modelHtml() { // 통계 탭: 조아닥 쓰는 랙시들 기록 · 시�
   const am = Object.entries(acc).filter(([, o]) => o.ok + o.amb + o.no >= 5).sort((x, y) => (y[0] === cur) - (x[0] === cur));
   const accHtml = `<div class="jcard"><div class="tp"><b>조아닥 정확도</b><span class="small">찾은 것에 ✓·?·× 누른 것</span></div>${am.length ? am.slice(0, 4).map(([m, o]) => { const n = o.ok + o.amb + o.no, miss = Object.entries(o.k).filter(([, q]) => q.ok + q.no >= 3).map(([k, q]) => [k, q.no / (q.ok + q.no)]).filter(([, x]) => x >= 0.4).sort((x, y) => y[1] - x[1])[0];
     return `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b> <b style="color:${o.ok / n >= 0.7 ? '#2E7D57' : o.ok / n >= 0.4 ? '#E0883A' : '#D2546E'}">맞음 ${Math.round(100 * o.ok / n)}%</b><span class="small"> · ✓${o.ok} ?${o.amb} ×${o.no}</span>${miss ? `<p class="small" style="margin:3px 0 0">자주 틀리게 잡는 것 · ${esc(CATS[miss[0]] || miss[0])} ×${Math.round(100 * miss[1])}%</p>` : ''}</div>`; }).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 판단이 없어요 · 진단 탭 「찾은 것」에서 ✓·?·× 를 누르면 여기 모여요</p>'}</div>`;
-  return boardTimeHtml(cur) + accHtml + `<div class="jcard"><div class="tp"><b>모델별 자주 잡힌 버릇</b><span class="small">조아닥 쓰는 랙시들</span></div>${ms.length ? ms.map(([m, o]) => `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b><span class="small"> · 답 ${o.n}</span><div class="pls" style="margin-top:4px">${Object.entries(o.k).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, c]) => pill(k, ' ' + Math.round(100 * c / o.n) + '%')).join('') || '<span class="small">눈에 띄는 버릇 없음 👍</span>'}</div></div>`).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 숫자가 없어요</p>'}</div>` + my;
+  return boardTimeHtml(cur) + accHtml + `<div class="jcard"><div class="tp"><b>모델별 자주 잡힌 버릇</b><span class="small">조아닥 쓰는 랙시들</span></div>${ms.length ? ms.map(([m, o]) => `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b><span class="small"> · 랙시들 답 ${o.n}개 모두 합쳐서</span><div class="pls" style="margin-top:4px">${Object.entries(o.k).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, c]) => pill(k, ' ' + Math.round(100 * c / o.n) + '%')).join('') || '<span class="small">눈에 띄는 버릇 없음 👍</span>'}</div></div>`).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 숫자가 없어요</p>'}</div>` + my;
 }
 function myStatHtml() { // 내 기록(이 기기)
   const st = modelStats(mScope === 'room' ? new Set(S.list.map(m => m._id)) : null), cur = S.rs[S.rs.length - 1]?.m;
   const seg = `<div class="opt" style="margin:0 0 12px"><button class="${mScope === 'room' ? 'on' : ''}" data-a="mscope" data-v="room">이 방</button><button class="${mScope === 'all' ? 'on' : ''}" data-a="mscope" data-v="all">내 방 전체</button></div>`;
   if (!st.length) return seg + '<p class="small">아직 기록이 없어요.</p>';
   const list = [...st.filter(s => s.m === cur), ...st.filter(s => s.m !== cur)].slice(0, 6);
-  return seg + `<p class="small" style="margin:0 0 10px">${mScope === 'room' ? '이 방 최근 답만 · 방마다 버릇이 달라서 따로 봐요' : '내가 연 방들 최근 3일을 합친 거예요'}</p>` + list.map(s => { const p = Math.round(100 * s.bad / Math.max(1, s.n)); return `<div class="mc${s.m === cur ? ' cur' : ''}"><div class="tp"><b>${esc(modelName(s.m))}</b>${s.m === cur ? '<span class="pl g">지금</span>' : ''}<span class="r">답 ${s.n}${s.u ? ` · 거슬림 ${s.u}` : ''}</span></div>
+  return seg + `<p class="small" style="margin:0 0 10px">${mScope === 'room' ? '이 방 최근 답만 · 방마다 버릇이 달라서 따로 봐요' : '내가 연 방들 최근 3일을 합친 거예요'}</p>` + list.map(s => { const p = Math.round(100 * s.bad / Math.max(1, s.n)); return `<div class="mc${s.m === cur ? ' cur' : ''}"><div class="tp"><b>${esc(modelName(s.m))}</b>${s.m === cur ? '<span class="pl g">지금</span>' : ''}<span class="r">이 기기 답 ${s.n}개${s.u ? ` · 거슬림 ${s.u}` : ''}</span></div>
 <div class="jbar"><i><s style="width:${Math.min(100, p)}%"></s></i><b>${p}%</b></div>
 ${s.n < 10 ? '<p>아직 답이 적어서 보는 중이에요.</p>' : `${s.top.length ? `<div class="pls">${s.top.map(([k, v]) => pill(k, ' ' + Math.round(100 * v / s.n) + '%')).join('')}</div>` : '<p>눈에 띄는 버릇 없음 👍</p>'}`}</div>`; }).join('');
 }
@@ -1301,7 +1302,7 @@ ${spendHtml()}
 <div class="opt">${[['off', '끄기'], ['tap', '누를 때만'], ['auto', '3턴마다']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-a="mode" data-v="${k}">${l}</button>`).join('')}</div>
 <p class="small" style="margin:8px 0 0">3턴마다는 자동 관리가 켜져 있을 때만</p></div>
 ${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>모델 버릇 통계에 보태기</b><small>버릇 숫자만 보내요 · 대화 글은 안 보내요</small></div><button class="sw${LS.get('shareStats', true) ? ' on' : ''}" data-a="sst" role="switch" aria-label="모델 버릇 통계에 보태기"></button></div></div>` : ''}
-${BOARD && adminShow ? `<div class="jcard"><div class="tp"><b>관리자</b><span class="small">처방 모음 글 지우기 · 비번은 Apps Script의 ADMIN</span></div><div class="jkey" style="margin-top:6px"><input type="password" data-k="admin" placeholder="관리자 비번" value="${esc(LS.get('admin', ''))}" autocomplete="off" spellcheck="false"><button data-a="adminsave">저장</button></div></div>` : ''}
+${BOARD && adminShow ? `<div class="jcard"><div class="tp"><b>관리자</b><span class="small">처방 모음 글 지우기 · 비번은 Apps Script의 ADMIN</span></div><div class="jkey" style="margin-top:6px"><input type="password" data-k="admin" placeholder="관리자 비번" value="${esc(LS.get('admin', ''))}" autocomplete="off" spellcheck="false"><button data-a="adminsave">저장</button></div><div class="acts" style="margin-top:8px"><button class="b" data-a="statreset">${resetAsk ? '한 번 더 누르면 모든 통계를 지워요' : '통계 초기화'}</button></div><p class="small" style="margin:4px 0 0">모델 버릇·시간대·정확도 숫자를 서버에서 모두 지워요 · 처방 모음 글은 그대로</p></div>` : ''}
 <div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>이 기기 기록 · 키는 그대로</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
 }
 let helpOpen = 'start', adminShow = false, secretN = 0, secretT = 0;
@@ -1413,6 +1414,10 @@ pop.addEventListener('click', async e => {
     LS.set('auto', auto); saveRoom(); unstat(v.split(',')); fbPost('amb', v.split(','), ks); toast('애매한 걸로 표시했어요 · 통계에서 빼고 다음 메시지 때 캐릭터 AI에게 물어봐요'); }
   else if (a === 'fdel') { (S.R.ok || (S.R.ok = {}))[v] = 1; const r = S.rs.find(x => x.id === v); fbPost('no', [v], [...(r?.cats || [])]); if (r) r.cats = []; const auto = LS.get('auto', {}); if (auto[v]) { auto[v].c = []; LS.set('auto', auto); } saveRoom(); paintBtn(); unstat([v]); toast('버릇이 아닌 걸로 뺐어요'); }
   else if (a === 'adminsave') { const k = pop.querySelector('input[data-k="admin"]')?.value.trim() || ''; LS.set('admin', k); toast(k ? '관리자 비번을 저장했어요 · 처방 모음 글마다 지우기가 생겨요' : '관리자 비번을 지웠어요'); }
+  else if (a === 'statreset') { // 관리자: 서버 통계 비우기(두 번 눌러야)
+    if (!resetAsk) { resetAsk = true; setTimeout(() => { resetAsk = false; if (open) render(); }, 5000); }
+    else { resetAsk = false; try { const j = await (await fetch(BOARD + '?a=reset&admin=' + encodeURIComponent(LS.get('admin', '')))).json(); if (!j?.ok) throw 0; LS.set('bcache', {}); B = null; toast('통계를 지웠어요'); } catch (_) { toast('못 지웠어요 · 관리자 비번이나 게시판 코드(새 버전 배포)를 확인해 주세요'); } }
+  }
   else if (a === 'adel') { // 화면에서 먼저 빼고(기다림 없음) 서버엔 뒤에서 · 안 되면 알림
     if (B?.rx) B.rx = B.rx.filter(x => x.id !== v); LS.set('bcache', {});
     fetch(BOARD + '?a=del&id=' + encodeURIComponent(v) + '&admin=' + encodeURIComponent(LS.get('admin', ''))).then(r => r.json()).then(j => { if (!j?.ok) throw 0; }).catch(() => toast('못 지웠어요 · 관리자 비번을 확인해 주세요'));
