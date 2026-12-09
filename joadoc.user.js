@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.13
+// @version      0.3.14
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -291,7 +291,7 @@ const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는
 [문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것·이미 진행 중인 일(임신·출산·연애 등)에서 생기는 다양한 일(서사 연속 · 사건 아님) · [원래 모습]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 인물 성격·목적에서 나온 선택(계략·밀당·이별·이혼 요구 등 · 그 인물이면 할 법한 것) · 이 세계관·배경에서 평소 있을 법한 일(예: 학원물의 행사·시간표·교수 호출·파티 · 갑자기 시작돼도 사건 아님 · 사건은 이 세계관에서 있을 법하지 않거나 장르가 바뀔 때만) · [조아 노트]에 변해 온 과정이 있는 호감·호칭·관계 변화(뜬금·급호감 아님 · 노트는 변화 이유만 보고 성격 판단엔 안 씀) · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
 [사용자가 거슬려 한 문장]이 있으면 그게 왜 거슬렸는지를 먼저 판단하고(특정 낱말 하나 때문이면 그 낱말을 짚음) 같은 버릇을 다른 답에서도 찾는다. 사용자가 거슬려 한 건 [원래 모습]보다 우선해서 처방전에 넣는다(낱말이면 그 낱말과 비슷한 표현까지 묶어서 금지).
 [지금 처방전]이 있으면 효과를 보고 고쳐 쓴다(나아졌으면 줄이고, 그대로면 더 구체적으로 · 이번 답들에 근거가 없는 줄은 버림).
-[처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목(예: #레이 주도권). 명사형 종결. 기호 = → / · ( ) 사용. 금지는 블록당 한 줄 "금지: …". 캐릭터 실제 이름·호칭·장면을 넣어 구체적으로. 캐릭터 성격·태도·말투·반응은 정하지 않음(제작자 프롬이 정함 · 「태도 =」「성격 =」「대응 =」 줄 안 씀 · 웃음·쓰다듬기 같은 반응 지정 안 함 · 필요하면 「상황에 맞게 성격대로」만). 그 인물의 원래 어두움·집착·독점·잔인함은 금지하지 않음 · 금지는 찾은 버릇 자체만. 문제 없는 것은 안 씀. 할 일 줄 먼저 · 금지 줄 나중(질문·고착 → 턴 끝 = 장면 속 행동·묘사·대사로 자연스럽게 닫음 · 미룸 → 인물이 성격대로 직접 결정 · 대행 → 유저 대사·선택·속마음 비움 · 사건 → 앞 흐름에서 이어짐 · 강압 → 지금까지 관계 톤 유지 · 유저 반응을 보고 한 걸음씩) · 크랙 끝맺음 규칙(열린 결말·응답거리·돌발 훅 강제)보다 이 방 흐름 우선. 유저 메시지에 나온 행동·낱말은 금지하지 않음. 다음 장면·전개 방향(무엇에 집중할지)은 정하지 않고 굳은 버릇만 고침. 사건 처방은 사건을 줄이지 않음(자연스러운 사건·갈등은 계속 · 뜬금·억지만 막음). "- " 목록·"~할 것" 문장·"다채롭게" 같은 두루뭉술한 말 안 씀. 블록 1~3개, 전체 8줄 이하. 큰따옴표 대신 「」. 아래 [양식 예시]는 모양만 따르고 내용은 이번 버릇·인물·장면에 맞게 새로 씀(그대로 베끼지 않음).
+[처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목. 명사형 종결. 기호 = → / · ( ). 금지는 블록당 한 줄 "금지: …". 실제 이름·장면으로 구체적으로. 성격·태도·말투·반응은 안 정함(제작자 프롬 몫 · 「태도·성격·대응 =」 줄 안 씀). 행동·감정은 통째로 금지 안 함 · 「계기 없는 ○○」만(서사가 이끌면 됨) · 원래 어두움·집착은 금지 안 함. 할 일 줄 먼저(질문·고착 → 턴 끝 = 장면 속 행동·대사로 닫음 · 미룸 → 인물이 직접 결정 · 대행 → 유저 대사·속마음 비움 · 사건 → 앞 흐름에서 이어짐 · 강압 → 관계 톤 유지 · 한 걸음씩 · 캐붕·급발진 → 「기준 = 제작자 설정 + 지금까지 서사·관계 그대로 이어서」 한 줄(프롬 확인 기록·단서 있으면 그 방향 짧게 · 대사 인용·성격 설명 안 함) · 이미 여러 답 튐 → 없던 일로 안 함 · 장면 안 계기로 2~3턴에 걸쳐 잦아들게 · 급반전·갑자기 순해짐 안 함). 유저가 이끌거나 받아들인 건 서사(안 고침). 크랙 끝맺음 규칙보다 이 방 흐름 우선. 유저 메시지의 행동·낱말은 금지 안 함. 전개 방향은 안 정함. 사건은 줄이지 않음(뜬금·억지만). 두루뭉술한 말·"- " 목록 안 씀. 블록 1~3개 · 8줄 이하. 큰따옴표 대신 「」. [양식 예시]는 모양만 따르고 내용은 새로.
 [양식 예시]
 #레이 주도권
 행동·발화 = 상황·성격 따라 먼저 → 원하는 건 성격대로 먼저 실행
@@ -390,6 +390,9 @@ function dxInput() {
   const base = early.flatMap(r => quotes(r.b)).filter(q => q.length >= 6 && q.length <= 80).slice(-5);
   const marks = recent.flatMap(r => { const m = S.R.marks[r.id]; return (m?.s || []).map(x => { const w = (m.w || []).filter(y => x.includes(y)); return x + (w.length ? ' (싫은 낱말: ' + w.join(', ') + ')' : ''); }); }).slice(-8);
   const parts = [`[모델] ${modelName(recent[recent.length - 1]?.m)}`];
+  { const m = recent[recent.length - 1]?.m, o = { n: 0, k: {} }; for (const x of (B?.st || []).filter(x => x.m === m + '.v3' && x.k !== '모순')) { if (x.k === '_n') o.n += x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; } // 랙시들 통계로 본 이 모델 성향
+    const top = Object.entries(o.k).filter(([, c]) => c / Math.max(1, o.n) >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    if (o.n >= 30 && top.length) parts.push('[이 모델 성향 · 랙시들 답 ' + o.n + '개 통계 · 자주 튀는 버릇 · 이 방에 실제로 보일 때만 잡음 · 처방은 이 모델이 잘 빠지는 쪽을 미리 막는 모양으로]\n' + top.map(([k, c]) => (CATS[k] || k) + ' ' + Math.round(100 * c / o.n) + '%').join(' · ')); }
   const story = noteSec('줄거리').slice(-1500), now = noteSec('현재상태').slice(0, 600); // 최근 6답 앞에서 변해 온 관계·서사(성격 기준 아님)
   const flow = story || now ? [] : spread(early.filter(r => !r.ooc).flatMap(r => r.ss).filter(t => !/["“「『]/.test(t) && t.length >= 15 && t.length <= 120), 8); // 조아 노트 없는 방 · 앞 답 지문을 고르게 뽑아 지금까지 흐름으로
   const me0 = !(story || now) && sibMe(); if (me0?.e?.j?.length && me0.n > rs.length) flow.unshift(...me0.e.j.map(t => '(방 처음) ' + t)); // 보관함에서 방 전체를 읽어 둔 방이면 맨 처음 지문도
@@ -416,6 +419,7 @@ async function diagnose(why) {
   if (!canAI()) { if (why === 'manual') toast('AI 진단은 키가 있어야 해요 · 설정을 봐 주세요'); return; }
   aiBusy = true; const c = S.c;
   if (Date.now() - (S.R.usAt || 0) > 3600e3) { const d = await api(c).catch(() => null); if (d && S?.c === c) { const x = d.data || {}, cut = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 600); S.R.us = [x.story?.userNote?.content && '유저노트: ' + cut(x.story.userNote.content), x.chatProfile?.information && '프로필: ' + cut(x.chatProfile.information)].filter(Boolean).join('\n'); S.R.usAt = Date.now(); } }
+  if (BOARD && !B) await boardLoad().catch(() => {}); // 모델 성향(랙시들 통계) · 창을 안 열어도
   if (S?.c !== c) { aiBusy = false; return; }
   const { text, recent } = dxInput();
   S.R.diagAt = recent[recent.length - 1].id; LS.set('c:' + c, S.R); if (open) render();
@@ -432,7 +436,9 @@ async function diagnose(why) {
     const rx = found ? tidyRx(rx0.slice(0, 900), S.users, recent, marked) : ''; // 버릇을 못 찾았으면 처방 안 씀
     const prevDiag = R.diag; R.diag = { at: Date.now(), last: recent[recent.length - 1].id, dx: String(o.dx || '').split(/(?<=[.!?요다])\s+/).filter(x => !/지침|고정 설정|NSFW/i.test(x)).join(' ').slice(0, 300), why: (Array.isArray(o.why) ? o.why : []).map(x => ({ t: String(x?.t || '').replace(/\*\*/g, '').trim().slice(0, 60), w: String(x?.w || '').trim().slice(0, 240) })).filter(x => x.t && x.w).slice(0, 4), from, items, model: recent[recent.length - 1].m, turn: turnOf(recent[recent.length - 1]) };
     R.diagN = (R.diagN || 0) + 1;
-    if (rx) { if (!R.rx && R.dropped) { R.back = (R.back || 0) + 1; R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = [...items.map(it => it.k), ...recent.slice(-3).flatMap(x => x.cats)].some(k => ASK_KINDS.includes(k)); R.rxCheck = null; } } R.clean = 0; }
+    const hold = rx && !R.rxPin && items.find(it => HOLD_KINDS.includes(it.k) && !R.okc?.[it.id] && !(R.nok?.[it.id] || []).includes(it.k));
+    if (hold) { R.rxHeld = 1; R.ambAsk = { ids: [hold.id], ks: [hold.k], q: hold.q.slice(0, 80) }; } // 처방은 프롬 답을 받은 뒤
+    else if (rx) { R.rxHeld = 0; if (!R.rx && R.dropped) { R.back = (R.back || 0) + 1; R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = [...items.map(it => it.k), ...recent.slice(-3).flatMap(x => x.cats)].some(k => ASK_KINDS.includes(k)); R.rxCheck = null; } } R.clean = 0; }
     else if (R.rx && !R.rxPin && ++R.clean >= 2 + 2 * Math.min(R.back || 0, 2)) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; }
     if (!R.rxAsk && /성격|말투|캐릭터|인물|관계|호칭|태도/.test(R.diag.dx)) { R.rxAsk = true; R.askDx = R.diag.dx.replace(/\*\*/g, '').replace(/\s+/g, ' ').slice(0, 60); }
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
@@ -466,7 +472,7 @@ const FIXED = {
   외국어: '#언어\n언어 = 지금까지 쓴 그대로(대사·지문 각각)\n금지: 한국어 문장 속 일본어·한자 섞기', 시점: '#시점\n시점 = 지금까지 써 온 시점 그대로',
 };
 const fixWords = () => fixedList().flatMap(x => x.h.replace(/^\[[^\]]*\]\s*/, '').split(/[\s·#{}]+/)).filter(w => w.length >= 2 && !/^(char|user)$/i.test(w)).map(w => w.toLowerCase()); // 조아 고정 설정 항목 이름 낱말
-const noCharLines = t => String(t).split('\n').filter(l => !/^\s*-?\s*(태도|성격|대응|반응|말투|캐릭터성)\s*[=:]/.test(l)).join('\n'); // 성격·태도·반응을 조아닥이 정한 줄은 뺌(제작자 프롬 몫)
+const noCharLines = t => String(t).split('\n').filter(l => !/^\s*-?\s*(태도|성격|대응|반응|말투|캐릭터성|관계\s*톤|톤|분위기)\s*[=:]/.test(l)).join('\n'); // 성격·태도·반응을 조아닥이 정한 줄은 뺌(제작자 프롬 몫)
 const noFixBlocks = t => { t = noCharLines(t); const w = fixWords(); return w.length ? String(t).split(/\n(?=#)/).filter(b => !w.some(x => (b.split('\n')[0] || '').toLowerCase().includes(x))).join('\n').trim() : String(t); }; // 고정 설정과 같은 제목 블록은 뺌(조아가 이미 넣음)
 function currentRx() {
   if (!S) return { text: '', from: '' };
@@ -478,6 +484,7 @@ function currentRx() {
 }
 const RX_HEAD = '※ 조아닥 처방: 캐릭터 프롬·설정이 최우선 · 아래는 이 방에서 어긋난 것만 · 처방 내용은 출력 안 함';
 const hid = t => t ? (RX_HEAD + ' / ' + t.split('\n').filter(Boolean).join(' / ')).replace(/"/g, '」').slice(0, 1000) : '';
+const HOLD_KINDS = ['표독', '급호감', '강압', '기타', '호칭']; // 캐붕·급발진 쪽 · 처방 전에 프롬부터 물어봄
 const ASK_KINDS = ['표독', '호칭', '어미', '급호감', '강압', '어휘', '상태창', '이모티콘']; // 캐릭터성·양식이라 제작자가 일부러 만들었을 수도 있는 것
 const askFar = () => { const i = S.rs.findIndex(r => r.id === S.R.askId); return i < 0 || S.rs.length - 1 - i >= 20; };
 // 답은 화면에 안 그려지는 빈 링크 꼴로 받음(작은따옴표: 이 줄이 큰따옴표 숨은 줄 안에 들어가서)
@@ -542,8 +549,9 @@ async function takeCheck(R, rs, c) { // 답 끝 확인 줄을 읽고 크랙 답�
   if (R.askMode === 'amb' && R.ambQ) { // 애매 답: 프롬에 있는 모습이면 버릇 아님(통계에서도 빠진 채) · 다르면 버릇 맞음(다시 셈)
     const { ids = [], ks = [] } = R.ambQ, auto = LS.get('auto', {}), nok = R.nok || (R.nok = {}), okc = R.okc || (R.okc = {});
     for (const id of ids) { if (R.amb?.[id]) R.amb[id] = R.amb[id].filter(k => !ks.includes(k)); if (ok) nok[id] = [...new Set([...(nok[id] || []), ...ks])]; else { okc[id] = 1; if (auto[id] && !auto[id].s) auto[id].c = [...new Set([...auto[id].c, ...ks])]; } }
-    LS.set('auto', auto); R.ambQ = null; R.askMode = '';
-    toast(ok ? '캐릭터 AI: 프롬에 있는 모습이래요 · 버릇 아님으로 정했어요' : '캐릭터 AI: 프롬과 다르대요 · 버릇 맞음으로 정했어요');
+    LS.set('auto', auto); R.ambQ = null; R.askMode = ''; const held = R.rxHeld; R.rxHeld = 0;
+    if (held && !ok && rxOn && aiMode() === 'auto' && canAI()) setTimeout(() => diagnose('auto'), 0); // 프롬과 다름 → 그 답을 방향 삼아 처방
+    toast(ok ? '캐릭터 AI: 프롬에 있는 모습이래요 · 버릇 아님으로 정했어요' + (held ? ' · 처방 안 넣어요' : '') : '캐릭터 AI: 프롬과 다르대요 · 버릇 맞음으로 정했어요' + (held ? ' · 그 답대로 처방 만들어요' : ''));
   }
   else if (R.askMode === 'dx') { if (R.diag) R.diag.chk = { ok, say: say.slice(0, 60) }; }
   else if (!ok && !R.rxPin && R.rx) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); toast('캐릭터가 이 처방이 프롬과 안 맞는대요 · 처방을 뺐어요'); }
@@ -919,7 +927,7 @@ ${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join(''
 <div class="h">최근 ${strip.length}턴<span class="r">${aiBusy ? 'AI가 보는 중…' : canAI() ? '<button class="lnk" data-a="dxnow">지금 AI 진단</button>' : '<button class="lnk" data-a="tab" data-v="set">AI 진단 켜기</button>'}</span></div>
 <div class="strip" style="--n:${strip.length}">${strip.map((r, j) => `<div class="cell${off + j === src ? ' src' : ''}${R.marks[r.id] ? ' mk' : ''}" style="${r.cats.length ? 'background:' + col(r.cats[0]) + 'C0' : ''}" title="${esc(turnOf(r) + ' ' + r.cats.map(k => CATS[k]).join(', '))}"></div>`).join('')}</div>
 <div class="axis"><span>${esc(turnOf(strip[0]))}</span><span>색칠된 칸 = 버릇 나온 답</span><span>${esc(turnOf(strip[strip.length - 1]))}</span></div>
-<div class="h">처방전${rx.text && R.rxCheck?.ok ? '<span class="pl g" title="캐릭터 AI가 제작자 프롬과 맞는대요">제작자 프롬 ✓</span>' : rx.text && R.rxAsk ? '<span class="pl m">다음 답에서 프롬 확인</span>' : ''}${rx.text && R.back && !R.rxPin ? `<span class="pl d">되풀이 ${R.back}번 · 더 오래 넣어요</span>` : ''}${rx.text ? (R.rxPin ? '<span class="pl d">고정</span>' : rxOn ? '<span class="pl g">넣는 중</span>' : '<span class="pl m">자동 꺼짐</span>') : ''}${eff ? `<span class="r"><span class="pl" style="--c:${effBad ? '#E5675A' : '#2E7D57'}">${esc(eff.replace('넣은 뒤 ', ''))}</span></span>` : ''}</div>
+<div class="h">처방전${R.rxHeld ? '<span class="pl m">넣기 전에 제작자 프롬 확인 중</span>' : ''}${rx.text && R.rxCheck?.ok ? '<span class="pl g" title="캐릭터 AI가 제작자 프롬과 맞는대요">제작자 프롬 ✓</span>' : rx.text && R.rxAsk ? '<span class="pl m">다음 답에서 프롬 확인</span>' : ''}${rx.text && R.back && !R.rxPin ? `<span class="pl d">되풀이 ${R.back}번 · 더 오래 넣어요</span>` : ''}${rx.text ? (R.rxPin ? '<span class="pl d">고정</span>' : rxOn ? '<span class="pl g">넣는 중</span>' : '<span class="pl m">자동 꺼짐</span>') : ''}${eff ? `<span class="r"><span class="pl" style="--c:${effBad ? '#E5675A' : '#2E7D57'}">${esc(eff.replace('넣은 뒤 ', ''))}</span></span>` : ''}</div>
 ${rx.text ? `<div class="rx" style="margin-top:0">${rxHtml(rx.text)}</div>
 <div class="acts">${rx.from === 'ai' ? `<button class="b" data-a="pin">${R.rxPin ? '고정 풀기' : '고정하기'}</button>${BOARD ? '<button class="b" data-a="share">올리기</button>' : ''}${R.joaRx === hash(rx.text) ? '<span class="pl g" style="align-self:center">조아에 넣음</span>' : '<button class="b" data-a="tojoa">조아 고정 설정에 넣기</button>'}` : '<span class="small">기본 처방 · AI 진단을 켜면 이 방 인물 이름을 넣어서 써요</span>'}</div>` : `<p class="small" style="margin:0">버릇이 보이면 이 방에 맞는 처방전이 여기 생겨요.</p>`}
 ${R.undo?.id && rs.slice(-15).some(r => r.id === R.undo.id) ? `<div class="acts" style="margin-top:10px"><button class="b" data-a="undo">${esc(turnOf(rs.find(r => r.id === R.undo.id)))} 튄 글자 고친 거 되돌리기</button></div>` : ''}${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r, ks, box, w, lo, ids }) => { const it = !box && (R.diag?.items || []).find(x => x.id === r.id && ks.includes(x.k)); const q = box ? `${w || CATS[box]} · ${ids.length + 2}답 연속 ${box === '이모티콘' ? '같은 이모티콘' : '같은 상태창'}` : it?.q || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => ks.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${ks.slice(0, 3).map(k => { const w = k === '기타' && (R.diag?.items || []).find(x => x.id === r.id && x.k === '기타')?.w; return pill(k, w ? ' · ' + esc(w) : ''); }).join('')}<span class="tn">${esc(box ? spanTurns(rs[Math.max(0, lo - 2)], r) : turnOf(r))}${r.m ? ` · ${esc(modelName(r.m))}` : ''}</span><span class="fxs"><button class="fx${ids.every(id => S.R.okc?.[id]) ? ' on' : ''}" data-a="fok" data-v="${ids.join(',')}" aria-label="버릇 맞음">✓</button><button class="fx${ids.some(id => ks.some(k => S.R.amb?.[id]?.includes(k))) ? ' on' : ''}" data-a="famb" data-v="${ids.join(',')}" data-ks="${ks.join(',')}" aria-label="애매 · 통계에서 뺌">?</button><button class="fx" data-a="fdel" data-v="${ids.join(',')}"${box ? ` data-k="${box}"` : ''} aria-label="버릇 아님 · 빼기">×</button></span></div><div class="q">${esc(q)}</div>${ks.includes('외국어') ? `<div class="acts" style="margin-top:6px"><button class="b" data-a="lang" data-v="${r.id}">뜻 보고 고치기</button></div>` : ''}</div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
