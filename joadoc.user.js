@@ -285,7 +285,7 @@ const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는
 사건 = 이야기에 꼭 필요 · 흐름 속에서 자연스럽게 계속 일어남 · 규모는 지금 상황에 맞게
 일상 = 이 세계관·배경에 있을 법한 행사·호출·만남은 갑자기 나와도 그대로
 금지: 뜬금없는 사건사고 / 맥락 없는 제3자 난입 / 음침한 암시·호러로 급변
-[출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 유저 지침·규칙(NSFW 등)을 지키는지는 평가하지 않고 그런 말도 안 씀 · 찾은 버릇을 구체적으로(「점검해야」 같은 막연한 말 안 씀 · 제작자 캐릭터 설정은 못 보므로 「설정에 부합·어긋남」이라 말하지 않고 근거는 「이 방 앞쪽 모습」「지문에 드러난 성격·관계」로) · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게"}],"why":[{"t":"dx 안 **강조한 말** 그대로","w":"그 말의 근거 1~2문장 · 해요체 · 실제로 본 것(몇 번째 답·어느 지문)만"}],"rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]},"fix":{"ok":"[조아 고정 설정]이 있을 때만 true 또는 false · 없으면 null","w":"최근 답이 고정 설정을 지키는지 한 줄 · 해요체 · 어긋나면 어느 규칙이 몇 번째 답에서"},"sib":{"v":"[같은 캐릭터 다른 방]이 있을 때만 잘 뽑힘·무난·찐빠 의심 중 하나 · 찐빠 = 서버가 가끔 이상하게 뽑혀 캐릭터가 다른 방들과 다르게 나오는 망가진 방(성격·말투 붕괴 · 설정 무시 · 이상한 출력) · 서사 진행·시작 설정 차이는 찐빠 아님 · 없으면 빈 문자열","same":"여러 방에 공통인 말투·습관·성격 한 줄 · 해요체 · 대사·지문 근거","diff":"이 방만 다른 점 한 줄(없으면 「크게 다른 점 없어요」) · 해요체 · 어느 대사·지문이 어떻게 다른지","w":"다른 방들과 비교해 이 방이 어떤지 한 줄 · 해요체(~요) · 처방·지침 얘기 말고 대사·지문으로만 · 대사·지문 근거 · 시작 설정 차이면 그렇다고"}}`;
+[출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 유저 지침·규칙(NSFW 등)을 지키는지는 평가하지 않고 그런 말도 안 씀 · 찾은 버릇을 구체적으로(「점검해야」 같은 막연한 말 안 씀 · 제작자 캐릭터 설정은 못 보므로 「설정에 부합·어긋남」이라 말하지 않고 근거는 「이 방 앞쪽 모습」「지문에 드러난 성격·관계」로) · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게"}],"why":[{"t":"dx 안 **강조한 말** 그대로","w":"그 말의 근거 1~2문장 · 해요체 · 실제로 본 것(몇 번째 답·어느 지문)만"}],"rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]},"fix":{"ok":"[조아 고정 설정]이 있을 때만 true 또는 false · 없으면 null","w":"최근 답이 고정 설정을 지키는지 한 줄 · 해요체 · 어긋나면 어느 규칙이 몇 번째 답에서","items":[{"r":"고정 설정 한 항목을 15자 안쪽으로 · 적힌 뜻 그대로(인물 성격·관계 설정이면 「○○의 독점적인 성격」처럼 성격으로 · 시킨 행동처럼 「독점욕 보이기」로 쓰지 않음)","ok":"true 또는 false · 최근 답에 드러날 일이 없던 규칙은 빼기","w":"근거 한 줄 · 해요체 · 성격·설정이 답에 어떻게 드러났는지(「~하게 드러나요」) · 어긋나면 몇 번째 답에서"}]},"sib":{"v":"[같은 캐릭터 다른 방]이 있을 때만 잘 뽑힘·무난·찐빠 의심 중 하나 · 찐빠 = 서버가 가끔 이상하게 뽑혀 캐릭터가 다른 방들과 다르게 나오는 망가진 방(성격·말투 붕괴 · 설정 무시 · 이상한 출력) · 서사 진행·시작 설정 차이는 찐빠 아님 · 없으면 빈 문자열","same":"여러 방에 공통인 말투·습관·성격 한 줄 · 해요체 · 대사·지문 근거","diff":"이 방만 다른 점 한 줄(없으면 「크게 다른 점 없어요」) · 해요체 · 어느 대사·지문이 어떻게 다른지","w":"다른 방들과 비교해 이 방이 어떤지 한 줄 · 해요체(~요) · 처방·지침 얘기 말고 대사·지문으로만 · 대사·지문 근거 · 시작 설정 차이면 그렇다고"}}`;
 
 let aiBusy = false, aiSt = '';
 const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite (기본)'], ['gemini-3.1-flash-lite', '3.1 Flash-Lite (가장 쌈)'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash']];
@@ -346,7 +346,7 @@ function dxInput() {
   const story = noteSec('줄거리').slice(-1500), now = noteSec('현재상태').slice(0, 600); // 최근 6답 앞에서 변해 온 관계·서사(성격 기준 아님)
   if (story || now) parts.push('[조아 노트 · 관계·서사가 변해 온 기록 · 성격·말투 기준 아님]\n' + [story, now].filter(Boolean).join('\n'));
   const sib = sibRooms(); if (sib.length >= SIB_MIN) parts.push(`[같은 캐릭터 다른 방 ${sib.length}개 · 방마다 턴 수 · 초반 15턴 · 최근 15턴의 대사·지문(말투·습관·버릇) · [이 방]도 같은 방식 · 초반은 초반끼리, 최근은 턴 수가 비슷한 방끼리 비교 · 턴 수 차이로 서사가 진행돼(관계·사건) 달라진 건 뽑기 차이 아님 · [이 방]이 아직 초반이면 다른 방 초반과만 비교 · 유저가 시작에 정한 관계·설정이 다르면 행동이 다른 게 맞음 · 시작이 비슷한 방끼리 공통인 말투·성격 = 이 캐릭터 원래 모습 · 시작이 비슷한데 이 방에만 다른 건 뽑기 차이 · ★ = 유저가 잘 뽑혔다고 고른 방이라 더 무겁게 보되 무조건 믿진 않음 · ★ 방끼리 서로 다르거나 ★ 방이 다른 방 대부분과 말투·성격이 다르면 dx 끝에 「잘 뽑았다고 고른 N번 방이 다른 방들과 성격이 달라요 · 찐빠일 수도」로 알려 줌 · 다르다고 할 땐 대사와 지문을 둘 다 보고 어떤 점이 다른지(말투·습관·행동·태도) 근거로 짧게 · 한 방에만 나온 습관·설정은 프롬 중 그 방 상황에서만 드러난 것일 수 있으니 「없음」은 다름이 아니고 서로 반대일 때만 다름 · 단 이 방 서사로 바뀐 습관·버릇(지문·노트에 이유가 있는 것 · 예: 아기가 생겨 담배를 끊음)은 뽑기 차이 아님]\n[이 방] ${sibText(sibMe())}\n` + sib.map(([, v], i) => (i + 1) + ')' + (v.g ? ' ★ ' : ' ') + sibText(v)).join('\n'));
-  const fx = fixedNote(); if (fx) parts.push('[조아 고정 설정 · 유저가 직접 쓴 규칙 · 최근 답이 지키는지만 fix에 따로 답함 · dx·why·rx에는 안 씀]\n' + fx);
+  const fx = fixedNote(); if (fx) parts.push('[조아 고정 설정 · 유저가 직접 쓴 설정·규칙(인물 성격·관계 설정도 있음 · 성격은 캐릭터 본래 모습이지 시킨 행동이 아님) · 최근 답에 잘 드러나는지만 fix에 따로 답함 · dx·why·rx에는 안 씀]\n' + fx);
   if (base.length) parts.push('[원래 모습 · 이 방 앞쪽 대사]\n' + base.map(q => '「' + q + '」').join('\n'));
   if (marks.length) parts.push('[사용자가 거슬려 한 문장]\n' + marks.join('\n'));
   if (S.R.checks?.length) parts.push('[캐릭터 프롬 확인 기록 · 캐릭터 AI가 프롬을 보고 답한 것 · 어긋남이라 한 방향의 처방은 다시 쓰지 않음]\n' + S.R.checks.map(x => (x.ok ? '맞음' : '어긋남 · ' + x.say) + (x.rx ? ' ← ' + x.rx : '')).join('\n'));
@@ -377,7 +377,7 @@ async function diagnose(why) {
     if (!R.rxAsk && /성격|말투|캐릭터|인물|관계|호칭|태도/.test(R.diag.dx)) { R.rxAsk = true; R.askDx = R.diag.dx.replace(/\*\*/g, '').replace(/\s+/g, ' ').slice(0, 60); }
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
     const auto = LS.get('auto', {}); for (const it of items) { if (R.ok?.[it.id]) continue; const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.s && !a.c.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
-    R.diag.fix = typeof o.fix?.ok === 'boolean' && fixedNote() ? { ok: o.fix.ok, w: String(o.fix.w || '').trim().slice(0, 160) } : null;
+    R.diag.fix = typeof o.fix?.ok === 'boolean' && fixedNote() ? { ok: o.fix.ok, w: String(o.fix.w || '').trim().slice(0, 160), items: (Array.isArray(o.fix.items) ? o.fix.items : []).filter(x => x && typeof x.ok === 'boolean' && x.r).slice(0, 10).map(x => ({ r: String(x.r).slice(0, 30), ok: x.ok, w: String(x.w || '').slice(0, 120) })) } : null;
     const sv = String(o.sib?.v || '').trim(); R.diag.sib = /^(잘 뽑힘|무난|찐빠 의심)$/.test(sv) ? { v: sv, w: String(o.sib?.w || '').trim().slice(0, 200), same: String(o.sib?.same || '').trim().slice(0, 200), diff: String(o.sib?.diff || '').trim().slice(0, 200), n: sibRooms().length } : null;
     if (o.names && typeof o.names === 'object') R.names = { user: String(o.names.user || '').slice(0, 30), chars: (Array.isArray(o.names.chars) ? o.names.chars : []).map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 12) };
     const habit = String(o.habit || '').trim(); if (habit) { const h = LS.get('habit', {}), m = R.diag.model; h[m] = [habit, ...(h[m] || []).filter(x => x !== habit)].slice(0, 3); LS.set('habit', h); }
@@ -789,10 +789,11 @@ function foundList(rs) { // 최근 15턴 · 이모티콘·상태창은 같은 �
   return out;
 }
 const spanTurns = (a, b) => { const x = turnOf(a), y = turnOf(b), m = /^(\d+)턴$/; return m.test(x) && m.test(y) ? x.replace('턴', '') + '~' + y : x + ' ~ ' + y; };
+let fixOpen = false;
 function checkHtml(d) { // 제작자 프롬(캐릭터 AI가 프롬 보고 답함) · 조아 고정 설정(진단 AI가 봄)
   const cs = [d?.chk && ['제작자 프롬', d.chk.ok, d.chk.say.replace(/^어긋남\s*·?\s*/, '')], d?.fix && ['조아 고정 설정', d.fix.ok, d.fix.w]].filter(Boolean);
   if (!cs.length) return '';
-  return `<div class="pls" style="margin-top:6px">${cs.map(([n, ok]) => `<span class="pl" style="--c:${ok ? '#2E7D57' : '#D2546E'}">${n} ${ok ? '✓' : '✕'}</span>`).join('')}</div>${cs.filter(c => !c[1] && c[2]).map(([n, , w]) => `<small style="color:#D2546E">${n} · ${esc(w)}</small>`).join('')}`;
+  return `<div class="pls" style="margin-top:6px">${cs.map(([n, ok]) => n === '조아 고정 설정' && d.fix.items?.length ? `<button class="pl" style="--c:${ok ? '#2E7D57' : '#D2546E'};border:0;cursor:pointer" data-a="fixq" aria-expanded="${fixOpen}">${n} ${ok ? '✓' : '✕'} ${fixOpen ? '▴' : '▾'}</button>` : `<span class="pl" style="--c:${ok ? '#2E7D57' : '#D2546E'}">${n} ${ok ? '✓' : '✕'}</span>`).join('')}</div>${fixOpen && d.fix?.items?.length ? `<div class="jnote" style="margin-top:6px">${d.fix.items.map(x => `<div><b style="color:${x.ok ? '#2E7D57' : '#D2546E'}">${x.ok ? '✓' : '✕'} ${esc(x.r)}</b>${x.w ? ` · ${esc(x.w)}` : ''}</div>`).join('')}</div>` : ''}${cs.filter(c => !c[1] && c[2]).map(([n, , w]) => `<small style="color:#D2546E">${n} · ${esc(w)}</small>`).join('')}`;
 }
 function dxHtml() {
   const rs = S.rs, R = S.R; if (!rs.length) return '<p class="small">아직 AI 답이 없어요.</p>';
@@ -989,6 +990,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'fp') fi = +v;
   else if (a === 'help') view = 'help';
   else if (a === 'sibq') sibQ = !sibQ;
+  else if (a === 'fixq') fixOpen = !fixOpen;
   else if (a === 'sibscan') scanSibs(true);
   else if (a === 'sibview') { view = 'sib'; pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'fdel' && t.dataset.k) { // 묶은 줄의 ×: 그 답들에서 이 버릇만 뺌
