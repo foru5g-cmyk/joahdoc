@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.9
+// @version      0.3.10
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.9', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.10', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -354,6 +354,8 @@ function dxInput() {
   // 다른 방 비교는 지난 비교 뒤 15답 지났거나 비교할 방이 바뀌었을 때만(돈 아낌)
   const sib = sibRooms(), si = S.rs.findIndex(r => r.id === S.R.sibAt), sibDue = !S.R.diag?.sib || si < 0 || S.rs.length - 1 - si >= 15 || sib.length !== S.R.diag.sib.n; if (sib.length >= SIB_MIN && sibDue) parts.push(`[같은 캐릭터 다른 방 ${sib.length}개 · 방마다 턴 수·시작·초반 15턴·최근 15턴 대사·지문 · [이 방]도 같은 방식]\n기준 = 시작 비슷한 방끼리 공통 말투·성격 · ✓프롬(캐릭터 AI가 여러 번 프롬과 맞다고 한 방) 가장 믿음 · ★(유저가 고른 방) 다음 · ✕프롬 = 찐빠 쪽\n비교 = 초반은 초반끼리 · 최근은 턴 수 비슷한 방끼리 · [이 방]이 초반이면 초반끼리만\n뽑기 차이 아님 = 시작 설정 차이 · 서사 진행(관계·사건) · 유저가 이끈 변화 · 서사로 바뀐 습관(예: 아기 생겨 담배 끊음) · 한 방에만 드러난 설정(없음 ≠ 다름 · 반대일 때만 다름)\n알림 = ★·✓프롬 방이 다른 방 대부분과 다르면 dx 끝에 「고른 N번 방이 다른 방들과 달라요 · 찐빠일 수도」 · 다른 점은 대사·지문 근거로 말투·습관·행동·태도 중 무엇인지]\n[이 방] ${sibText(sibMe())}\n` + sib.map(([id, v], i) => { const pv = sibPv(id).v; return (i + 1) + ')' + (pv === 1 ? ' ✓프롬' : pv === -1 ? ' ✕프롬' : '') + (v.g ? ' ★ ' : ' ') + sibText(v); }).join('\n'));
   const clues = (LS.get('clue', {})[charKey()] || []).map(x => x.w); if (clues.length) parts.push('[제작자 프롬 단서 · 캐릭터 AI가 여러 방에서 든 어긋남 이유 · 원래 모습 판단·방 비교 참고 · dx에 그대로 안 옮김]\n' + clues.join('\n'));
+  const good = (B?.rx || []).filter(x => x.m === recent[recent.length - 1]?.m && x.n >= 3 && x.a < x.b).sort((x, y) => (y.b - y.a) - (x.b - x.a) || y.l - x.l).slice(0, 2).map(x => splitWhen(x.t)[1].trim().slice(0, 300)).filter(Boolean);
+  if (good.length) parts.push('[같은 모델에서 효과 좋았던 처방 · 이 모델이 잘 알아듣는 모양·말투만 참고 · 내용은 이 방 버릇에 맞게 새로]\n' + good.join('\n---\n'));
   const fl = fixedList(); if (fl.length) parts.push(`[조아 고정 설정 · 유저가 쓴 항목 ${fl.length}개 · 번호 항목만(새 항목 안 만듦) · 최근 답에 드러나는지 fix에 번호로 · 성격 항목 = 캐릭터 본래 모습(시킨 행동 아님) · dx·why·rx엔 안 씀]\n` + fl.map((x, i) => (i + 1) + ') ' + x.t.slice(0, 400)).join('\n'));
   if (base.length) parts.push('[원래 모습 · 이 방 앞쪽 대사]\n' + base.map(q => '「' + q + '」').join('\n'));
   if (marks.length) parts.push('[사용자가 거슬려 한 문장]\n' + marks.join('\n'));
@@ -452,6 +454,12 @@ let hider = null, hiderT = 0, scrubT = 0;
 const scrubSoon = ms => { if (scrubT || !ms.some(m => !pop.contains(m.target) && (m.type === 'characterData' ? m.target.nodeValue || '' : [...m.addedNodes].map(n => n.textContent || '').join('')).includes('조아닥 확인'))) return; scrubT = setTimeout(() => { scrubT = 0; scrubCheck(); }, 150); };
 function hideOn(ms = 120000) { if (!hider) { hider = new MutationObserver(scrubSoon); hider.observe(document.body, { childList: true, subtree: true, characterData: true }); } clearTimeout(hiderT); hiderT = setTimeout(hideOff, ms); }
 function hideOff() { clearTimeout(hiderT); if (hider) { hider.disconnect(); hider = null; } }
+function fbPost(v, ids, ks) { // v = ok 맞음 · amb 애매 · no 아님
+  if (!LS.get('shareStats', true) || !BOARD || !ks.length) return;
+  const auto = LS.get('auto', {}), by = {};
+  for (const id of ids) { const m = auto[id]?.m || S.rs.find(x => x.id === id)?.m; if (m) (by[m] || (by[m] = [])).push({ h: hash('fb' + S.c + id) + hash(id + 'fb'), k: ks }); }
+  for (const [m, xs] of Object.entries(by)) for (let i = 0; i < xs.length; i += 10) boardPost({ t: 'fb', m: m + '.v3', v, rs: xs.slice(i, i + 10) });
+}
 function unstat(ids) { // 이미 통계로 보낸 답에서 「애매·아님」으로 뺀 버릇을 서버에서도 뺌
   if (!LS.get('shareStats', true) || !BOARD) return;
   const auto = LS.get('auto', {}), by = {};
@@ -649,9 +657,9 @@ async function boardLoad() {
   if (open && (tab === 'board' || tab === 'model')) render();
   try {
     const where = 'where J is null' + (/^[\w.-]+$/.test(m) ? ` and C = '${m}'` : ''), order = bq.s === 'new' ? 'order by B desc' : 'order by I desc, B desc';
-    const [rows, cnt, st, hr] = await Promise.all([gq('rx', `select A,B,C,D,E,F,G,H,I ${where} ${order} limit 10 offset ${(bq.p - 1) * 10}`), gq('rx', `select count(A) ${where}`).catch(() => [[0]]), gq('stats', 'select A,B,C').catch(() => []), gq('hours', `select A,B,C,D where B >= ${dayOf(6) * 100}`).catch(() => [])]);
+    const [rows, cnt, st, fbr, hr] = await Promise.all([gq('rx', `select A,B,C,D,E,F,G,H,I ${where} ${order} limit 10 offset ${(bq.p - 1) * 10}`), gq('rx', `select count(A) ${where}`).catch(() => [[0]]), gq('stats', 'select A,B,C').catch(() => []), gq('fb', 'select A,B,C,D,E').catch(() => []), gq('hours', `select A,B,C,D where B >= ${dayOf(6) * 100}`).catch(() => [])]);
     const total = Number(cnt[0]?.[0]) || 0, pages = Math.max(1, Math.ceil(total / 10));
-    const j = { hr: hr.map(r => ({ m: r[0], dh: Number(r[1]) || 0, k: r[2], c: Number(r[3]) || 0 })), st: st.map(r => ({ m: r[0], k: r[1], c: Number(r[2]) || 0 })), rx: rows.map(r => ({ id: String(r[0]), at: Number(r[1]) || 0, m: r[2], k: String(r[3] || '').split(',').filter(Boolean), t: String(r[4] || ''), b: Number(r[5]) || 0, a: Number(r[6]) || 0, n: Number(r[7]) || 0, l: Number(r[8]) || 0 })), p: Math.min(bq.p, pages), pages, total };
+    const j = { fb: fbr.map(r => ({ m: r[0], k: r[1], ok: Number(r[2]) || 0, amb: Number(r[3]) || 0, no: Number(r[4]) || 0 })), hr: hr.map(r => ({ m: r[0], dh: Number(r[1]) || 0, k: r[2], c: Number(r[3]) || 0 })), st: st.map(r => ({ m: r[0], k: r[1], c: Number(r[2]) || 0 })), rx: rows.map(r => ({ id: String(r[0]), at: Number(r[1]) || 0, m: r[2], k: String(r[3] || '').split(',').filter(Boolean), t: String(r[4] || ''), b: Number(r[5]) || 0, a: Number(r[6]) || 0, n: Number(r[7]) || 0, l: Number(r[8]) || 0 })), p: Math.min(bq.p, pages), pages, total };
     B = j; mem[ck] = j; LS.set('bcache', capObj(mem, 20));
   } catch (_) { if (!mem[ck]) B = { err: 1 }; }
   bBusy = false; if (open && (tab === 'board' || tab === 'model')) render();
@@ -730,7 +738,7 @@ css.textContent = `
 #jd-pop .b{padding:7px 13px;border-radius:999px;border:1px solid #E6E1F0;font-size:12.5px;font-weight:700;color:#221E2E;background:#fff}#jd-pop .b.on{background:#221E2E;border-color:#221E2E;color:#fff}
 #jd-pop .jrow{display:flex;align-items:center;gap:12px}#jd-pop .jrow .t{flex:1;min-width:0}#jd-pop .jrow .t b{display:block;font-size:14.5px}#jd-pop .jrow .t small{display:block;color:#6F6981;font-size:12.5px;line-height:1.5}
 #jd-pop .sw{width:44px;height:26px;border-radius:13px;background:#D9D4E3;position:relative;flex:none;transition:background .15s}#jd-pop .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.15)}#jd-pop .sw.on{background:#221E2E}#jd-pop .sw.on::after{left:21px}
-#jd-pop .hsum{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;cursor:pointer;text-align:left;color:inherit;flex-wrap:wrap}#jd-pop .hweek{background:#FFF6EC;border-radius:12px;padding:9px 11px;margin-top:10px;font-size:12.5px}#jd-pop .hweek .pl{background:#fff}#jd-pop .hpick{display:flex;gap:6px;align-items:center;margin-top:8px}#jd-pop .hpick select{font:inherit;font-size:12.5px;font-weight:700;padding:4px 8px;border:1px solid #E6E1F0;border-radius:999px;background:#fff;color:#221E2E}#jd-pop .hbar{display:flex;align-items:flex-end;gap:2px;height:34px;margin-top:8px}#jd-pop .hbar button{flex:1;background:#EBCBD1;border:0;padding:0;border-radius:2px 2px 0 0;cursor:pointer;min-height:3px}#jd-pop .hbar button.now{background:#D2546E}#jd-pop .hax{display:flex;justify-content:space-between;font-size:10.5px;color:#8C869C;margin-top:2px}#jd-pop .sib{margin-top:10px}#jd-pop .sib>div.off{opacity:.45}#jd-pop .sib>div.me{background:#F7F5FA;border-radius:12px;padding:8px 10px;border-top:0}#jd-pop .sib .ut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#jd-pop .sib .b.star.on{background:#F2B01E;border-color:#F2B01E;color:#fff}#jd-pop .sibv{background:var(--bg);border-radius:14px;padding:11px 13px;margin-top:10px}#jd-pop .sibv .r{display:grid;grid-template-columns:50px 1fr;gap:6px;margin-top:5px;font-size:13px;line-height:1.55}#jd-pop .sibv .r:first-child{margin-top:0}#jd-pop .sibv .r b{color:var(--c)}#jd-pop .sibv .k{color:var(--c);font-weight:700;font-size:12px;line-height:1.85}#jd-pop .sib>div{display:flex;gap:6px;align-items:flex-start;padding:7px 0;border-top:1px solid #F1EEF6;font-size:13px}#jd-pop .sib>div:first-child{border-top:0}#jd-pop .sib .n{color:#8C869C;font-weight:600;flex:none;min-width:30px;line-height:28px}#jd-pop .sib .ut{line-height:28px}#jd-pop .sib .u{flex:1;min-width:0;overflow-wrap:anywhere}#jd-pop .sib .b{padding:5px 10px;flex:none}
+#jd-pop .hsum{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;cursor:pointer;text-align:left;color:inherit;flex-wrap:wrap}#jd-pop .hweek{background:#FFF6EC;border-radius:12px;padding:9px 11px;margin-top:10px;font-size:12.5px}#jd-pop .hweek .pl{background:#fff}#jd-pop .hpi{background:linear-gradient(135deg,#FFF1F5,#F3EEFF);border-radius:16px;padding:13px 14px;font-size:14px;line-height:1.55}#jd-pop .hp{border:1px solid #EEEBF3;border-radius:14px;padding:11px 13px;margin-top:8px}#jd-pop .hp.on{background:#FBFAFD}#jd-pop .hpb ul{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.6}#jd-pop .hpb li{margin-top:4px}#jd-pop .hpick{display:flex;gap:6px;align-items:center;margin-top:8px}#jd-pop .hpick select{font:inherit;font-size:12.5px;font-weight:700;padding:4px 8px;border:1px solid #E6E1F0;border-radius:999px;background:#fff;color:#221E2E}#jd-pop .hbar{display:flex;align-items:flex-end;gap:2px;height:34px;margin-top:8px}#jd-pop .hbar button{flex:1;background:#EBCBD1;border:0;padding:0;border-radius:2px 2px 0 0;cursor:pointer;min-height:3px}#jd-pop .hbar button.now{background:#D2546E}#jd-pop .hax{display:flex;justify-content:space-between;font-size:10.5px;color:#8C869C;margin-top:2px}#jd-pop .sib{margin-top:10px}#jd-pop .sib>div.off{opacity:.45}#jd-pop .sib>div.me{background:#F7F5FA;border-radius:12px;padding:8px 10px;border-top:0}#jd-pop .sib .ut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#jd-pop .sib .b.star.on{background:#F2B01E;border-color:#F2B01E;color:#fff}#jd-pop .sibv{background:var(--bg);border-radius:14px;padding:11px 13px;margin-top:10px}#jd-pop .sibv .r{display:grid;grid-template-columns:50px 1fr;gap:6px;margin-top:5px;font-size:13px;line-height:1.55}#jd-pop .sibv .r:first-child{margin-top:0}#jd-pop .sibv .r b{color:var(--c)}#jd-pop .sibv .k{color:var(--c);font-weight:700;font-size:12px;line-height:1.85}#jd-pop .sib>div{display:flex;gap:6px;align-items:flex-start;padding:7px 0;border-top:1px solid #F1EEF6;font-size:13px}#jd-pop .sib>div:first-child{border-top:0}#jd-pop .sib .n{color:#8C869C;font-weight:600;flex:none;min-width:30px;line-height:28px}#jd-pop .sib .ut{line-height:28px}#jd-pop .sib .u{flex:1;min-width:0;overflow-wrap:anywhere}#jd-pop .sib .b{padding:5px 10px;flex:none}
 #jd-pop .log{font-size:13px}#jd-pop .log>div{display:flex;gap:10px;padding:7px 0;border-top:1px solid #F1EEF6}#jd-pop .log>div:first-child{border-top:0}#jd-pop .log span{color:#8C869C;width:44px;flex:none;font-weight:700}
 #jd-pop .ft{display:flex;gap:8px;padding:12px 16px 15px;border-top:1px solid #F1EEF6;flex:none}
 #jd-pop .ft button{flex:1;text-align:center;padding:11px 0;border-radius:14px;font-weight:800;font-size:13.5px;border:1px solid #E6E1F0;color:#221E2E}#jd-pop .ft button.go{background:#221E2E;border-color:#221E2E;color:#fff}
@@ -949,7 +957,11 @@ function modelHtml() { // 통계 탭: 조아닥 쓰는 사람들 기록 · 시�
   const cur = S.rs[S.rs.length - 1]?.m, byM = {};
   for (const x of (B.st || []).filter(x => x.k !== '모순' && /\.v3$/.test(x.m)).map(x => ({ ...x, m: x.m.slice(0, -3) }))) { const o = byM[x.m] || (byM[x.m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
   const ms = Object.entries(byM).filter(([, o]) => o.n >= 10).sort((x, y) => (y[0] === cur) - (x[0] === cur) || y[1].n - x[1].n).slice(0, 5);
-  return boardTimeHtml(cur) + `<div class="jcard"><div class="tp"><b>모델별 자주 잡힌 버릇</b><span class="small">조아닥 쓰는 사람들</span></div>${ms.length ? ms.map(([m, o]) => `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b><span class="small"> · 답 ${o.n}</span><div class="pls" style="margin-top:4px">${Object.entries(o.k).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, c]) => pill(k, ' ' + Math.round(100 * c / o.n) + '%')).join('') || '<span class="small">눈에 띄는 버릇 없음 👍</span>'}</div></div>`).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 숫자가 없어요</p>'}</div>` + my;
+  const acc = {}; for (const x of (B.fb || []).filter(x => /\.v3$/.test(x.m))) { const m = x.m.slice(0, -3), o = acc[m] || (acc[m] = { ok: 0, amb: 0, no: 0, k: {} }); o.ok += x.ok; o.amb += x.amb; o.no += x.no; const q = o.k[x.k] || (o.k[x.k] = { ok: 0, no: 0 }); q.ok += x.ok; q.no += x.no; }
+  const am = Object.entries(acc).filter(([, o]) => o.ok + o.amb + o.no >= 5).sort((x, y) => (y[0] === cur) - (x[0] === cur));
+  const accHtml = `<div class="jcard"><div class="tp"><b>조아닥 정확도</b><span class="small">찾은 것에 ✓·?·× 누른 것</span></div>${am.length ? am.slice(0, 4).map(([m, o]) => { const n = o.ok + o.amb + o.no, miss = Object.entries(o.k).filter(([, q]) => q.ok + q.no >= 3).map(([k, q]) => [k, q.no / (q.ok + q.no)]).filter(([, x]) => x >= 0.4).sort((x, y) => y[1] - x[1])[0];
+    return `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b> <b style="color:${o.ok / n >= 0.7 ? '#2E7D57' : o.ok / n >= 0.4 ? '#E0883A' : '#D2546E'}">맞음 ${Math.round(100 * o.ok / n)}%</b><span class="small"> · ✓${o.ok} ?${o.amb} ×${o.no}</span>${miss ? `<p class="small" style="margin:3px 0 0">자주 틀리게 잡는 것 · ${esc(CATS[miss[0]] || miss[0])} ×${Math.round(100 * miss[1])}%</p>` : ''}</div>`; }).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 판단이 없어요 · 진단 탭 「찾은 것」에서 ✓·?·× 를 누르면 여기 모여요</p>'}</div>`;
+  return boardTimeHtml(cur) + accHtml + `<div class="jcard"><div class="tp"><b>모델별 자주 잡힌 버릇</b><span class="small">조아닥 쓰는 사람들</span></div>${ms.length ? ms.map(([m, o]) => `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b><span class="small"> · 답 ${o.n}</span><div class="pls" style="margin-top:4px">${Object.entries(o.k).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, c]) => pill(k, ' ' + Math.round(100 * c / o.n) + '%')).join('') || '<span class="small">눈에 띄는 버릇 없음 👍</span>'}</div></div>`).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 숫자가 없어요</p>'}</div>` + my;
 }
 function myStatHtml() { // 내 기록(이 기기)
   const st = modelStats(mScope === 'room' ? new Set(S.list.map(m => m._id)) : null), cur = S.rs[S.rs.length - 1]?.m;
@@ -1007,14 +1019,19 @@ ${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>모델 버릇 
 ${BOARD ? `<div class="jcard"><div class="tp"><b>관리자</b><span class="small">처방 모음 글 지우기 · 비번은 Apps Script의 ADMIN</span></div><div class="jkey" style="margin-top:6px"><input type="password" data-k="admin" placeholder="관리자 비번" value="${esc(LS.get('admin', ''))}" autocomplete="off" spellcheck="false"><button data-a="adminsave">저장</button></div></div>` : ''}
 <div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>모델 기록·거슬린 문장·이 브라우저의 진단 · 키는 안 지워요</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
 }
-function helpHtml() {
-  const row = (t, d) => `<div class="it"><b style="font-size:14px">${t}</b><div class="small" style="margin-top:3px">${d}</div></div>`;
-  return row('자동 관리', '켜 두면 버릇이 보일 때 이 방에 맞는 처방전을 다음 메시지에 숨겨서 넣어요. 캐릭터 프롬이 늘 먼저예요.')
-    + row('👎 거슬린 문장', '거슬린 문장을 톡 눌러 알려 주면 다음 진단과 처방전에 반영돼요.')
-    + row('키 없이도 잡는 것', '글자 검사로 바로 잡아요 · 질문·양자택일 끝맺음 · 되묻기 · 앞 답 되풀이 · 외국어 튐 · 어미 붕괴 · 시점 튐 · 같은 이모티콘 · 상태창 굳음')
-    + row('AI 연결해야 잡는 것', '설정에 AI 키를 넣어야 봐요 · 뜬금·억지 사건(돌발 훅) · 유저 대신 씀 · 같은 틀 반복(매번 같은 끝맺음) · 말투가 날 섬 · 호칭 바뀜 · 급호감 · 거슬리는 낱말 · 음침한 암시<br>같은 캐릭터 방 비교 · 조아 고정 설정 확인 · 처방전을 그 방 인물·장면에 맞게 쓰는 것도 AI가 해요 · 키가 없으면 정해 둔 기본 처방만 들어가요.')
-    + row('한계', '한 번만 나온 건 버릇으로 안 쳐요(2~3답 이어질 때만) · 처음 15턴은 안 봐요 · AI 진단은 3턴마다(자동 관리 켜짐) · 제작자 프롬은 조아닥이 직접 못 봐서 캐릭터 AI에게 20턴쯤마다 물어봐요 · 크랙이 자체로 넣는 규칙이 처방보다 셀 때도 있어요.')
-    + row('컴·폰 같이 쓰기', '처방전은 방을 열면 알아서 따라와요 · 이미 넣고 있는 처방전은 어느 기기에서 보내도 그대로 들어가요.<br>진단·찾은 것은 기기마다 따로라 다르게 보일 수 있어요 · 다른 기기에선 「지금 AI 진단」을 한 번 눌러 주세요.<br>키와 설정도 기기마다 따로예요.')
+let helpOpen = 'start';
+function helpHtml() { // 사용법 · 칸마다 눌러서 펼침
+  const sec = (id, t, body) => `<div class="hp${helpOpen === id ? ' on' : ''}"><button class="hsum" data-a="helpq" data-v="${id}" aria-expanded="${helpOpen === id}"><b>${t}</b><span class="small" style="margin-left:auto">${helpOpen === id ? '▴' : '▾'}</span></button>${helpOpen === id ? `<div class="hpb">${body}</div>` : ''}</div>`;
+  const li = xs => '<ul>' + xs.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  return `<div class="hpi"><b>🩺 조아닥</b> · 조아메모리 자매품<br><span class="small">롤플 방이 굳어 가는 버릇을 찾아서, 그 방에 맞는 처방전을 다음 메시지에 몰래 넣어 줘요. 캐릭터 프롬이 늘 먼저예요.</span></div>`
+    + sec('start', '🚀 처음 시작', li(['설정 탭에서 <b>AI 키</b>(Gemini)를 넣고 연결 테스트 · 키가 없어도 기본 버릇은 잡아요', '진단 탭 <b>자동 관리</b>를 켜면 버릇이 보일 때 처방전이 알아서 들어가요', '처음 <b>15턴</b>은 그 방 성격을 알아 가느라 안 봐요', '설정의 <b>모델 버릇 통계에 보태기</b>를 켜 두면 모두의 통계에 숫자만 보태요(대화 글은 안 보내요)']))
+    + sec('dx', '🔍 진단 탭', li(['<b>동그라미</b> = 최근 5턴 중 버릇 나온 턴 수', '<b>제작자 프롬 ✓/✕</b> = 캐릭터 AI가 프롬을 보고 처방이 맞는지 답한 것(20턴쯤마다 몰래 물어봐요)', '<b>조아 고정 설정 ✓/✕</b> = 내가 쓴 고정 설정을 최근 답이 지키는지 · 누르면 항목마다 보여요', '<b>찾은 것</b> ✓ 맞음 · ? 애매 · × 아님 — 애매는 다음 메시지 때 캐릭터 AI에게 몰래 물어서 정해요 · 애매·아님은 통계에서도 빠져요', '<b>처방전</b> · 고정하기 · 올리기 · <b>조아 고정 설정에 넣기</b>(넣으면 조아가 매 턴 넣으니 조아닥은 따로 안 넣어요)', '<b>👎 거슬린 문장</b> = 거슬린 곳을 톡 눌러 알려 주면 다음 처방에 넣어요', '<b>지난 진단</b>은 접혀 있어요 · 눌러서 펼쳐요']))
+    + sec('sib', '🪞 같은 캐릭터 방', li(['보관함에서 이 캐릭터의 <b>30턴 넘은 방</b>을 알아서 모아 비교해요(6시간에 한 번 · 다시 읽기는 바로)', '결과 = <b>잘 뽑힘</b>(초록) · <b>무난</b>(파랑) · <b>찐빠 의심</b>(빨강) · 공통 · 이 방만', '<b>★</b> = 잘 뽑힌 방 · <b>빼기</b> = 비교에서 뺌 · <b>프롬 ✓</b> = 캐릭터 AI가 여러 번 맞다고 한 방(가장 믿어요)', '초반은 초반끼리, 진행된 건 턴 수 비슷한 방끼리 · 시작 설정·서사 진행·내가 이끈 변화는 찐빠 아니에요', '분기한 방은 같은 갈래로 묶어 하나만 비교해요']))
+    + sec('stat', '📊 통계 탭', li(['<b>시간대</b> = 조아닥 쓰는 사람들 기록 · 모델·날짜(7일까지) 고르기 · <b>막대를 누르면</b> 그 시간 찐빠', '<b>최근 7일 제일 많은 찐빠</b>', '<b>조아닥 정확도</b> = 찾은 것에 ✓·?·× 누른 걸 모은 것', '<b>모델별 자주 잡힌 버릇</b>', '<b>내 기록 ›</b> = 이 기기에서 잡힌 버릇만']))
+    + sec('board', '💊 처방 모음 탭', li(['사람들이 올린 처방전 · 이 모델 / 전체 / 내가 올린 것 · 추천순·최신순', '글마다 <b>올린 날짜·시간</b>과 <b>효과</b>(넣기 전% → 넣은 뒤%)', '<b>이 방에 쓰기</b> · <b>조아에 넣기</b>(지금 방 조아 고정 설정 · 같은 게 있으면 안 넣어요)', '인물 이름은 {{char}}·{{user}}로 바뀌어 올라가요']))
+    + sec('catch', '🧪 무엇을 잡나요', li(['<b>키 없이</b> · 질문·양자택일 끝맺음 · 되묻기 · 앞 답 되풀이 · 외국어 튐 · 어미 붕괴 · 시점 튐 · 같은 이모티콘 · 상태창 굳음', '<b>AI 연결하면</b> · 뜬금·억지 사건 · 유저 대신 씀 · 같은 틀 반복 · 말투가 날 섬 · 호칭 바뀜 · 급호감 · 거슬리는 낱말 · 음침한 암시 · 같은 캐릭터 방 비교 · 고정 설정 확인 · 그 방 인물에 맞춘 처방', '같은 모델에서 <b>효과 좋았던 처방</b>을 참고해서 그 모델이 잘 알아듣는 모양으로 써요']))
+    + sec('joa', '🤝 조아메모리랑 같이', li(['조아 노트의 줄거리·현재상태는 <b>관계가 변해 온 기록</b>으로만 봐요 · 성격 기준은 제작자 프롬', '캐릭터 AI에게 물을 땐 <b>메모 노트·고정 설정은 기준 아님</b>이라고 따로 말해요', '조아 고정 설정과 겹치는 처방 블록은 조아닥이 안 넣어요(중복 없음)', '조아메모리 6.0.191부터 조아닥 숨은 줄이 조아 기억에 안 섞여요']))
+    + sec('limit', '⚠️ 한계', li(['한 번만 나온 건 버릇으로 안 쳐요(2~3답 이어질 때)', 'AI 진단은 3턴마다(자동 관리 켜짐) · 다른 방 비교는 15답에 한 번(돈 아낌)', '제작자 프롬은 조아닥이 직접 못 봐요 · 캐릭터 AI 답으로만 알아요', '크랙이 자체로 넣는 규칙이 처방보다 셀 때도 있어요', '진단·찾은 것·키·설정은 기기마다 따로예요 · 처방전은 방을 열면 따라와요']))
     + `<p class="small" style="margin:12px 2px 0">지금 판 v${VER}${hasUpdate() ? ` · <a class="lnk" href="${RAW}" target="_blank" rel="noopener" style="text-decoration:none">${esc(newVer)} 업데이트 받기</a>` : ' · 최신이에요'}</p>`;
 }
 function foot() {
@@ -1083,6 +1100,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'help') view = 'help';
   else if (a === 'sibq') sibQ = !sibQ;
   else if (a === 'histq') histOpen = !histOpen;
+  else if (a === 'helpq') helpOpen = helpOpen === v ? '' : v;
   else if (a === 'mystat') { view = 'my'; pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'hopen') hourOpen = !hourOpen;
   else if (a === 'hmodel') hourM = v;
@@ -1092,17 +1110,17 @@ pop.addEventListener('click', async e => {
   else if (a === 'sibscan') scanSibs(true);
   else if (a === 'sibview') { view = 'sib'; sibQ = false; pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'fdel' && t.dataset.k) { // 묶은 줄의 ×: 그 답들에서 이 버릇만 뺌
-    const k = t.dataset.k, auto = LS.get('auto', {}), nok = S.R.nok || (S.R.nok = {});
+    const k = t.dataset.k, auto = LS.get('auto', {}), nok = S.R.nok || (S.R.nok = {}); fbPost('no', v.split(','), [k]);
     for (const id of v.split(',')) { nok[id] = [...new Set([...(nok[id] || []), k])]; const r = S.rs.find(x => x.id === id); if (r) r.cats = r.cats.filter(c => c !== k); if (auto[id]) auto[id].c = auto[id].c.filter(c => c !== k); }
     LS.set('auto', auto); saveRoom(); paintBtn(); unstat(v.split(',')); toast('버릇이 아닌 걸로 뺐어요 · 통계에서도 빠져요');
   }
-  else if (a === 'fok') { const okc = S.R.okc || (S.R.okc = {}); const on = !v.split(',').every(id => okc[id]); for (const id of v.split(',')) { if (on) okc[id] = 1; else delete okc[id]; } saveRoom(); toast(on ? '버릇 맞다고 표시했어요' : '표시를 뺐어요'); }
+  else if (a === 'fok') { const okc = S.R.okc || (S.R.okc = {}); const on = !v.split(',').every(id => okc[id]); for (const id of v.split(',')) { if (on) okc[id] = 1; else delete okc[id]; } saveRoom(); if (on) fbPost('ok', v.split(','), [...new Set(v.split(',').flatMap(id => S.rs.find(x => x.id === id)?.cats || []))]); toast(on ? '버릇 맞다고 표시했어요' : '표시를 뺐어요'); }
   else if (a === 'famb') { const ks = (t.dataset.ks || '').split(',').filter(Boolean), amb = S.R.amb || (S.R.amb = {}), auto = LS.get('auto', {});
     for (const id of v.split(',')) { amb[id] = [...new Set([...(amb[id] || []), ...ks])]; if (auto[id]) auto[id].c = auto[id].c.filter(c => !ks.includes(c)); }
     const r0 = S.rs.find(x => x.id === v.split(',')[0]), q = (S.R.diag?.items || []).find(x => x.id === r0?.id && ks.includes(x.k))?.q || r0?.ss.find(x => sentCats(x, false).some(k => ks.includes(k))) || r0?.ss[r0.ss.length - 1] || '';
     S.R.ambAsk = { ids: v.split(','), ks, q: String(q).slice(0, 80) };
-    LS.set('auto', auto); saveRoom(); unstat(v.split(',')); toast('애매한 걸로 표시했어요 · 통계에서 빼고 다음 메시지 때 캐릭터 AI에게 몰래 물어봐요'); }
-  else if (a === 'fdel') { (S.R.ok || (S.R.ok = {}))[v] = 1; const r = S.rs.find(x => x.id === v); if (r) r.cats = []; const auto = LS.get('auto', {}); if (auto[v]) { auto[v].c = []; LS.set('auto', auto); } saveRoom(); paintBtn(); unstat([v]); toast('버릇이 아닌 걸로 뺐어요'); }
+    LS.set('auto', auto); saveRoom(); unstat(v.split(',')); fbPost('amb', v.split(','), ks); toast('애매한 걸로 표시했어요 · 통계에서 빼고 다음 메시지 때 캐릭터 AI에게 몰래 물어봐요'); }
+  else if (a === 'fdel') { (S.R.ok || (S.R.ok = {}))[v] = 1; const r = S.rs.find(x => x.id === v); fbPost('no', [v], [...(r?.cats || [])]); if (r) r.cats = []; const auto = LS.get('auto', {}); if (auto[v]) { auto[v].c = []; LS.set('auto', auto); } saveRoom(); paintBtn(); unstat([v]); toast('버릇이 아닌 걸로 뺐어요'); }
   else if (a === 'adminsave') { const k = pop.querySelector('input[data-k="admin"]')?.value.trim() || ''; LS.set('admin', k); toast(k ? '관리자 비번을 저장했어요 · 처방 모음 글마다 지우기가 생겨요' : '관리자 비번을 지웠어요'); }
   else if (a === 'adel') { // 화면에서 먼저 빼고(기다림 없음) 서버엔 뒤에서 · 안 되면 알림
     if (B?.rx) B.rx = B.rx.filter(x => x.id !== v); LS.set('bcache', {});
