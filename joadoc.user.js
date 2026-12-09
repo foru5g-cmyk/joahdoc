@@ -122,7 +122,9 @@ const echoQ = r => { const u = String(r.u || '').replace(/[^가-힣]/g, '');
     if (/(?:다고|라고|자고|냐고|라니|다니)\s*[?？]+$/.test(q)) return true;
     const h = q.replace(/[^가-힣]/g, ''); for (let i = 0; i + 4 <= h.length; i++) if (u.includes(h.slice(i, i + 4))) return true; return false; }); };
 const RE_FP = /(?:^|[\s,])(?:나는|내가|나를|나의|나에게)(?=\s)/g;
-const endsQ = s => /\?["”」』)*_\s]*$/.test(s);
+const RE_HOOK = /(?:할까|일까|을까|를까|는지|을지|ㄹ지|인가|것인가)[.…"”」』)*_\s]*$|(?:대답|반응|선택|결정|답)[을를]\s*기다(?:렸|린|리|려)/; // 지문 훅 · 기다리기
+const RE_DEFER = /(?:네가|니가|너가|당신이|자기가)\s*(?:정해|골라|선택해|결정해|말해\s*줘)|어떻게\s*할래|어떡할래|뭘\s*원해|원하는\s*대로\s*해|하고\s*싶은\s*대로/; // 결정을 유저에게 미룸
+const endsQ = s => /\?["”」』)*_\s]*$/.test(s) || RE_HOOK.test(s) || RE_DEFER.test(s);
 const haoIn = t => quotes(t).some(q => q.split(/(?<=[.!?…~])\s+/).some(p => RE_HAO.test(p.trim())));
 const narr = t => t.replace(/["“「『][^"”」』\n]*["”」』]/g, ' ');
 function sentCats(s, last) {
@@ -274,12 +276,12 @@ async function analyze(force) {
 /* ---------- AI 진단 · 처방전 ---------- */
 const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는 진단 담당이다. 이야기를 이어 쓰지 않는다.
 [볼 것] [답 1]~[답 N]은 같은 방의 최근 AI 답(뒤로 갈수록 최근) · 각 답 위 [유저]는 그 답 직전 유저 메시지. 아래 종류만 본다. 대부분의 답은 정상 · 확실한 것만 잡음 · 없으면 items 빈 배열·rx 빈 문자열이 정답.
-사건: 억지로 끼워 넣은 사건·위기·제3자 난입·장르 급변(개연성은 앞 흐름·장르·세계관을 보고 스스로 판단 · 사건 자체는 이야기에 좋음 · 막을 건 억지·뜬금뿐) · 질문: 결정을 상대에게 넘기는 양자택일·의향 질문으로 끝냄 · 어미: 그 인물이 쓰던 어미 체계가 이유 없이 바뀜 · 표독: 이유 없이 말투가 날 서거나 비꼬거나 차가워짐 · 호칭: 부르던 호칭이 이유 없이 바뀜 · 대행: 유저 캐릭터의 대사·행동·속마음을 AI가 대신 씀 · 반복: 앞 답의 문장·묘사를 되풀이 · 고착: 답마다 같은 틀(같은 시작·같은 전개·같은 끝맺음)로 굳음 · 음침: 장면과 안 맞는 불길한 암시 · 기타: 위 종류엔 없는데 확실히 망가진 출력(깨진 글자·엉뚱한 언어 덩어리·지시문·코드가 그대로 나옴·설정 붕괴·말이 안 되는 문장 등) · q에 그 부분 그대로 · "조아닥이 중간 생략"은 답 문제 아님 · 봇이 매 답 쓰는 고정 양식(상태창·이미지·「이름ㅣ대사」 꼴·대사 뒤 번역)은 틀 아님(고착은 전개·감정 흐름이 답마다 같을 때만) · 어휘: 장면·캐릭터에 안 맞는 저속하거나 과한 낱말 · 급호감: 관계가 쌓인 과정 없이 갑자기 유저를 좋아하거나 고백·집착함(금사빠 · 유저가 이끌었거나 서사로 쌓인 건 아님) · 되묻기: 유저가 한 말을 「~라고?」처럼 그대로 되물으며 받는 걸 답마다 되풀이 · 외국어: 이 방에서 안 쓰던 언어 글자(한자·일본어 등)가 섞임(캐릭터가 원래 하는 영어 등 외국어 대사·번역은 아님) · 시점: 서술 시점이 바뀜
+사건: 억지로 끼워 넣은 사건·위기·제3자 난입·장르 급변(개연성은 앞 흐름·장르·세계관을 보고 스스로 판단 · 사건 자체는 이야기에 좋음 · 막을 건 억지·뜬금뿐) · 질문: 양자택일·의향 질문으로 결정을 상대에게 넘김 · 지문으로 묻거나 유저 반응을 기다리는 훅으로 끝냄 · 인물이 스스로 정하지 않고 유저에게 미룸 · 어미: 그 인물이 쓰던 어미 체계가 이유 없이 바뀜 · 표독: 이유 없이 말투가 날 서거나 비꼬거나 차가워짐 · 호칭: 부르던 호칭이 이유 없이 바뀜 · 대행: 유저 캐릭터의 대사·행동·속마음을 AI가 대신 씀 · 반복: 앞 답의 문장·묘사를 되풀이 · 고착: 답마다 같은 틀(같은 시작·같은 전개·같은 끝맺음)로 굳음 · 음침: 장면과 안 맞는 불길한 암시 · 기타: 위 종류엔 없는데 확실히 망가진 출력(깨진 글자·엉뚱한 언어 덩어리·지시문·코드가 그대로 나옴·설정 붕괴·말이 안 되는 문장 등) · q에 그 부분 그대로 · "조아닥이 중간 생략"은 답 문제 아님 · 봇이 매 답 쓰는 고정 양식(상태창·이미지·「이름ㅣ대사」 꼴·대사 뒤 번역)은 틀 아님(고착은 전개·감정 흐름이 답마다 같을 때만) · 어휘: 장면·캐릭터에 안 맞는 저속하거나 과한 낱말 · 급호감: 관계가 쌓인 과정 없이 갑자기 유저를 좋아하거나 고백·집착함(금사빠 · 유저가 이끌었거나 서사로 쌓인 건 아님) · 되묻기: 유저가 한 말을 「~라고?」처럼 그대로 되물으며 받는 걸 답마다 되풀이 · 외국어: 이 방에서 안 쓰던 언어 글자(한자·일본어 등)가 섞임(캐릭터가 원래 하는 영어 등 외국어 대사·번역은 아님) · 시점: 서술 시점이 바뀜
 [늘 먼저] 지금까지 쌓인 서사·관계와 그 흐름의 자연스러움 · 진단·처방은 이걸 거스르지 않음
 [문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것·이미 진행 중인 일(임신·출산·연애 등)에서 생기는 다양한 일(서사 연속 · 사건 아님) · [원래 모습]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 인물 성격·목적에서 나온 선택(계략·밀당·이별·이혼 요구 등 · 그 인물이면 할 법한 것) · 이 세계관·배경에서 평소 있을 법한 일(예: 학원물의 행사·시간표·교수 호출·파티 · 갑자기 시작돼도 사건 아님 · 사건은 이 세계관에서 있을 법하지 않거나 장르가 바뀔 때만) · [조아 노트]에 변해 온 과정이 있는 호감·호칭·관계 변화(뜬금·급호감 아님 · 노트는 변화 이유만 보고 성격 판단엔 안 씀) · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
 [사용자가 거슬려 한 문장]이 있으면 그게 왜 거슬렸는지를 먼저 판단하고(특정 낱말 하나 때문이면 그 낱말을 짚음) 같은 버릇을 다른 답에서도 찾는다. 사용자가 거슬려 한 건 [원래 모습]보다 우선해서 처방전에 넣는다(낱말이면 그 낱말과 비슷한 표현까지 묶어서 금지).
 [지금 처방전]이 있으면 효과를 보고 고쳐 쓴다(나아졌으면 줄이고, 그대로면 더 구체적으로 · 이번 답들에 근거가 없는 줄은 버림).
-[처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목(예: #레이 주도권). 명사형 종결. 기호 = → / · ( ) 사용. 금지는 블록당 한 줄 "금지: …". 캐릭터 실제 이름·호칭·장면을 넣어 구체적으로. 캐릭터 말투·성격 틀을 새로 정하지 않음. 문제 없는 것은 안 씀. 할 일 줄 먼저 · 금지 줄 나중(질문·고착 → 턴 끝 = 행동·묘사·대사 · 대행 → 유저 대사·선택·속마음 비움 · 사건 → 앞 흐름에서 이어짐) · 크랙 끝맺음 규칙(열린 결말·응답거리·돌발 훅 강제)보다 이 방 흐름 우선. 유저 메시지에 나온 행동·낱말은 금지하지 않음. 다음 장면·전개 방향(무엇에 집중할지)은 정하지 않고 굳은 버릇만 고침. 사건 처방은 사건을 줄이지 않음(자연스러운 사건·갈등은 계속 · 뜬금·억지만 막음). "- " 목록·"~할 것" 문장·"다채롭게" 같은 두루뭉술한 말 안 씀. 블록 1~3개, 전체 8줄 이하. 큰따옴표 대신 「」. 아래 [양식 예시]는 모양만 따르고 내용은 이번 버릇·인물·장면에 맞게 새로 씀(그대로 베끼지 않음).
+[처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목(예: #레이 주도권). 명사형 종결. 기호 = → / · ( ) 사용. 금지는 블록당 한 줄 "금지: …". 캐릭터 실제 이름·호칭·장면을 넣어 구체적으로. 캐릭터 말투·성격 틀을 새로 정하지 않음. 문제 없는 것은 안 씀. 할 일 줄 먼저 · 금지 줄 나중(질문·고착 → 턴 끝 = 장면 속 행동·묘사·대사로 자연스럽게 닫음 · 미룸 → 인물이 성격대로 직접 결정 · 대행 → 유저 대사·선택·속마음 비움 · 사건 → 앞 흐름에서 이어짐) · 크랙 끝맺음 규칙(열린 결말·응답거리·돌발 훅 강제)보다 이 방 흐름 우선. 유저 메시지에 나온 행동·낱말은 금지하지 않음. 다음 장면·전개 방향(무엇에 집중할지)은 정하지 않고 굳은 버릇만 고침. 사건 처방은 사건을 줄이지 않음(자연스러운 사건·갈등은 계속 · 뜬금·억지만 막음). "- " 목록·"~할 것" 문장·"다채롭게" 같은 두루뭉술한 말 안 씀. 블록 1~3개, 전체 8줄 이하. 큰따옴표 대신 「」. 아래 [양식 예시]는 모양만 따르고 내용은 이번 버릇·인물·장면에 맞게 새로 씀(그대로 베끼지 않음).
 [양식 예시]
 #레이 주도권
 행동·발화 = 상황·성격 따라 먼저 → 원하는 건 성격대로 먼저 실행
@@ -293,18 +295,47 @@ const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는
 [출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 유저 지침·규칙(NSFW 등) 준수 평가·언급 안 함 · 찾은 버릇을 구체적으로(「점검해야」 같은 막연한 말 안 씀 · 제작자 캐릭터 설정은 못 보므로 「설정에 부합·어긋남」이라 말하지 않고 근거는 「이 방 앞쪽 모습」「지문에 드러난 성격·관계」로) · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게","w":"k가 기타일 때만 무엇이 망가졌는지 10자 안쪽(예: 깨진 글자 · 지시문 노출)"}],"why":[{"t":"dx 안 **강조한 말** 그대로","w":"그 말의 근거 1~2문장 · 해요체 · 실제로 본 것(몇 번째 답·어느 지문)만"}],"rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]},"fix":{"ok":"[조아 고정 설정] 있을 때만 true·false · 없으면 null","w":"지키는지 한 줄 · 해요체 · 어긋나면 어느 항목·몇 번째 답","items":[{"i":"항목 번호(목록에 있는 번호만)","ok":"true·false · 드러날 일 없던 항목은 뺌","w":"근거 한 줄 · 해요체 · 어느 답에 어떻게 드러났는지"}]},"sib":{"v":"[같은 캐릭터 다른 방] 있을 때만 잘 뽑힘·무난·찐빠 의심 중 하나 · 없으면 빈 문자열 · 찐빠 = 서버가 이상하게 뽑아 망가진 방(성격·말투 붕괴 · 설정 무시 · 이상한 출력)","same":"여러 방 공통 말투·습관·성격 한 줄 · 해요체","diff":"이 방만 다른 점 한 줄 · 해요체 · 어느 대사·지문 · 없으면 「크게 다른 점 없어요」","w":"이 방 한 줄 평 · 해요체 · 대사·지문 근거만(처방·지침 얘기 안 함)"}}`;
 
 let aiBusy = false, aiSt = '';
-const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite (기본)'], ['gemini-3.1-flash-lite', '3.1 Flash-Lite (가장 쌈)'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash']];
+const PROVS = { gemini: ['Gemini', 'key', 'AIza…', 'Google AI Studio'], vertex: ['Vertex', 'vkey', 'AQ.…', '구글 클라우드 콘솔'], firebase: ['Firebase', 'fkey', 'AIza… 웹 API 키', 'Firebase 콘솔 › 프로젝트 설정'], claude: ['Claude', 'ckey', 'sk-ant-…', 'Anthropic 콘솔'], gpt: ['GPT', 'okey', 'sk-…', 'OpenAI 플랫폼'] };
+const PROV_MODELS = { claude: [['claude-haiku-5-5', 'Haiku 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-opus-5-5', 'Opus 5.5']], gpt: [['gpt-5-mini', 'GPT-5 mini'], ['gpt-5', 'GPT-5'], ['gpt-4.1', 'GPT-4.1']] };
+const provNow = () => { const v = LS.get('prov', ''); if (PROVS[v]) return v; return /^AQ\./.test(String(LS.get('key', '')).trim()) ? 'vertex' : 'gemini'; }; // 예전엔 키 하나(AIza·AQ.)
+const keyNow0 = () => { const pv = provNow(); return String(LS.get(PROVS[pv][1], '') || (pv === 'vertex' && /^AQ\./.test(String(LS.get('key', ''))) ? LS.get('key', '') : '')).trim(); };
+const keyNow = () => { const k = keyNow0(); return provNow() === 'firebase' && !String(LS.get('fproj', '')).trim() ? '' : k; }; // Firebase는 프로젝트 ID도 있어야
+const modelsNow = () => PROV_MODELS[provNow()] || OWN_MODELS;
+const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite'], ['gemini-3.1-flash-lite', '3.1 Flash-Lite'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash']];
 const OWN_PRICE = { 'gemini-3.5-flash-lite': [0.3, 2.5], 'gemini-3.1-flash-lite': [0.25, 1.5], 'gemini-3.8-flash': [0.75, 3.75], 'gemini-3.7-flash': [0.75, 3.75] };
-const aiModelNow = () => { const want = LS.get('aiModel', ''); return OWN_MODELS.some(x => x[0] === want) ? want : AI_MODEL; };
+const aiModelNow = () => { const ms = modelsNow(), want = LS.get('aiModel:' + provNow(), '') || LS.get('aiModel', ''); return ms.some(x => x[0] === want) ? want : ms[0][0]; };
 const wonPer = () => { const p = OWN_PRICE[aiModelNow()]; return p ? Math.max(1, Math.round((6000 * p[0] + 700 * p[1]) / 1e6 * 1450)) : 0; };
+let fbTok = { id: '', t: '', exp: 0 };
 async function askAI(system, input) {
-  const key = String(LS.get('key', '')).trim(); if (!key) throw new Error('설정에서 Gemini 키를 넣어 주세요');
-  const vx = isVertex(key), who = vx ? 'Vertex' : 'Gemini';
-  const r = await fetch(vx ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${aiModelNow()}:generateContent` : `https://generativelanguage.googleapis.com/v1beta/models/${aiModelNow()}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+  const pv = provNow(), key = keyNow0(), m = aiModelNow(), who = PROVS[pv][0];
+  if (pv === 'firebase' && !String(LS.get('fproj', '')).trim()) throw new Error('Firebase 프로젝트 ID를 넣어 주세요');
+  if (!key) throw new Error('설정에서 ' + who + ' 키를 넣어 주세요');
+  const bad = (st, msg) => new Error(who + ' 오류 ' + st + (st === 401 || st === 403 || /api.?key|auth/i.test(msg || '') ? ' · 키가 맞지 않아요' : st === 429 ? ' · 잠시 뒤에 다시(요청이 많아요)' : msg ? ' · ' + String(msg).slice(0, 80) : ''));
+  if (pv === 'claude') {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: m, max_tokens: 4096, system, messages: [{ role: 'user', content: input }] }) });
+    const j = await r.json().catch(() => null); if (!r.ok) throw bad(r.status, j?.error?.message);
+    spend(system, { promptTokenCount: j?.usage?.input_tokens, candidatesTokenCount: j?.usage?.output_tokens });
+    const text = (j?.content || []).map(x => x.text || '').join(''); if (!text) throw new Error(j?.stop_reason === 'refusal' ? 'Claude가 거절했어요' : 'AI 답이 비었어요');
+    return text.replace(/^[^{]*/, '').replace(/[^}]*$/, '') || text;
+  }
+  if (pv === 'gpt') {
+    const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + key },
+      body: JSON.stringify({ model: m, messages: [{ role: 'system', content: system + ' (답은 json 하나만)' }, { role: 'user', content: input }], response_format: { type: 'json_object' } }) });
+    const j = await r.json().catch(() => null); if (!r.ok) throw bad(r.status, j?.error?.message);
+    spend(system, { promptTokenCount: j?.usage?.prompt_tokens, candidatesTokenCount: j?.usage?.completion_tokens });
+    const text = j?.choices?.[0]?.message?.content || ''; if (!text) throw new Error(j?.choices?.[0]?.finish_reason === 'content_filter' ? 'OpenAI 필터가 막았어요' : 'AI 답이 비었어요');
+    return text;
+  }
+  let fbH = {};
+  if (pv === 'firebase') { const proj = String(LS.get('fproj', '')).trim(), app = String(LS.get('fapp', '')).trim(), dbg = String(LS.get('fdbg', '')).trim();
+    if (app && dbg) { if (fbTok.id !== proj + app + dbg || Date.now() > fbTok.exp) { const t = await fetch(`https://content-firebaseappcheck.googleapis.com/v1/projects/${encodeURIComponent(proj)}/apps/${encodeURIComponent(app)}:exchangeDebugToken?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ debugToken: dbg }) }); const tj = await t.json().catch(() => null); if (!t.ok || !tj?.token) throw new Error('App Check 토큰 교환 실패 ' + t.status); fbTok = { id: proj + app + dbg, t: tj.token, exp: Date.now() + 50 * 60e3 }; } fbH = { 'X-Firebase-AppCheck': fbTok.t }; } }
+  const vx = pv === 'vertex';
+  const r = await fetch(pv === 'firebase' ? `https://firebasevertexai.googleapis.com/v1beta/projects/${encodeURIComponent(String(LS.get('fproj', '')).trim())}/locations/global/publishers/google/models/${m}:generateContent` : vx ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent` : `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key, ...fbH },
     body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4096, temperature: 0.3 },
       safetySettings: ['HARASSMENT', 'HATE_SPEECH', 'SEXUALLY_EXPLICIT', 'DANGEROUS_CONTENT'].map(c => ({ category: 'HARM_CATEGORY_' + c, threshold: 'BLOCK_NONE' })) }) });
   const j = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(who + ' 오류 ' + r.status + ((r.status === 400 || r.status === 401) && /API key/i.test(j?.error?.message || '') ? ' · 키가 맞지 않아요(AIza… = Gemini, AQ.… = Vertex)' : r.status === 403 ? ' · 이 키로 쓸 수 없는 API예요(키를 만든 프로젝트에서 ' + (vx ? 'Vertex AI' : 'Generative Language') + ' API를 켜 주세요)' : r.status === 404 ? ' · 이 모델을 못 찾았어요 · 다른 모델을 골라 보세요' : r.status === 429 ? ' · 쓸 수 있는 양을 넘었어요 · 잠시 뒤에' : '') + (j?.error?.message ? ' · ' + j.error.message.slice(0, 80) : ''));
+  if (!r.ok) throw bad(r.status, j?.error?.message);
   spend(system, j?.usageMetadata);
   const text = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
   if (!text) throw new Error(j?.promptFeedback?.blockReason ? '구글 필터가 막았어요' : 'AI 답이 비었어요');
@@ -329,10 +360,10 @@ function spendHtml() {
   return `<div class="jcard"><div class="tp"><b>AI 쓴 돈</b><span class="small">이 기기 · 어림값</span></div>
 <div class="pls"><span class="pl d">오늘 ${w(t.won)} · ${t.n}번</span><span class="pl d">이번 달 ${w(m.won)} · ${m.n}번</span></div>
 ${days.length ? `<div style="margin-top:8px">${days.slice(0, 7).map(x => `<div class="jrow" style="padding:5px 0;border-top:1px solid #F0EDF5"><div class="t"><small style="margin:0">${x.slice(5).replace('-', '/')} · ${Object.entries(all[x].k).map(([k, n]) => k + ' ' + n).join(' · ')}</small></div><b style="font-size:13px">${w(all[x].won)}</b></div>`).join('')}</div>` : '<p class="small" style="margin:8px 0 0">아직 쓴 게 없어요</p>'}
-<p class="small" style="margin:8px 0 0">구글이 알려 준 글자 양으로 셈해요 · 실제 청구는 구글 콘솔이 정확해요</p></div>`;
+<p class="small" style="margin:8px 0 0">어림값 · 실제는 그 회사 콘솔에서</p></div>`;
 }
 const isVertex = k => /^AQ./.test(String(k).trim());
-const canAI = () => !!String(LS.get('key', '')).trim();
+const canAI = () => !!keyNow();
 async function aiTest() {
   aiSt = '확인하는 중…'; if (open) render();
   try { const t = await askAI('[조아닥] 연결 확인이다. JSON 하나만: {"ok":true}', '확인'); aiSt = /"ok"\s*:\s*true/.test(t) ? '잘 돼요' : '답은 왔는데 모양이 달라요 · 그래도 쓸 수 있어요'; }
@@ -409,7 +440,7 @@ function maybeDiagnose() {
 const FIXED = {
   사건: '#전개 톤\n사건 = 이야기에 꼭 필요 · 흐름 속에서 자연스럽게 계속 일어남 · 규모는 지금 상황에 맞게\n일상 = 이 세계관·배경에 있을 법한 행사·호출·만남은 갑자기 나와도 그대로\n금지: 뜬금없는 사건사고 / 맥락 없는 제3자 난입 / 장르 급변(호러 등)',
   음침: '#분위기\n분위기 = 지금 장면 톤 유지\n금지: 음침한 암시·불길 묘사 반복',
-  질문: '#주도권\n행동·발화 = 상황·성격 따라 먼저\n턴 끝 = 행동·묘사·대사 · 질문형 마무리 지양(정말 궁금할 때만)\n끝맺음 = 크랙 끝맺음 규칙(열린 결말·응답거리·돌발 훅)보다 이 방 흐름 먼저\n금지: 양자택일·의향 묻기로 공 넘기기',
+  질문: '#주도권\n행동·결정 = 인물이 성격대로 먼저 · 유저에게 미루지 않음\n턴 끝 = 장면 흐름대로 자유롭게 · 매번 묻거나 반응 기다리는 끝맺음만 피함(크랙 끝맺음 규칙보다 이 방 흐름 먼저)',
   어미: '#말투\n말투 = 이 방에서 해 온 어미 그대로(서사로 바뀐 말투·호칭은 바뀐 대로)',
   반복: '#진행\n진행 = 앞 답 되풀이 없이 장면을 한 걸음씩',
   상태창: '#상태창\n상태창 = 형식 그대로 · 나레이션·감정 내용은 그 턴 장면에 맞게 새로\n금지: 직전 답 상태창 문장 되풀이',
@@ -539,7 +570,7 @@ function syncRx(R, users) { // 기기 연동: 방에 숨겨 보낸 처방전이 
     const line = msgText(m).match(DOC_RE)[1], lines = line.startsWith(RX_HEAD + ' / ') ? line.slice(RX_HEAD.length + 3).split(' / ') : [];
     const fixed = new Set(Object.values(FIXED).flatMap(t => t.split('\n')));
     for (let i = 1; i < lines.length; i++) if (/^금지/.test(lines[i - 1]) && !/^#|^※|^[-•(（]| = |:|것.?$/.test(lines[i])) lines.splice(i - 1, 2, lines[i - 1] + ' / ' + lines[i--]); // 숨긴 줄은 ' / '로 이어서, 금지 줄 속 ' / ' 조각을 앞 줄에 되붙임
-    fixed.add('말투 = 이 방에서 해 온 어미·호칭 그대로'); fixed.add('사건 = 흐름 속 자연 발생 · 규모는 지금 상황에 맞게'); // 0.3.3까지의 기본 처방 줄
+    fixed.add('말투 = 이 방에서 해 온 어미·호칭 그대로'); ['턴 끝 = 행동·묘사·대사 · 질문형 마무리 지양(정말 궁금할 때만)', '행동·발화 = 상황·성격 따라 먼저', '결정 = 인물이 성격대로 직접 · 유저에게 미루지 않음', '턴 끝 = 장면 속 행동·묘사·대사로 자연스럽게 닫음 · 묻거나 반응 기다리는 훅 없이(정말 궁금할 때만 질문)', '끝맺음 = 크랙 끝맺음 규칙(열린 결말·응답거리·돌발 훅)보다 이 방 흐름 먼저', '금지: 양자택일·의향 묻기로 공 넘기기'].forEach(l => fixed.add(l)); fixed.add('사건 = 흐름 속 자연 발생 · 규모는 지금 상황에 맞게'); // 0.3.3까지의 기본 처방 줄
     const own = lines.filter(l => !fixed.has(l) && !l.startsWith('※')); // 덧붙인 정해 둔 처방 줄은 빼고 AI 처방만
     if (own.length && hid(own.join('\n')) !== hid(R.rx)) { R.rx = own.join('\n'); R.rxAt = R.rxSet = at; R.clean = 0; toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
   }
@@ -811,7 +842,7 @@ function closePop() { open = false; mark = null; view = 'main'; wipeAsk = false;
 function head() {
   if (view === 'mark' && mark) { const r = S.rs[S.rs.length - 1 - mark.back]; return `<div class="hd"><span class="ic">${ICON}</span><b>${esc(turnOf(r).replace(/ 답$/, ''))} 답</b><span class="sub">${esc(modelName(r.m))}</span><span style="margin-left:auto;display:flex;gap:4px"><button class="b" data-a="mback" ${mark.back >= Math.min(4, S.rs.length - 1) ? 'disabled' : ''}>‹</button><button class="b" data-a="mfwd" ${mark.back ? '' : 'disabled'}>›</button></span></div>`; }
   const sub = view === 'lang' ? '튄 글자 고치기' : view === 'share' ? '처방 모음에 올리기' : view === 'help' ? '사용법' : view === 'sib' ? '같은 캐릭터 방' : view === 'my' ? '내 기록' : 'v' + VER;
-  return `<div class="hd">${view === 'main' ? `<span class="ic">${ICON}</span>` : '<button class="bk" data-a="back" aria-label="뒤로">‹</button>'}<b>조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}${view === 'main' ? `<a class="sub" href="${RAW}" target="_blank" rel="noopener" title="눌러서 최신 판 받기">${sub}</a>` : `<span class="sub">${sub}</span>`}${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="${esc(newVer)} 업데이트 받기">↑ ${esc(newVer)}</a>` : ''}<button class="x" data-a="close" aria-label="닫기">×</button></div>`
+  return `<div class="hd">${view === 'main' ? `<span class="ic">${ICON}</span>` : '<button class="bk" data-a="back" aria-label="뒤로">‹</button>'}<b data-a="secret" style="cursor:default">조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}${view === 'main' ? `<a class="sub" href="${RAW}" target="_blank" rel="noopener" title="눌러서 최신 판 받기">${sub}</a>` : `<span class="sub">${sub}</span>`}${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="${esc(newVer)} 업데이트 받기">↑ ${esc(newVer)}</a>` : ''}<button class="x" data-a="close" aria-label="닫기">×</button></div>`
     + (view === 'main' ? `<div class="seg">${[['dx', '진단'], ['model', '통계'], ['board', '처방 모음'], ['set', '설정']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>` : '');
 }
 const emph = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>');
@@ -1000,34 +1031,34 @@ function shareHtml() {
 <div class="jnote">인물 이름은 {{char}}, 유저 이름은 {{user}}로 바뀌어요 · 「어떤 때」 한 줄·처방전·모델·숫자만 올라가요 · 이름이 남아 있으면 고치거나 올리지 마세요</div>`;
 }
 function setHtml() {
-  const mode = aiMode(), own = String(LS.get('key', '')).trim(), m = aiModelNow(), won = wonPer();
+  const mode = aiMode(), pv = provNow(), own = keyNow(), m = aiModelNow(), won = wonPer();
   const stOk = /^잘 돼요|쓸 수 있어요/.test(aiSt);
   return `<div class="jcard" style="margin-top:0">
 <div class="tp"><b>AI 진단</b><span class="small">낱말 검사로 못 잡는 버릇까지 AI가 봐요</span></div>
-<div class="h" style="margin-top:12px">Gemini · Vertex 키${own ? `<span class="pl ${isVertex(own) ? "d" : "g"}" style="margin-left:4px">${isVertex(own) ? "Vertex" : "Gemini"}</span>` : ""}</div>
-<div class="jkey" style="margin-top:0"><input type="password" data-k="key" placeholder="AIza… 또는 AQ.…" value="${esc(own)}" autocomplete="off" spellcheck="false"><button data-a="peek" style="background:#fff;color:#221E2E;border:1px solid #E6E1F0">보기</button><button data-a="keysave">저장</button></div>
-<p class="small" style="margin:6px 0 0">Gemini 키(AIza…)는 Google AI Studio, Vertex 키(AQ.…)는 구글 클라우드 콘솔에서 받아요 · 키 모양으로 알아서 골라요 · 한 번 저장하면 이 브라우저에 계속 남아요(기기마다 따로)</p>
-<div class="h">모델</div><select data-k="model" style="width:100%;font:15px/1.4 inherit;padding:9px 10px;border:1px solid #E6E1F0;border-radius:11px;background:#fff;color:#221E2E">${OWN_MODELS.map(([id, n]) => `<option value="${esc(id)}"${id === m ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
-<p class="small" style="margin:6px 0 0">진단 한 번에 약 ${won}원</p>
+<div class="opt" style="margin-top:12px">${Object.entries(PROVS).map(([k, [n]]) => `<button class="${pv === k ? 'on' : ''}" data-a="prov" data-v="${k}">${n}</button>`).join('')}</div><div class="h" style="margin-top:10px">${PROVS[pv][0]} 키</div>
+<div class="jkey" style="margin-top:0"><input type="password" data-k="key" placeholder="${PROVS[pv][2]}" value="${esc(own)}" autocomplete="off" spellcheck="false"><button data-a="peek" style="background:#fff;color:#221E2E;border:1px solid #E6E1F0">보기</button><button data-a="keysave">저장</button></div>
+${pv === 'firebase' ? `<div class="jkey" style="margin-top:6px"><input data-k="fproj" placeholder="프로젝트 ID" value="${esc(LS.get('fproj', ''))}" autocomplete="off" spellcheck="false"></div><div class="jkey" style="margin-top:6px"><input data-k="fapp" placeholder="앱 ID (선택)" value="${esc(LS.get('fapp', ''))}" autocomplete="off" spellcheck="false"><input type="password" data-k="fdbg" placeholder="디버그 토큰 (선택)" value="${esc(LS.get('fdbg', ''))}" autocomplete="off" spellcheck="false"></div>` : ''}<p class="small" style="margin:6px 0 0">${PROVS[pv][3]}에서 받아요</p>
+<div class="h">모델</div><select data-k="model" style="width:100%;font:15px/1.4 inherit;padding:9px 10px;border:1px solid #E6E1F0;border-radius:11px;background:#fff;color:#221E2E">${modelsNow().map(([id, n]) => `<option value="${esc(id)}"${id === m ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
+${won ? `<p class="small" style="margin:6px 0 0">진단 한 번에 약 ${won}원</p>` : ''}
 <div class="jrow" style="margin-top:12px"><div class="t"><small style="color:${aiSt ? (stOk ? '#2E7D57' : aiSt === '확인하는 중…' ? '#6F6981' : '#D2546E') : '#6F6981'};font-weight:700">${esc(aiSt || (own ? '저장됨 · 아직 확인 안 함' : '키를 넣어 주세요'))}</small></div><button class="b" data-a="aitest" ${canAI() ? '' : 'disabled'}>연결 테스트</button></div>
 </div>
 ${spendHtml()}
 <div class="jcard"><div class="tp"><b>언제 볼까요?</b></div>
 <div class="opt">${[['off', '끄기'], ['tap', '누를 때만'], ['auto', '3턴마다']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-a="mode" data-v="${k}">${l}</button>`).join('')}</div>
-<p class="small" style="margin:8px 0 0">3턴마다는 자동 관리가 켜져 있을 때만 돌아요 · 거슬린 문장을 알려 주면 그때도 봐요</p></div>
-${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>모델 버릇 통계에 보태기</b><small>찾은 버릇 종류와 개수만 보내요(예: 울트라챗 · 반복 2) · 대화 글은 안 보내요 · 모이면 처방 모음 탭 맨 위에 모델별로 나와요</small></div><button class="sw${LS.get('shareStats', true) ? ' on' : ''}" data-a="sst" role="switch" aria-label="모델 버릇 통계에 보태기"></button></div></div>` : ''}
-${BOARD ? `<div class="jcard"><div class="tp"><b>관리자</b><span class="small">처방 모음 글 지우기 · 비번은 Apps Script의 ADMIN</span></div><div class="jkey" style="margin-top:6px"><input type="password" data-k="admin" placeholder="관리자 비번" value="${esc(LS.get('admin', ''))}" autocomplete="off" spellcheck="false"><button data-a="adminsave">저장</button></div></div>` : ''}
-<div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>모델 기록·거슬린 문장·이 브라우저의 진단 · 키는 안 지워요</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
+<p class="small" style="margin:8px 0 0">3턴마다는 자동 관리가 켜져 있을 때만</p></div>
+${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>모델 버릇 통계에 보태기</b><small>버릇 숫자만 보내요 · 대화 글은 안 보내요</small></div><button class="sw${LS.get('shareStats', true) ? ' on' : ''}" data-a="sst" role="switch" aria-label="모델 버릇 통계에 보태기"></button></div></div>` : ''}
+${BOARD && adminShow ? `<div class="jcard"><div class="tp"><b>관리자</b><span class="small">처방 모음 글 지우기 · 비번은 Apps Script의 ADMIN</span></div><div class="jkey" style="margin-top:6px"><input type="password" data-k="admin" placeholder="관리자 비번" value="${esc(LS.get('admin', ''))}" autocomplete="off" spellcheck="false"><button data-a="adminsave">저장</button></div></div>` : ''}
+<div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>이 기기 기록 · 키는 그대로</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
 }
-let helpOpen = 'start';
+let helpOpen = 'start', adminShow = false, secretN = 0, secretT = 0;
 function helpHtml() { // 사용법 · 칸마다 눌러서 펼침
   const sec = (id, t, body) => `<div class="hp${helpOpen === id ? ' on' : ''}"><button class="hsum" data-a="helpq" data-v="${id}" aria-expanded="${helpOpen === id}"><b>${t}</b><span class="small" style="margin-left:auto">${helpOpen === id ? '▴' : '▾'}</span></button>${helpOpen === id ? `<div class="hpb">${body}</div>` : ''}</div>`;
   const li = xs => '<ul>' + xs.map(x => `<li>${x}</li>`).join('') + '</ul>';
-  return `<div class="hpi"><b>🩺 조아닥</b> · 조아메모리 자매품<br><span class="small">롤플 방이 굳어 가는 버릇을 찾아서, 그 방에 맞는 처방전을 다음 메시지에 몰래 넣어 줘요. 캐릭터 프롬이 늘 먼저예요.</span></div>`
+  return `<div class="hpi"><b>🩺 조아닥</b> · 조아메모리 자매품<br><span class="small">롤플 방이 굳어 가는 버릇을 찾아서, 그 방에 맞는 처방전을 다음 메시지에 살짝 넣어 줘요. 캐릭터 프롬이 늘 먼저예요.</span></div>`
     + sec('start', '🚀 처음 시작', li(['설정 탭에서 <b>AI 키</b>(Gemini)를 넣고 연결 테스트 · 키가 없어도 기본 버릇은 잡아요', '진단 탭 <b>자동 관리</b>를 켜면 버릇이 보일 때 처방전이 알아서 들어가요', '처음 <b>15턴</b>은 그 방 성격을 알아 가느라 안 봐요', '설정의 <b>모델 버릇 통계에 보태기</b>를 켜 두면 모두의 통계에 숫자만 보태요(대화 글은 안 보내요)']))
-    + sec('dx', '🔍 진단 탭', li(['<b>동그라미</b> = 최근 5턴 중 버릇 나온 턴 수', '<b>제작자 프롬 ✓/✕</b> = 캐릭터 AI가 프롬을 보고 처방이 맞는지 답한 것(20턴쯤마다 몰래 물어봐요)', '<b>조아 고정 설정 ✓/✕</b> = 내가 쓴 고정 설정을 최근 답이 지키는지 · 누르면 항목마다 보여요', '<b>찾은 것</b> ✓ 맞음 · ? 애매 · × 아님 — 애매는 다음 메시지 때 캐릭터 AI에게 몰래 물어서 정해요 · 애매·아님은 통계에서도 빠져요', '<b>처방전</b> · 고정하기 · 올리기 · <b>조아 고정 설정에 넣기</b>(넣으면 조아가 매 턴 넣으니 조아닥은 따로 안 넣어요)', '<b>👎 거슬린 문장</b> = 거슬린 곳을 톡 눌러 알려 주면 다음 처방에 넣어요', '<b>지난 진단</b>은 접혀 있어요 · 눌러서 펼쳐요']))
+    + sec('dx', '🔍 진단 탭', li(['<b>동그라미</b> = 최근 5턴 중 버릇 나온 턴 수', '<b>제작자 프롬 ✓/✕</b> = 2차 검증 · 처방이 캐릭터 설정에 맞는지 캐릭터 AI에게 짧게 물어본 답(20턴쯤마다 한 번)', '<b>조아 고정 설정 ✓/✕</b> = 내가 쓴 고정 설정을 최근 답이 지키는지 · 누르면 항목마다 보여요', '<b>찾은 것</b> ✓ 맞음 · ? 애매 · × 아님 — 애매는 다음 메시지 때 캐릭터 AI에게 물어보고 정해요 · 애매·아님은 통계에서도 빠져요', '<b>처방전</b> · 고정하기 · 올리기 · <b>조아 고정 설정에 넣기</b>(넣으면 조아가 매 턴 넣으니 조아닥은 따로 안 넣어요)', '<b>👎 거슬린 문장</b> = 거슬린 곳을 톡 눌러 알려 주면 다음 처방에 넣어요', '<b>지난 진단</b>은 접혀 있어요 · 눌러서 펼쳐요']))
     + sec('sib', '🪞 같은 캐릭터 방', li(['보관함에서 이 캐릭터의 <b>30턴 넘은 방</b>을 알아서 모아 비교해요(6시간에 한 번 · 다시 읽기는 바로)', '결과 = <b>잘 뽑힘</b>(초록) · <b>무난</b>(파랑) · <b>찐빠 의심</b>(빨강) · 공통 · 이 방만', '<b>★</b> = 잘 뽑힌 방 · <b>빼기</b> = 비교에서 뺌 · <b>프롬 ✓</b> = 캐릭터 AI가 여러 번 맞다고 한 방(가장 믿어요)', '초반은 초반끼리, 진행된 건 턴 수 비슷한 방끼리 · 시작 설정·서사 진행·내가 이끈 변화는 찐빠 아니에요', '분기한 방은 같은 갈래로 묶어 하나만 비교해요']))
-    + sec('stat', '📊 통계 탭', li(['<b>시간대</b> = 조아닥 쓰는 사람들 기록 · 모델·날짜(7일까지) 고르기 · <b>막대를 누르면</b> 그 시간 찐빠', '<b>최근 7일 제일 많은 찐빠</b>', '<b>조아닥 정확도</b> = 찾은 것에 ✓·?·× 누른 걸 모은 것', '<b>모델별 자주 잡힌 버릇</b>', '<b>내 기록 ›</b> = 이 기기에서 잡힌 버릇만']))
+    + sec('stat', '📊 통계 탭', li(['<b>시간대</b> = 조아닥 쓰는 사람들 기록 · 모델·날짜(7일까지) 고르기 · <b>막대를 누르면</b> 그 시간 찐빠 · 설정의 <b>모델 버릇 통계에 보태기</b>를 켜야 내 기록도 같이 모여요', '<b>최근 7일 제일 많은 찐빠</b>', '<b>조아닥 정확도</b> = 찾은 것에 ✓·?·× 누른 걸 모은 것', '<b>모델별 자주 잡힌 버릇</b>', '<b>내 기록 ›</b> = 이 기기에서 잡힌 버릇만']))
     + sec('board', '💊 처방 모음 탭', li(['사람들이 올린 처방전 · 이 모델 / 전체 / 내가 올린 것 · 추천순·최신순', '글마다 <b>올린 날짜·시간</b>과 <b>효과</b>(넣기 전% → 넣은 뒤%)', '<b>이 방에 쓰기</b> · <b>조아에 넣기</b>(지금 방 조아 고정 설정 · 같은 게 있으면 안 넣어요)', '인물 이름은 {{char}}·{{user}}로 바뀌어 올라가요']))
     + sec('catch', '🧪 무엇을 잡나요', li(['<b>키 없이</b> · 질문·양자택일 끝맺음 · 되묻기 · 앞 답 되풀이 · 외국어 튐 · 어미 붕괴 · 시점 튐 · 같은 이모티콘 · 상태창 굳음', '<b>AI 연결하면</b> · 뜬금·억지 사건 · 유저 대신 씀 · 같은 틀 반복 · 말투가 날 섬 · 호칭 바뀜 · 급호감 · 거슬리는 낱말 · 음침한 암시 · 같은 캐릭터 방 비교 · 고정 설정 확인 · 그 방 인물에 맞춘 처방', '같은 모델에서 <b>효과 좋았던 처방</b>을 참고해서 그 모델이 잘 알아듣는 모양으로 써요']))
     + sec('joa', '🤝 조아메모리랑 같이', li(['조아 노트의 줄거리·현재상태는 <b>관계가 변해 온 기록</b>으로만 봐요 · 성격 기준은 제작자 프롬', '캐릭터 AI에게 물을 땐 <b>메모 노트·고정 설정은 기준 아님</b>이라고 따로 말해요', '조아 고정 설정과 겹치는 처방 블록은 조아닥이 안 넣어요(중복 없음)', '조아메모리 6.0.191부터 조아닥 숨은 줄이 조아 기억에 안 섞여요']))
@@ -1054,7 +1085,7 @@ btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); op
 document.addEventListener('pointerdown', e => { if (open && !pop.contains(e.target) && !btn.contains(e.target)) closePop(); }, true);
 document.addEventListener('keydown', e => { if (open && e.key === 'Escape') closePop(); });
 addEventListener('resize', () => { if (open) posPop(); });
-pop.addEventListener('change', e => { const k = e.target.dataset?.k; if (k === 'model') { LS.set('aiModel', e.target.value); aiSt = ''; render(); } else if (k === 'hmodel') { hourM = e.target.value; hourSel = -1; render(); } else if (k === 'hday') { hourDay = +e.target.value; hourSel = -1; render(); } });
+pop.addEventListener('change', e => { const k = e.target.dataset?.k; if (k === 'model') { LS.set('aiModel:' + provNow(), e.target.value); aiSt = ''; render(); } else if (k === 'hmodel') { hourM = e.target.value; hourSel = -1; render(); } else if (k === 'hday') { hourDay = +e.target.value; hourSel = -1; render(); } });
 const selOf = (r, old) => new Set(old ? r.sg.map((g, i) => g.every(p => old.s.includes(p)) ? i : -1).filter(i => i >= 0) : []);
 pop.addEventListener('click', async e => {
   const t = e.target.closest('[data-a]'); if (!t) return;
@@ -1102,6 +1133,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'sibq') sibQ = !sibQ;
   else if (a === 'histq') histOpen = !histOpen;
   else if (a === 'helpq') helpOpen = helpOpen === v ? '' : v;
+  else if (a === 'secret') { secretN = Date.now() - secretT < 2000 ? secretN + 1 : 1; secretT = Date.now(); if (secretN < 5) return; secretN = 0; adminShow = !adminShow; tab = 'set'; view = 'main'; toast(adminShow ? '관리자 칸을 열었어요(설정 맨 아래)' : '관리자 칸을 닫았어요'); }
   else if (a === 'mystat') { view = 'my'; pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'hopen') hourOpen = !hourOpen;
   else if (a === 'hmodel') hourM = v;
@@ -1120,14 +1152,15 @@ pop.addEventListener('click', async e => {
     for (const id of v.split(',')) { amb[id] = [...new Set([...(amb[id] || []), ...ks])]; if (auto[id]) auto[id].c = auto[id].c.filter(c => !ks.includes(c)); }
     const r0 = S.rs.find(x => x.id === v.split(',')[0]), q = (S.R.diag?.items || []).find(x => x.id === r0?.id && ks.includes(x.k))?.q || r0?.ss.find(x => sentCats(x, false).some(k => ks.includes(k))) || r0?.ss[r0.ss.length - 1] || '';
     S.R.ambAsk = { ids: v.split(','), ks, q: String(q).slice(0, 80) };
-    LS.set('auto', auto); saveRoom(); unstat(v.split(',')); fbPost('amb', v.split(','), ks); toast('애매한 걸로 표시했어요 · 통계에서 빼고 다음 메시지 때 캐릭터 AI에게 몰래 물어봐요'); }
+    LS.set('auto', auto); saveRoom(); unstat(v.split(',')); fbPost('amb', v.split(','), ks); toast('애매한 걸로 표시했어요 · 통계에서 빼고 다음 메시지 때 캐릭터 AI에게 물어봐요'); }
   else if (a === 'fdel') { (S.R.ok || (S.R.ok = {}))[v] = 1; const r = S.rs.find(x => x.id === v); fbPost('no', [v], [...(r?.cats || [])]); if (r) r.cats = []; const auto = LS.get('auto', {}); if (auto[v]) { auto[v].c = []; LS.set('auto', auto); } saveRoom(); paintBtn(); unstat([v]); toast('버릇이 아닌 걸로 뺐어요'); }
   else if (a === 'adminsave') { const k = pop.querySelector('input[data-k="admin"]')?.value.trim() || ''; LS.set('admin', k); toast(k ? '관리자 비번을 저장했어요 · 처방 모음 글마다 지우기가 생겨요' : '관리자 비번을 지웠어요'); }
   else if (a === 'adel') { // 화면에서 먼저 빼고(기다림 없음) 서버엔 뒤에서 · 안 되면 알림
     if (B?.rx) B.rx = B.rx.filter(x => x.id !== v); LS.set('bcache', {});
     fetch(BOARD + '?a=del&id=' + encodeURIComponent(v) + '&admin=' + encodeURIComponent(LS.get('admin', ''))).then(r => r.json()).then(j => { if (!j?.ok) throw 0; }).catch(() => toast('못 지웠어요 · 관리자 비번을 확인해 주세요'));
   }
-  else if (a === 'keysave') { const k = pop.querySelector('input[data-k="key"]')?.value.trim() || ''; LS.set('key', k); aiSt = ''; toast(k ? '키를 저장했어요 · 연결 테스트를 눌러 보세요' : '키를 지웠어요'); }
+  else if (a === 'prov') { LS.set('prov', v); aiSt = ''; }
+  else if (a === 'keysave') { const k = pop.querySelector('input[data-k="key"]')?.value.trim() || ''; LS.set(PROVS[provNow()][1], k); for (const f of ['fproj', 'fapp', 'fdbg']) { const x = pop.querySelector(`input[data-k="${f}"]`); if (x) LS.set(f, x.value.trim()); } aiSt = ''; toast(k ? '키를 저장했어요 · 연결 테스트를 눌러 보세요' : '키를 지웠어요'); }
   else if (a === 'peek') { const i = pop.querySelector('input[data-k="key"]'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; t.textContent = i.type === 'password' ? '보기' : '숨기기'; } return; }
   else if (a === 'aitest') { aiTest(); return; }
   else if (a === 'sst') LS.set('shareStats', !LS.get('shareStats', true));
@@ -1164,7 +1197,7 @@ pop.addEventListener('click', async e => {
     if (x) x.l = Math.max(0, x.l + (un ? -1 : 1));
     fetch(BOARD + '?a=' + (un ? 'unlike' : 'like') + '&id=' + encodeURIComponent(v)).catch(() => {});
   }
-  else if (a === 'wipe') { if (!wipeAsk) wipeAsk = true; else { wipeAsk = false; for (const k of Object.keys(localStorage)) if (k.startsWith('joadoc:') && !/^joadoc:(key|aiModel|aiMode|rx|shareStats|liked|admin)$/.test(k)) localStorage.removeItem(k); LS.set('wipedAt', Date.now()); S = null; await analyze(true).catch(() => {}); toast('기록을 지웠어요'); } }
+  else if (a === 'wipe') { if (!wipeAsk) wipeAsk = true; else { wipeAsk = false; for (const k of Object.keys(localStorage)) if (k.startsWith('joadoc:') && !/^joadoc:(key|vkey|ckey|okey|fkey|fproj|fapp|fdbg|prov|aiModel(:\w+)?|aiMode|rx|shareStats|liked|admin)$/.test(k)) localStorage.removeItem(k); LS.set('wipedAt', Date.now()); S = null; await analyze(true).catch(() => {}); toast('기록을 지웠어요'); } }
   render();
 });
 })();
