@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.6
+// @version      0.3.7
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.6', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.7', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -173,7 +173,7 @@ async function analyze(force) {
   for (const r of rs) {
     if (!auto[r.id]) auto[r.id] = { m: r.m, c: r.cats };
     const now = r.ss.map((s, i) => [hash(s), sentCats(s, i === r.ss.length - 1)]), old = R.hs[r.id];
-    if (old && rs.length >= WARM) {
+    if (old && rs.length >= WARM && !R.self?.[r.id]) {
       const keep = new Set(now.map(x => x[0])), gone = old.filter(x => !keep.has(x[0]));
       if (gone.length && gone.length < old.length) user[r.id] = { m: r.m, c: [...new Set([...(user[r.id]?.c || []), ...gone.flatMap(x => x[1].length ? x[1] : ['기타'])])], by: 'edit' };
     }
@@ -190,6 +190,8 @@ async function analyze(force) {
     const b = body(clean(msgText(m))), ss = sents(b), cs = [...new Set(ss.flatMap((s, i) => sentCats(s, i === ss.length - 1)))];
     user[m._id] = { m: m.crackerModel || '', c: cs.length ? cs : ['기타'], by: 'reroll' };
   }
+  R.self = {};
+  if (!LS.get('mig037')) { for (const [id, v] of Object.entries(user)) if (v.by === 'edit' && v.c.length === 1 && v.c[0] === '외국어') delete user[id]; LS.set('mig037', 1); } // 예전에 외국어 고치기가 거슬림으로 잘못 쌓인 것
   const live = new Set(rs.map(r => r.id));
   for (const id of Object.keys(R.hs)) if (!live.has(id)) delete R.hs[id];
   for (const id of Object.keys(R.marks)) if (!live.has(id)) delete R.marks[id];
@@ -198,7 +200,7 @@ async function analyze(force) {
   const users = list.filter(m => m.role === 'user');
   syncRx(R, users); R.seen = Date.now(); if (!S || S.c !== c) pruneRooms();
   const noteMsg = list.find(m => NOTE_RE.test(msgText(m)));
-  takeCheck(R, rs, c); sendStats(R, rs, c);
+  takeCheck(R, rs, c); sendStats(R, rs, c, auto);
   S = { c, rs, base, R, at: Date.now(), list, users, note: noteMsg ? (msgText(noteMsg).match(NOTE_RE) || [])[1] || '' : '' };
   LS.set('c:' + c, R); LS.set('auto', capObj(auto, 4000)); LS.set('user', capObj(user, 3000));
   paintBtn();
@@ -224,7 +226,7 @@ const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는
 사건 = 이야기에 꼭 필요 · 흐름 속에서 자연스럽게 계속 일어남 · 규모는 지금 상황에 맞게
 일상 = 이 세계관·배경에 있을 법한 행사·호출·만남은 갑자기 나와도 그대로
 금지: 뜬금없는 사건사고 / 맥락 없는 제3자 난입 / 음침한 암시·호러로 급변
-[출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 찾은 버릇을 구체적으로(「점검해야」 같은 막연한 말 안 씀 · 제작자 캐릭터 설정은 못 보므로 「설정에 부합·어긋남」이라 말하지 않고 근거는 「이 방 앞쪽 모습」「조아 인물 카드」「지문에 드러난 성격·관계」로) · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게"}],"why":[{"t":"dx 안 **강조한 말** 그대로","w":"그 말의 근거 1~2문장 · 해요체 · 실제로 본 것(몇 번째 답·어느 지문·인물 카드)만"}],"habit":"이 모델 버릇 한 줄 · 없으면 빈 문자열","rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]}}`;
+[출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 찾은 버릇을 구체적으로(「점검해야」 같은 막연한 말 안 씀 · 제작자 캐릭터 설정은 못 보므로 「설정에 부합·어긋남」이라 말하지 않고 근거는 「이 방 앞쪽 모습」「조아 인물 카드」「지문에 드러난 성격·관계」로) · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게"}],"why":[{"t":"dx 안 **강조한 말** 그대로","w":"그 말의 근거 1~2문장 · 해요체 · 실제로 본 것(몇 번째 답·어느 지문·인물 카드)만"}],"rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]}}`;
 
 let aiBusy = false, aiSt = '';
 const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite (기본)'], ['gemini-3.1-flash-lite', '3.1 Flash-Lite (가장 쌈)'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash']];
@@ -381,15 +383,16 @@ let hider = null, hiderT = 0, scrubT = 0;
 const scrubSoon = () => { if (!scrubT) scrubT = setTimeout(() => { scrubT = 0; if (document.body.textContent.includes('조아닥 확인')) scrubCheck(); }, 400); };
 function hideOn(ms = 120000) { if (!hider) { hider = new MutationObserver(scrubSoon); hider.observe(document.body, { childList: true, subtree: true, characterData: true }); } clearTimeout(hiderT); hiderT = setTimeout(hideOff, ms); }
 function hideOff() { clearTimeout(hiderT); if (hider) { hider.disconnect(); hider = null; } }
-function sendStats(R, rs, c) { // 통계: 지나간 답(최근 6개는 AI 진단이 아직 볼 수 있어서 뺌)만 한 번씩 · 글자 패턴+AI가 잡은 것 · ×로 뺀 건 빼고
+function sendStats(R, rs, c, auto) { // 통계: 지나간 답(최근 6개는 AI 진단이 아직 볼 수 있어서 뺌)만 한 번씩 · 글자 패턴+AI가 잡은 것 · ×로 뺀 건 빼고
   if (!LS.get('shareStats', true) || !BOARD || rs.length < WARM) return;
-  const sent = R.sent || (R.sent = {}), fresh = rs.slice(0, -6).filter(r => !sent[r.id] && r.m).slice(-10), by = {};
+  const sent = R.sent2 || (R.sent2 = {}), fresh = rs.slice(0, -6).filter(r => !sent[r.id] && r.m).slice(-10), by = {};
   for (const r of fresh) { sent[r.id] = 1; (by[r.m] || (by[r.m] = [])).push(r); }
-  R.sent = capObj(sent, 300);
+  R.sent2 = capObj(sent, 300); delete R.sent; // 0.3.7: 새 기준으로 다시 셈(서버 seen이 겹치는 건 걸러 줌)
   // rs: 답마다 표시(방+답 id 해시) · 같은 답을 다른 기기에서 또 보내도 서버가 한 번만 셈 · k는 옛 서버용
   for (const [m, xs] of Object.entries(by)) {
-    const k = { _n: xs.length }; for (const r of xs) for (const x of r.cats) k[x] = (k[x] || 0) + 1;
-    boardPost({ t: 'stat', m, k, rs: xs.map(r => ({ h: hash(c + r.id) + hash(r.id + c), k: r.cats })) });
+    const ks = r => R.ok?.[r.id] ? [] : [...new Set([...(auto[r.id]?.c || []), ...r.cats])].filter(x => !R.nok?.[r.id]?.includes(x));
+    const k = { _n: xs.length }; for (const r of xs) for (const x of ks(r)) k[x] = (k[x] || 0) + 1;
+    boardPost({ t: 'stat', m: m + '.v2', k, rs: xs.map(r => ({ h: hash('v2' + c + r.id) + hash(r.id + c), k: ks(r) })) });
   }
 }
 async function takeCheck(R, rs, c) { // 답 끝 확인 줄을 읽고 크랙 답에서 지움(화면 글자도)
@@ -508,6 +511,7 @@ function domSwap(a, b) { // 화면에 보이는 답 글자도 바로 바꿈(새�
 }
 async function undoFix() {
   const u = S?.R.undo; if (!u?.id) return;
+  (S.R.self ||= {})[u.id] = 1; saveRoom();
   try { await api(S.c + '/messages/' + u.id, { method: 'PATCH', body: JSON.stringify({ message: u.raw }) }); }
   catch (_) { toast('되돌리지 못했어요 · 잠시 뒤 다시 해 주세요'); return; }
   const shown = (u.sw || []).filter(([a, b]) => domSwap(a, b)).length;
@@ -517,6 +521,7 @@ async function undoFix() {
 async function langFix() {
   const rr = S.rs.find(x => x.id === lang?.id); if (!rr || !lang.list.length) return;
   const list = lang.list; let next = rr.raw; for (const x of list) next = next.replace(x.s, x.fixed);
+  (S.R.self ||= {})[rr.id] = 1; saveRoom();
   try { await api(S.c + '/messages/' + rr.id, { method: 'PATCH', body: JSON.stringify({ message: next }) }); }
   catch (_) { toast('못 고쳤어요 · 잠시 뒤 다시 해 주세요'); return; }
   S.R.undo = { id: rr.id, raw: rr.raw, sw: list.map(x => [x.fixed, x.s]) }; saveRoom();
@@ -578,7 +583,7 @@ function modelStats(only) {
   const get = m => st[m] || (st[m] = { n: 0, bad: 0, a: {}, u: 0 });
   for (const v of Object.values(auto)) { if (!v.m) continue; const s = get(v.m); s.n++; if (v.c.length) s.bad++; v.c.forEach(k => { s.a[k] = (s.a[k] || 0) + 1; }); }
   for (const v of Object.values(user)) { if (!v.m) continue; const s = get(v.m); s.u++; v.c.forEach(k => { s.a[k] = (s.a[k] || 0) + 2; }); }
-  return Object.entries(st).map(([m, s]) => ({ m, ...s, top: Object.entries(s.a).filter(([k]) => k !== '기타').sort((a, b) => b[1] - a[1]).slice(0, 2) })).sort((a, b) => b.n - a.n);
+  return Object.entries(st).map(([m, s]) => ({ m, ...s, top: Object.entries(s.a).filter(([k]) => k !== '기타' && k !== '모순').sort((a, b) => b[1] - a[1]).slice(0, 2) })).sort((a, b) => b.n - a.n);
 }
 
 /* ---------- 화면 ---------- */
@@ -774,14 +779,14 @@ function modelHtml() {
   const list = [...st.filter(s => s.m === cur), ...st.filter(s => s.m !== cur)].slice(0, 6);
   return seg + `<p class="small" style="margin:0 0 10px">${mScope === 'room' ? '이 방 최근 답만 · 방마다 버릇이 달라서 따로 봐요' : '내가 연 방들을 다 합친 거예요'}</p>` + list.map(s => { const p = Math.round(100 * s.bad / Math.max(1, s.n)); return `<div class="mc${s.m === cur ? ' cur' : ''}"><div class="tp"><b>${esc(modelName(s.m))}</b>${s.m === cur ? '<span class="pl g">지금</span>' : ''}<span class="r">답 ${s.n}${s.u ? ` · 거슬림 ${s.u}` : ''}</span></div>
 <div class="jbar"><i><s style="width:${Math.min(100, p)}%"></s></i><b>${p}%</b></div>
-${s.n < 10 ? '<p>아직 답이 적어서 보는 중이에요.</p>' : `${s.top.length ? `<div class="pls">${s.top.map(([k, v]) => pill(k, ' ' + Math.round(100 * v / s.n) + '%')).join('')}</div>` : '<p>눈에 띄는 버릇 없음 👍</p>'}${hb[s.m]?.length ? `<p>${esc(hb[s.m][0])}</p>` : ''}`}</div>`; }).join('');
+${s.n < 10 ? '<p>아직 답이 적어서 보는 중이에요.</p>' : `${s.top.length ? `<div class="pls">${s.top.map(([k, v]) => pill(k, ' ' + Math.round(100 * v / s.n) + '%')).join('')}</div>` : '<p>눈에 띄는 버릇 없음 👍</p>'}`}</div>`; }).join('');
 }
 function boardHtml() {
   if (!BOARD) return '<div class="jnote" style="margin-top:0">게시판 준비 중이에요 · 곧 열려요</div>';
   if (!B && !bBusy) { boardLoad(); return '<p class="small">불러오는 중…</p>'; }
   if (B?.err) return '<p class="small">게시판을 못 불러왔어요</p><div class="acts"><button class="b" data-a="breload">다시</button></div>';
   const cur = S.rs[S.rs.length - 1]?.m, byM = {};
-  for (const x of (B?.st || [])) { const o = byM[x.m] || (byM[x.m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
+  for (const x of (B?.st || []).filter(x => x.k !== '모순' && /.v2$/.test(x.m)).map(x => ({ ...x, m: x.m.slice(0, -3) }))) { const o = byM[x.m] || (byM[x.m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
   const sm = cur && byM[cur], top3 = sm ? Object.entries(sm.k).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
   const liked = LS.get('liked', {}), pages = B?.pages || 1, p = B?.p || 1, lo = Math.max(1, Math.min(p - 2, pages - 4)), hi = Math.min(pages, lo + 4);
   return `<div class="jcard" style="margin-top:0"><div class="tp"><b>${esc(modelName(cur))}</b><span class="small">랙시들 방에서 자주 잡힌 버릇</span></div>
