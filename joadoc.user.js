@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.4
+// @version      0.3.5
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.4', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.5', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const LS = {
@@ -52,7 +52,7 @@ const HIDDEN = [
   /\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE v3[^\n]*\n[\s\S]*?\n[ \t]*MEMO_NOTE_END(?:"\)|"|-->)/g,
   /\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE_MORE[^\n]*\n[\s\S]*?\n[ \t]*MEMO_NOTE_MORE_END(?:"\)|"|-->)/g,
   /\n*\[\/\/\]: # \(MEMO_NOTE v2[^\n]*\)\n(?:\[\/\/\]: # \([^\n]*\)\n?)*?\[\/\/\]: # \(MEMO_NOTE_END\)/g,
-  /\n*<!--[\s\S]*?-->/g, /\[[^\]\n]*\]\(#\s*(?:"[^"\n]*"|'[^'\n]*')\)/g,/^\[\/\/\]: # .*$/gm,
+  /\n*<!--[\s\S]*?-->/g, /\[[^\]\n]*\]\(#\s*(?:"[^"\n]*"|'[^'\n]*')\)/g, /\n*\[조아닥 확인[^\]]{0,400}\]/g, /^\[\/\/\]: # .*$/gm,
 ];
 const clean = t => HIDDEN.reduce((s, re) => s.replace(re, ''), String(t)).replace(/\n{3,}/g, '\n\n').trim();
 const body = t => t.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '').replace(/^\s*\*\*\[[^\n]*\]\*\*\s*$/gm, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '');
@@ -175,7 +175,7 @@ async function analyze(force) {
   for (const r of rs) {
     if (!auto[r.id]) auto[r.id] = { m: r.m, c: r.cats };
     const now = r.ss.map((s, i) => [hash(s), sentCats(s, i === r.ss.length - 1)]), old = R.hs[r.id];
-    if (old) {
+    if (old && rs.length >= WARM) {
       const keep = new Set(now.map(x => x[0])), gone = old.filter(x => !keep.has(x[0]));
       if (gone.length && gone.length < old.length) user[r.id] = { m: r.m, c: [...new Set([...(user[r.id]?.c || []), ...gone.flatMap(x => x[1].length ? x[1] : ['기타'])])], by: 'edit' };
     }
@@ -188,7 +188,7 @@ async function analyze(force) {
     if (R.nok?.[r.id]) r.cats = r.cats.filter(k => !R.nok[r.id].includes(k));
   }
   for (const m of rerolled) {
-    if (user[m._id]) continue;
+    if (user[m._id] || rs.length < WARM) continue;
     const b = body(clean(msgText(m))), ss = sents(b), cs = [...new Set(ss.flatMap((s, i) => sentCats(s, i === ss.length - 1)))];
     user[m._id] = { m: m.crackerModel || '', c: cs.length ? cs : ['기타'], by: 'reroll' };
   }
@@ -200,7 +200,7 @@ async function analyze(force) {
   const users = list.filter(m => m.role === 'user');
   syncRx(R, users); R.seen = Date.now(); if (!S || S.c !== c) pruneRooms();
   const noteMsg = list.find(m => NOTE_RE.test(msgText(m)));
-  takeCheck(R, rs, c);
+  takeCheck(R, rs, c); sendStats(R, rs, c);
   S = { c, rs, base, R, at: Date.now(), list, users, note: noteMsg ? (msgText(noteMsg).match(NOTE_RE) || [])[1] || '' : '' };
   LS.set('c:' + c, R); LS.set('auto', capObj(auto, 4000)); LS.set('user', capObj(user, 3000));
   paintBtn();
@@ -325,14 +325,6 @@ async function diagnose(why) {
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
     const auto = LS.get('auto', {}); for (const it of items) { if (R.ok?.[it.id]) continue; const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.c.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
     if (o.names && typeof o.names === 'object') R.names = { user: String(o.names.user || '').slice(0, 30), chars: (Array.isArray(o.names.chars) ? o.names.chars : []).map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 12) };
-    // 통계: 아직 안 보낸 답만 한 번씩 · 글자 패턴으로 잡힌 것(외국어·양자택일 등)과 AI가 잡은 것 다 · ×로 뺀 답은 빼고
-    if (LS.get('shareStats', true) && BOARD) {
-      const sent = R.sent || (R.sent = {}), fresh = recent.filter(r => !sent[r.id]), k = { _n: fresh.length };
-      for (const r of fresh) { sent[r.id] = 1; if (R.ok?.[r.id]) continue; for (const c of new Set([...r.cats, ...items.filter(it => it.id === r.id).map(it => it.k)])) k[c] = (k[c] || 0) + 1; }
-      R.sent = capObj(sent, 300);
-      // rs: 답마다 표시(방+답 id 해시) · 같은 답을 다른 기기에서 또 보내도 서버가 한 번만 셈 · k는 옛 서버용
-      if (fresh.length) boardPost({ t: 'stat', m: R.diag.model, k, rs: fresh.map(r => ({ h: hash(c + r.id) + hash(r.id + c), k: R.ok?.[r.id] ? [] : [...new Set([...r.cats, ...items.filter(it => it.id === r.id).map(it => it.k)])] })) });
-    }
     const habit = String(o.habit || '').trim(); if (habit) { const h = LS.get('habit', {}), m = R.diag.model; h[m] = [habit, ...(h[m] || []).filter(x => x !== habit)].slice(0, 3); LS.set('habit', h); }
     LS.set('c:' + c, R);
     await analyze(true).catch(() => {});
@@ -373,12 +365,12 @@ const askFar = () => { const i = S.rs.findIndex(r => r.id === S.R.askId); return
 const ASK_TAIL = " 이번 답 맨 끝 새 줄에 [ ](# '조아닥 확인: 맞음') 또는 [ ](# '조아닥 확인: 어긋남 · 이유 한 줄(30자 안쪽)') 하나만 이 꼴 그대로 · 설명·프롬 내용 쓰지 않음";
 const askLine = () => S.R.rx ? ASK_LINE : `※ 조아닥이 이 방을 「${String(S.R.askDx || '').replace(/["」]/g, '')}」로 봤는데 캐릭터 프롬과 지금까지의 서사·관계에 자연스럽게 맞는지 보고,` + ASK_TAIL;
 const ASK_LINE = '※ 위 처방 중 말투·성격·호칭·양식에 관한 줄이 캐릭터 프롬과 지금까지의 서사·관계에 자연스럽게 맞는지 보고,' + ASK_TAIL;
-const CHECK_RE = /\n*(?:\[ ?\]\(#\s*['"]조아닥 확인:?\s*([^'"\n]{0,400})['"]\)|\[조아닥 확인:?\s*([^\]]{0,400})\])/; // 숨은 꼴 · 옛 꼴 둘 다
-const SCRUB_RE = /\[ ?\]\(#\s*['"]조아닥 확인[^\n]{0,400}?['"]\)|\[조아닥 확인[^\]\n]{0,400}\]/g;
+const CHECK_RE = /\n*(?:\[ ?\]\(#\s*['"‘’“”]조아닥 확인\s*:?\s*([^'"‘’“”\n]{0,400})['"‘’“”]\)|\[조아닥 확인\s*:?\s*([^\]]{0,400})\])/; // 숨은 꼴 · 옛 꼴 둘 다
+const SCRUB_RE = /\[ ?\]\(#\s*['"‘’“”]조아닥 확인[^\n]{0,400}?['"‘’“”]\)|\[조아닥 확인[^\]\n]{0,400}\]/g;
 const scrubCheck = () => { // 확인 줄이 여러 글 조각으로 나뉘어 있어도 이어 붙여 찾아서 그 자리만 지움
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), ns = [];
   for (let n; (n = w.nextNode());) if (!pop.contains(n)) ns.push(n);
-  const all = ns.map(n => n.nodeValue).join(''); if (!all.includes('조아닥')) return;
+  const all = ns.map(n => n.nodeValue).join(''); if (!all.includes('조아닥 확인')) return;
   const cuts = [...all.matchAll(SCRUB_RE)].map(m => [m.index, m.index + m[0].length]); if (!cuts.length) return;
   let off = 0;
   for (const n of ns) {
@@ -387,14 +379,26 @@ const scrubCheck = () => { // 확인 줄이 여러 글 조각으로 나뉘어 �
     if (out !== v) n.nodeValue = out; off = end;
   }
 };
-let hider = null, hiderT = 0;
-function hideOn() { if (!hider) { hider = new MutationObserver(scrubCheck); hider.observe(document.body, { childList: true, subtree: true, characterData: true }); } clearTimeout(hiderT); hiderT = setTimeout(hideOff, 120000); }
+let hider = null, hiderT = 0, scrubT = 0;
+const scrubSoon = () => { if (!scrubT) scrubT = setTimeout(() => { scrubT = 0; if (document.body.textContent.includes('조아닥 확인')) scrubCheck(); }, 400); };
+function hideOn(ms = 120000) { if (!hider) { hider = new MutationObserver(scrubSoon); hider.observe(document.body, { childList: true, subtree: true, characterData: true }); } clearTimeout(hiderT); hiderT = setTimeout(hideOff, ms); }
 function hideOff() { clearTimeout(hiderT); if (hider) { hider.disconnect(); hider = null; } }
+function sendStats(R, rs, c) { // 통계: 지나간 답(최근 6개는 AI 진단이 아직 볼 수 있어서 뺌)만 한 번씩 · 글자 패턴+AI가 잡은 것 · ×로 뺀 건 빼고
+  if (!LS.get('shareStats', true) || !BOARD || rs.length < WARM) return;
+  const sent = R.sent || (R.sent = {}), fresh = rs.slice(0, -6).filter(r => !sent[r.id] && r.m).slice(-10), by = {};
+  for (const r of fresh) { sent[r.id] = 1; (by[r.m] || (by[r.m] = [])).push(r); }
+  R.sent = capObj(sent, 300);
+  // rs: 답마다 표시(방+답 id 해시) · 같은 답을 다른 기기에서 또 보내도 서버가 한 번만 셈 · k는 옛 서버용
+  for (const [m, xs] of Object.entries(by)) {
+    const k = { _n: xs.length }; for (const r of xs) for (const x of r.cats) k[x] = (k[x] || 0) + 1;
+    boardPost({ t: 'stat', m, k, rs: xs.map(r => ({ h: hash(c + r.id) + hash(r.id + c), k: r.cats })) });
+  }
+}
 async function takeCheck(R, rs, c) { // 답 끝 확인 줄을 읽고 크랙 답에서 지움(화면 글자도)
   const r = rs.slice(-3).reverse().find(x => CHECK_RE.test(x.raw)), m = r && r.raw.match(CHECK_RE); if (!m) return; // 지우기가 실패해 남은 줄도 다음에 다시 지움
-  const say = (m[1] ?? m[2]).replace(/\s+/g, ' ').trim(), ok = /^맞음/.test(say), next = r.raw.replace(CHECK_RE, '');
+  const say = (m[1] ?? m[2]).replace(/\s+/g, ' ').replace(/^[:\s]+/, '').trim(), ok = /^맞음/.test(say), next = r.raw.replace(CHECK_RE, '');
   try { await api(c + '/messages/' + r.id, { method: 'PATCH', body: JSON.stringify({ message: next }) }); } catch (_) { return; }
-  scrubCheck(); hideOff();
+  scrubCheck(); hideOn(30 * 60e3); // 크랙은 고친 글을 새로고침 전까지 모름 · 다시 그릴 때 또 지움
   R.rxCheck = { ok, say: say.slice(0, 80), at: Date.now() };
   R.checks = [{ ok, say: say.slice(0, 80), rx: R.askMode === 'dx' ? '진단: ' + (R.askDx || '') : String(R.rx || '').split('\n').filter(l => l.startsWith('금지')).join(' / ').slice(0, 160) }, ...(R.checks || [])].slice(0, 5); // 쭉 모아 두고 다음 진단에 참고
   if (R.askMode === 'dx') { if (R.diag) R.diag.chk = { ok, say: say.slice(0, 60) }; }
@@ -822,7 +826,7 @@ ${spendHtml()}
 <div class="jcard"><div class="tp"><b>언제 볼까요?</b></div>
 <div class="opt">${[['off', '끄기'], ['tap', '누를 때만'], ['auto', '3턴마다']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-a="mode" data-v="${k}">${l}</button>`).join('')}</div>
 <p class="small" style="margin:8px 0 0">3턴마다는 자동 관리가 켜져 있을 때만 돌아요 · 거슬린 문장을 알려 주면 그때도 봐요</p></div>
-${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>모델 버릇 통계에 보태기</b><small>AI 진단이 찾은 버릇 종류와 개수만 보내요(예: 울트라챗 · 반복 2) · 대화 글은 안 보내요 · 모이면 처방 모음 탭 맨 위에 모델별로 나와요</small></div><button class="sw${LS.get('shareStats', true) ? ' on' : ''}" data-a="sst" role="switch" aria-label="모델 버릇 통계에 보태기"></button></div></div>` : ''}
+${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>모델 버릇 통계에 보태기</b><small>찾은 버릇 종류와 개수만 보내요(예: 울트라챗 · 반복 2) · 대화 글은 안 보내요 · 모이면 처방 모음 탭 맨 위에 모델별로 나와요</small></div><button class="sw${LS.get('shareStats', true) ? ' on' : ''}" data-a="sst" role="switch" aria-label="모델 버릇 통계에 보태기"></button></div></div>` : ''}
 <div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>모델 기록·거슬린 문장·이 브라우저의 진단 · 키는 안 지워요</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
 }
 function helpHtml() {
