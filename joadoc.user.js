@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.11
+// @version      0.3.12
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -15,7 +15,7 @@ if (window.__joadoc) return; window.__joadoc = 1;
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.11', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.12', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -621,7 +621,7 @@ async function tidyOld() {
 }
 
 let lang = null; // { id, busy, err, list: [{ s, w, mean, fixed }] }
-const LANG_SYS = '[조아닥] 한국어 롤플 문장에 섞여 튄 외국 글자를 고친다. 이야기를 이어 쓰지 않는다.\n[출력] JSON 하나만: {"list":[{"n":문장 번호,"w":"튄 글자 그대로","mean":"그 글자 뜻 · 한국어 짧게","fixed":"고친 문장"}]}\n[고치는 법] 튄 글자만 앞뒤 맥락에 맞는 한국어로 바꿈 · 나머지는 한 글자도 안 바꿈 · 캐릭터가 일부러 하는 외국어 대사는 그대로';
+const LANG_SYS = '[조아닥] 한국어 롤플 문장에 섞여 튄 외국 글자를 고친다. 이야기를 이어 쓰지 않는다.\n[출력] JSON 하나만: {"list":[{"n":문장 번호,"w":"튄 글자 그대로","mean":"그 글자 뜻 · 한국어 짧게","fixed":"고친 문장"}]}\n[고치는 법] 튄 글자만 앞뒤 맥락에 맞는 한국어로 바꿈 · 바로 붙은 조사·어미는 받침에 맞게 같이 고침(예: семья야 → 가족이야 · 사랑ㄴ → 사랑은) · 그 밖엔 한 글자도 안 바꿈 · 캐릭터가 일부러 하는 외국어 대사는 그대로';
 async function langOpen(id) {
   const rr = S.rs.find(x => x.id === id); if (!rr) return;
   const ss = rr.ss.filter(x => RE_FOREIGN.test(x) && rr.raw.includes(x)).slice(0, 6);
@@ -906,7 +906,7 @@ ${rx.text ? `<div class="rx" style="margin-top:0">${rxHtml(rx.text)}</div>
 <div class="acts">${rx.from === 'ai' ? `<button class="b" data-a="pin">${R.rxPin ? '고정 풀기' : '고정하기'}</button>${BOARD ? '<button class="b" data-a="share">올리기</button>' : ''}${R.joaRx === hash(rx.text) ? '<span class="pl g" style="align-self:center">조아에 넣음</span>' : '<button class="b" data-a="tojoa">조아 고정 설정에 넣기</button>'}` : '<span class="small">기본 처방 · AI 진단을 켜면 이 방 인물 이름을 넣어서 써요</span>'}</div>` : `<p class="small" style="margin:0">버릇이 보이면 이 방에 맞는 처방전이 여기 생겨요.</p>`}
 ${R.undo?.id && rs.slice(-15).some(r => r.id === R.undo.id) ? `<div class="acts" style="margin-top:10px"><button class="b" data-a="undo">${esc(turnOf(rs.find(r => r.id === R.undo.id)))} 튄 글자 고친 거 되돌리기</button></div>` : ''}${found.length ? `<div class="h">찾은 것<span class="r">${found.length}개</span></div>${found.slice(fp * 5, fp * 5 + 5).map(({ r, ks, box, w, lo, ids }) => { const it = !box && (R.diag?.items || []).find(x => x.id === r.id && ks.includes(x.k)); const q = box ? `${w || CATS[box]} · ${ids.length + 2}답 연속 ${box === '이모티콘' ? '같은 이모티콘' : '같은 상태창'}` : it?.q || r.ss.find(s => sentCats(s, s === r.ss[r.ss.length - 1]).some(k => ks.includes(k))) || r.ss[r.ss.length - 1] || ''; return `<div class="it"><div class="tp">${ks.slice(0, 3).map(k => { const w = k === '기타' && (R.diag?.items || []).find(x => x.id === r.id && x.k === '기타')?.w; return pill(k, w ? ' · ' + esc(w) : ''); }).join('')}<span class="tn">${esc(box ? spanTurns(rs[Math.max(0, lo - 2)], r) : turnOf(r))}</span><span class="fxs"><button class="fx${ids.every(id => S.R.okc?.[id]) ? ' on' : ''}" data-a="fok" data-v="${ids.join(',')}" aria-label="버릇 맞음">✓</button><button class="fx${ids.some(id => ks.some(k => S.R.amb?.[id]?.includes(k))) ? ' on' : ''}" data-a="famb" data-v="${ids.join(',')}" data-ks="${ks.join(',')}" aria-label="애매 · 통계에서 뺌">?</button><button class="fx" data-a="fdel" data-v="${ids.join(',')}"${box ? ` data-k="${box}"` : ''} aria-label="버릇 아님 · 빼기">×</button></span></div><div class="q">${esc(q)}</div>${ks.includes('외국어') ? `<div class="acts" style="margin-top:6px"><button class="b" data-a="lang" data-v="${r.id}">뜻 보고 고치기</button></div>` : ''}</div>`; }).join('')}${fpn > 1 ? `<div class="pg" style="margin-top:4px">${Array.from({ length: fpn }, (_, i) => `<button class="${i === fp ? 'on' : ''}" data-a="fp" data-v="${i}">${i + 1}</button>`).join('')}</div>` : ''}` : ''}
 ${sibRow()}
-${(R.hist || []).length > 1 ? `<button class="hsum h" data-a="histq" aria-expanded="${histOpen}" style="margin-top:16px"><b>지난 진단</b><span class="small">${R.hist.length - 1}개</span><span class="small" style="margin-left:auto">${histOpen ? '▴' : '▾'}</span></button>${histOpen ? `<div class="log">${R.hist.slice(1).map(h => `<div><span>${esc(h.t)}</span>${esc(h.dx)}</div>`).join('')}</div>` : ''}` : ''}`;
+<p class="small" style="margin:14px 2px 0;color:#A9A4B5">⚠️ AI 진단이라 정확하지 않을 수 있어요 · 참고용</p>${(R.hist || []).length > 1 ? `<button class="hsum h" data-a="histq" aria-expanded="${histOpen}" style="margin-top:16px"><b>지난 진단</b><span class="small">${R.hist.length - 1}개</span><span class="small" style="margin-left:auto">${histOpen ? '▴' : '▾'}</span></button>${histOpen ? `<div class="log">${R.hist.slice(1).map(h => `<div><span>${esc(h.t)}</span>${esc(h.dx)}</div>`).join('')}</div>` : ''}` : ''}`;
 }
 const SIB_NOTE = '다른 방들과 비교한 짐작이라 틀릴 수 있어요(시작 설정·찐빠 방 차이) · 성격은 캐릭터 AI의 프롬 확인이 더 정확해요.';
 let sibQ = false;
@@ -1054,7 +1054,7 @@ let helpOpen = 'start', adminShow = false, secretN = 0, secretT = 0;
 function helpHtml() { // 사용법 · 칸마다 눌러서 펼침
   const sec = (id, t, body) => `<div class="hp${helpOpen === id ? ' on' : ''}"><button class="hsum" data-a="helpq" data-v="${id}" aria-expanded="${helpOpen === id}"><b>${t}</b><span class="small" style="margin-left:auto">${helpOpen === id ? '▴' : '▾'}</span></button>${helpOpen === id ? `<div class="hpb">${body}</div>` : ''}</div>`;
   const li = xs => '<ul>' + xs.map(x => `<li>${x}</li>`).join('') + '</ul>';
-  return `<div class="hpi"><b>🩺 조아닥</b> · 조아메모리 자매품<br><span class="small">롤플 방이 굳어 가는 버릇을 찾아서, 그 방에 맞는 처방전을 다음 메시지에 살짝 넣어 줘요. 캐릭터 프롬이 늘 먼저예요.</span></div>`
+  return `<div class="hpi"><b>🩺 조아닥</b> · 조아메모리 자매품<br><span class="small">롤플 방이 굳어 가는 버릇을 찾아서, 그 방에 맞는 처방전을 다음 메시지에 살짝 넣어 줘요. 캐릭터 프롬이 늘 먼저예요.</span><br><span class="small" style="color:#D2546E;font-weight:700">⚠️ AI라 정확하지 않을 수 있어요 · 참고용으로만 써 주세요</span></div>`
     + sec('start', '🚀 처음 시작', li(['설정 탭에서 <b>AI 키</b>(Gemini)를 넣고 연결 테스트 · 키가 없어도 기본 버릇은 잡아요', '진단 탭 <b>자동 관리</b>를 켜면 버릇이 보일 때 처방전이 알아서 들어가요', '처음 <b>15턴</b>은 그 방 성격을 알아 가느라 안 봐요', '설정의 <b>모델 버릇 통계에 보태기</b>를 켜 두면 모두의 통계에 숫자만 보태요(대화 글은 안 보내요)']))
     + sec('dx', '🔍 진단 탭', li(['<b>동그라미</b> = 최근 5턴 중 버릇 나온 턴 수', '<b>제작자 프롬 ✓/✕</b> = 2차 검증 · 처방이 캐릭터 설정에 맞는지 캐릭터 AI에게 짧게 물어본 답(20턴쯤마다 한 번)', '<b>조아 고정 설정 ✓/✕</b> = 내가 쓴 고정 설정을 최근 답이 지키는지 · 누르면 항목마다 보여요', '<b>찾은 것</b> ✓ 맞음 · ? 애매 · × 아님 — 애매는 다음 메시지 때 캐릭터 AI에게 물어보고 정해요 · 애매·아님은 통계에서도 빠져요', '<b>처방전</b> · 고정하기 · 올리기 · <b>조아 고정 설정에 넣기</b>(넣으면 조아가 매 턴 넣으니 조아닥은 따로 안 넣어요)', '<b>👎 거슬린 문장</b> = 거슬린 곳을 톡 눌러 알려 주면 다음 처방에 넣어요', '<b>지난 진단</b>은 접혀 있어요 · 눌러서 펼쳐요']))
     + sec('sib', '🪞 같은 캐릭터 방', li(['보관함에서 이 캐릭터의 <b>30턴 넘은 방</b>을 알아서 모아 비교해요(6시간에 한 번 · 다시 읽기는 바로)', '결과 = <b>잘 뽑힘</b>(초록) · <b>무난</b>(파랑) · <b>찐빠 의심</b>(빨강) · 공통 · 이 방만', '<b>★</b> = 잘 뽑힌 방 · <b>빼기</b> = 비교에서 뺌 · <b>프롬 ✓</b> = 캐릭터 AI가 여러 번 맞다고 한 방(가장 믿어요)', '초반은 초반끼리, 진행된 건 턴 수 비슷한 방끼리 · 시작 설정·서사 진행·내가 이끈 변화는 찐빠 아니에요', '분기한 방은 같은 갈래로 묶어 하나만 비교해요']))
