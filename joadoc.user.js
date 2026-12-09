@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.21
+// @version      0.3.22
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -12,11 +12,12 @@
 (() => {
 'use strict';
 if (window.__joadoc) return; window.__joadoc = 1;
-try { for (const k of Object.keys(localStorage)) if (/^joadoc:sibAI\d*$/.test(k)) localStorage.removeItem(k); } catch (_) {} // 옛 방 전체 판정 칸(판정 방식이 바뀌어 다시 봄 · 자리만 차지)
+try { for (const k of Object.keys(localStorage)) if (/^joadoc:sibAI\d*$/.test(k)) localStorage.removeItem(k); } catch (_) {}
+try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); let ch = 0; for (const x of Object.values(sj)) for (const [id, v] of Object.entries(x || {})) if ((v.j || []).some(j => /MEMO_|MO_STY|조아닥 (확인|처방)/.test(j.q || ''))) { delete x[id]; ch = 1; } if (ch) localStorage.setItem('joadoc:sibJudge', JSON.stringify(sj)); } catch (_) {} // 조아 숨은 줄을 깨진 글로 잡은 옛 판정은 지움(다시 판정하면 제대로) // 옛 방 전체 판정 칸(판정 방식이 바뀌어 다시 봄 · 자리만 차지)
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.21', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.22', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -85,6 +86,7 @@ const HIDDEN = [
   /\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE v3[^\n]*\n[\s\S]*?\n[ \t]*MEMO_NOTE_END(?:"\)|"|-->)/g,
   /\n*(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE_MORE[^\n]*\n[\s\S]*?\n[ \t]*MEMO_NOTE_MORE_END(?:"\)|"|-->)/g,
   /\n*\[\/\/\]: # \(MEMO_NOTE v2[^\n]*\)\n(?:\[\/\/\]: # \([^\n]*\)\n?)*?\[\/\/\]: # \(MEMO_NOTE_END\)/g,
+  /\n*\[[^\]\n]*\]\(#\s*"MEMO_[A-Z_]+[\s\S]*?"\)/g, /\n*\[\/\/\]: # "MEMO_[A-Z_]+[\s\S]*?"(?=[ \t]*(?:\n|$))/g, // 조아메모리 숨은 줄 여러 줄짜리(문체 보정 MEMO_STY 등) · 우리 것이라 찐빠 아님
   /\n*<!--[\s\S]*?-->/g, /\[[^\]\n]*\]\(#\s*(?:"[^"\n]*"|'[^'\n]*')\)/g, /\n*\[조아닥 확인[^\]]{0,400}\]/g, /^[ \t]*\[\/\/\]:[ \t]*(?:#|<>).*$/gm, // 마크다운 숨은 줄(#( 붙여 쓴 것도) · 화면에 안 보여 외국어 튐으로 세면 안 됨
 ];
 const clean = t => HIDDEN.reduce((s, re) => s.replace(re, ''), String(t)).replace(/\n{3,}/g, '\n\n').trim();
@@ -250,7 +252,7 @@ const SIBJ_SYS = `[조아닥] 롤플 방 하나를 처음부터 끝까지 훑어
 - 캐붕: 인물 성격·말투·호칭이 앞 턴·기준 방과 딴판
 - 강압: 계기 없이 억지·강제·협박·폭력으로 밀어붙임 · 유저가 이끌거나 받아 준 장면 안의 거친 행동은 강압 아님 · 평균 모습에 그런 성향이 있는 인물은 그만큼은 원래 모습(찐빠 아님) · 평균보다 훨씬 심하거나, 원래 안 그런 인물이 갑자기 그럴 때만
 - 사칭: 유저 캐릭터의 대사·행동·생각을 AI가 지어냄(유저 글을 그대로 옮긴 건 아님)
-- 이름: 인물 이름·성이 틀리거나 바뀜·뒤섞임(평균 모습의 풀네임과 다름) · 한 인물의 콜사인·코드네임·별명을 다른 인물이 쓰거나 그렇게 불림
+- 이름: 인물 이름·성이 틀리거나 바뀜·뒤섞임(평균 모습의 풀네임과 다름) · 한 인물의 콜사인·코드네임·별명을 다른 인물이 쓰거나 그렇게 불림 · 줄인 이름·애칭(앞부분이 같은 것)·작품에서 쓰는 별명은 틀림 아님
 - 외형: 인물 외형(눈·머리·키·체격 등)이 평균 모습·앞 턴과 다르게 나옴
 - 설정: 제작자 설정·앞 턴과 다른 설정을 AI가 맘대로 지어냄 · 기억 엉킴
 - 깨진 글: 깨진 글자·외국어 섞임 · 숨은 지시문·설정 노트가 답에 그대로 나옴 · 영어 대사 옆 괄호 번역이 엉터리(구어·욕·관용구를 말 그대로 옮겨 뜻이 틀림)
@@ -259,7 +261,7 @@ const SIBJ_SYS = `[조아닥] 롤플 방 하나를 처음부터 끝까지 훑어
 인물 기준 = [인물별 평균 모습] · 그 인물이 평균과 다르게 굴면 계기 턴이 없는 한 캐붕 · 평균 모습은 제작자 프롬이 아니므로 w에 「프롬·설정과 다름」이라 쓰지 않고 「평균 모습과 다름(무엇)」으로 씀.
 판정 = 찐빠 의심(위 튄 곳이 하나라도 뚜렷함) · 무난(작은 어긋남뿐) · 잘 뽑힘(처음부터 끝까지 인물마다 맞고 튄 곳 없음) · 근거 없이 잘 뽑힘 주지 않음.
 [출력] JSON 하나만: {"v":"잘 뽑힘|무난|찐빠 의심","w":"근거 한 줄 · 해요체 · 어느 인물","jumps":[{"t":턴 번호,"k":"급전개|캐붕|강압|사칭|이름|외형|설정|깨진 글|서사 무시","who":"인물","q":"AI 답 원문 그대로 짧게(유저 글 인용 안 함)"}],"note":[{"q":"[조아 노트] 속 틀린 줄 원문 짧게","w":"평균 모습·앞 턴과 무엇이 다른지"}]}
-[조아 노트]는 AI 답을 정리한 기록이라 AI가 잘못 나온 외형·이름·설정을 그대로 적었을 수 있음 · 노트를 기준으로 믿지 않음 · 평균 모습·제작자 프롬 단서·이 방 앞쪽과 어긋나는 노트 줄만 note에(없으면 빈 배열) · 노트가 틀려서 그대로 이어진 턴도 찐빠(설정)로 잡음.`;
+[조아 노트]에 적힌 호칭·별명(「」)은 서사로 굳은 것이라 이름 틀림 아님 · [조아 노트]는 AI 답을 정리한 기록이라 AI가 잘못 나온 외형·이름·설정을 그대로 적었을 수 있음 · 노트를 기준으로 믿지 않음 · 평균 모습·제작자 프롬 단서·이 방 앞쪽과 어긋나는 노트 줄만 note에(없으면 빈 배열) · 노트가 틀려서 그대로 이어진 턴도 찐빠(설정)로 잡음.`;
 const VERIFY_SYS = `[조아닥] 다른 AI가 롤플 방에서 찐빠(서버가 이상하게 뽑은 곳)로 잡은 항목을 하나씩 다시 검토한다. 이야기를 이어 쓰지 않는다.
 항목마다 그 턴 유저 글 전체·바로 앞 턴 AI 답 끝·그 턴 AI 답·그 인물 평균 모습을 보고 고름:
 맞음 = 정말 서버가 튄 것(유저 글·앞 흐름·평균 모습 어디에도 계기 없음)
@@ -304,6 +306,10 @@ function roomSpk(rs, known = []) { // 방 하나에서 인물마다 대사·지�
 // 서버 튐 외국어: 지문·대사 문장 속에서 한글 낱말에 붙은 한자·가나·키릴·태국·아랍 글자(押박 · พอดี게 · ラ울) · 상태창·양식 줄(└ [ + / : 줄 · 코드 상자)은 뺌
 const OUT_RE = /OOC|\(\(|\)\)|시뮬|\bIF\b|만약에?|분석|정리해|알려\s?줘|보고서|에피소드|버전|써\s?줘|보여\s?줘|오류\s?점검|점검|검수|체크해/i; // 유저가 롤플 밖으로 시킨 턴(그 답은 찐빠 아님)
 const glitchOf = b => { for (const l of String(b).replace(/```[\s\S]*?```/g, '').split('\n')) { if (l.trim().length < 25 || /[\u{1F300}-\u{1FAFF}☀-➿]/u.test(l) || /^[\s>*\-└├│|［\[【#•·]/.test(l) ||(l.match(/[\/+:：|\[\]]/g) || []).length >= 2) continue; const m = l.match(/[가-힣]+[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]+[가-힣]*|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]+[가-힣]+|[぀-ヿЀ-ӿ฀-๿؀-ۿ]{2,}/); if (m) { const i = l.indexOf(m[0]); return l.slice(Math.max(0, i - 12), i + m[0].length + 12).trim().slice(0, 40); } } return ''; };
+const nickOf = (q, names) => { // 줄인 이름·애칭(앞부분이 같은 말 · 한글 2자·영어 3자 넘게 겹침)은 이름 틀림 아님
+  const ws = String(q).match(/[가-힣]{2,}|[A-Za-z]{3,}/g) || [], pre = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i].toLowerCase() === b[i].toLowerCase()) i++; return i; };
+  const parts = names.flatMap(n => String(n).split(/\s+/)).filter(Boolean), base = w => w.replace(/(?:에게|한테|은|는|이|가|을|를|의|아|야|씨)$/, '');
+  return ws.map(base).some(w => w.length >= 2 && !parts.includes(w) && parts.some(p => pre(p, w) >= (/[가-힣]/.test(w) ? 2 : 3) || (/[가-힣]/.test(w) && p.length >= 3 && p.endsWith(w)) || (/[가-힣]/.test(w) && /[가-힣]/.test(p) && w[0] === p[0] && w.length <= p.length))); }; // 이미 있는 다른 이름·성(예: 다른 인물 성)을 쓴 건 별명 아님 → 그대로 잡음
 const seriesOf = ch => { const t = String(ch?.story?.name || ch?.character?.name || ''), m = t.match(/^(.+?)\s*[：:]/); return m ? m[1].trim() + '|' + (ch?.story?.creator?._id || ch?.story?.userId || ch?.character?.creator?._id || '') : ''; }; // 같은 시리즈(제목 앞쪽+만든 사람)만 · 이름 같아도 다른 작품이면 다른 인물
 function profInput(rooms) { // 인물마다 방 번호별 대사·지문
   const P = {};
@@ -369,7 +375,7 @@ async function sibJudgeAll(every = false) {
         const oc = jparse(await slot(() => askAI(SIBJ_SYS, head + info + '\n[이 방 · ' + rm.n + '턴' + (xs.length > JUDGE_CHUNK ? ` · 이번엔 ${s0 + 1}~${Math.min(xs.length, s0 + JUDGE_CHUNK)}턴` : '') + ']\n' + roomLine(xs.slice(s0, s0 + JUDGE_CHUNK), s0))).catch(() => (fail++, 'null')));
         if (/^(잘 뽑힘|무난|찐빠 의심)$/.test(String(oc?.v || '').trim())) { oc.v = oc.v.trim();
           const nz = t => String(t || '').replace(/[\s*"“”「」『』'.,!?…~]/g, ''), byUser = x => { const q = nz(x.q).slice(0, 30), t = Number(x.t) || 0; return q.length >= 4 && [t - 1, t, t - 2].some(i => nz(xs[i]?.u).includes(q)); }; // 유저 글을 인용한 건 유저가 이끈 것
-          const js0 = Array.isArray(oc.jumps) ? oc.jumps : [], js1 = js0.filter(x => x && !byUser(x) && !(x.k === '깨진 글' && !String(x.q || '').trim()) && !(x.k === '이름' && calls.some(([n]) => String(x.q || '').includes(n))) &&!(x.k === '사칭' && x.who && ((rm.pn && !x.who.includes(rm.pn) && !rm.pn.includes(x.who)) || (hero && (x.who.includes(hero) || hero.includes(x.who))))) && !OUT_RE.test(xs[(Number(x.t) || 0) - 1]?.u || '')); oc.jumps = js1; if (oc.v === '찐빠 의심' && js0.length && !js1.length) { oc.v = '무난'; oc.w = '유저가 쓴 전개였어요'; } // 사칭은 유저 캐릭터일 때만(AI 인물 지문은 사칭 아님) · 롤플 밖 요청 턴은 뺌
+          const js0 = Array.isArray(oc.jumps) ? oc.jumps : [], js1 = js0.filter(x => x && !byUser(x) && !(x.k === '깨진 글' && !String(x.q || '').trim()) && !/MEMO_|MO_STY|조아닥 확인|조아닥 처방/.test(String(x.q || '')) && !(x.k === '이름' && ((String(rm.note || '').match(/「([^」]{1,12})」/g) || []).some(s => String(x.q || '').includes(s.slice(1, -1))) || calls.some(([n]) => String(x.q || '').includes(n)) || nickOf(String(x.q || ''), [...(pf?.who || []).map(w => w.n), ...calls.map(([n]) => n)]))) &&!(x.k === '사칭' && x.who && ((rm.pn && !x.who.includes(rm.pn) && !rm.pn.includes(x.who)) || (hero && (x.who.includes(hero) || hero.includes(x.who))))) && !OUT_RE.test(xs[(Number(x.t) || 0) - 1]?.u || '')); oc.jumps = js1; if (oc.v === '찐빠 의심' && js0.length && !js1.length) { oc.v = '무난'; oc.w = '유저가 쓴 전개였어요'; } // 사칭은 유저 캐릭터일 때만(AI 인물 지문은 사칭 아님) · 롤플 밖 요청 턴은 뺌
           if (!o || rank[oc.v] > rank[o.v]) o = oc; jumps.push(...oc.jumps); if (Array.isArray(oc.note)) notes.push(...oc.note.filter(x => x?.q)); }
         cdone++; prog(); };
       await Promise.all(starts.map(part)); // 조각은 한꺼번에(동시에 도는 수는 slot이 막음)
@@ -559,6 +565,7 @@ function dxInput() {
   const me0 = !(story || now) && sibMe(); if (me0?.e?.j?.length && me0.n > rs.length) flow.unshift(...me0.e.j.map(t => '(방 처음) ' + t)); // 보관함에서 방 전체를 읽어 둔 방이면 맨 처음 지문도
   if (flow.length) parts.push('[앞 흐름 · 조아 노트 없는 방 · 앞 답 지문 처음~끝에서 고르게 · 관계·서사 흐름 참고 · 성격·말투 기준 아님]\n' + flow.join('\n'));
   if (story || now) parts.push('[조아 노트 · 관계·서사가 변해 온 기록 · 성격·말투 기준 아님]\n' + [story, now].filter(Boolean).join('\n'));
+  { const nc = [...new Set(noteSec('인물').match(/「[^」]{1,12}」/g) || [])].slice(0, 30); if (nc.length) parts.push('[조아 노트에 정리된 호칭·별명 · 서사로 굳은 것 · 이렇게 부른 건 호칭 바뀜·이름 틀림 아님]\n' + nc.join(' ')); } // 서사 연속성
   // 다른 방 비교는 지난 비교 뒤 15답 지났거나 비교할 방이 바뀌었을 때만(돈 아낌)
   const sib = sibRooms(), si = S.rs.findIndex(r => r.id === S.R.sibAt), sibDue = !S.R.diag?.sib || si < 0 || S.rs.length - 1 - si >= 15 || sib.length !== S.R.diag.sib.n; if (sib.length >= SIB_MIN && sibDue) parts.push(`[같은 캐릭터 다른 방 ${sib.length}개 · 방마다 턴 수·시작·초반 15턴·최근 15턴 대사·지문 · [이 방]도 같은 방식]\n기준 = 시작 비슷한 방끼리 공통 말투·성격 · ✓프롬(캐릭터 AI가 여러 번 프롬과 맞다고 한 방) 가장 믿음 · ★(유저가 고른 방) 다음 · ✕프롬 = 찐빠 쪽\n비교 = 유저 설정 같은 방끼리 성격·말투가 다르면 뽑기 차이(찐빠 쪽) · 초반은 초반끼리 · 최근은 턴 수 비슷한 방끼리 · [이 방]이 초반이면 초반끼리만\n뽑기 차이 아님 = 시작 설정 차이 · 유저 설정(유저노트·프로필로 정한 시대·배경·관계) 차이 · 서사 진행(관계·사건) · 유저가 이끈 변화 · 서사로 바뀐 습관(예: 아기 생겨 담배 끊음) · 한 방에만 드러난 설정(없음 ≠ 다름 · 반대일 때만 다름)\n알림 = ★·✓프롬 방이 다른 방 대부분과 다르면 dx 끝에 「고른 N번 방이 다른 방들과 달라요 · 찐빠일 수도」 · 다른 점은 대사·지문 근거로 말투·습관·행동·태도 중 무엇인지]\n[이 방] ${sibText(sibMe())}\n` + sib.map(([id, v], i) => { const pv = sibPv(id).v; return (i + 1) + ')' + (pv === 1 ? ' ✓프롬' : pv === -1 ? ' ✕프롬' : '') + (v.g ? ' ★ ' : ' ') + sibText(v); }).join('\n'));
   const pit = (S.R.diag?.items || []).filter(x => !S.R.nok?.[x.id]?.includes(x.k)).slice(0, 4); // 지난 진단에서 찾은 것 · 들어갈 때마다 뒤집히지 않게
@@ -1109,7 +1116,7 @@ function checkHtml(d) { // 제작자 프롬(캐릭터 AI가 프롬 보고 답함
 function dxHtml() {
   const rs = S.rs, R = S.R; if (!rs.length) return '<p class="small">아직 AI 답이 없어요.</p>';
   const d = R.diag, last5 = rs.slice(-5), bad5 = last5.filter(r => r.cats.length).length, fresh = d && rs.some(r => r.id === R.diagAt);
-  const roomBad = R.jjin || R.diag?.sib?.v === '찐빠 의심' || sibAIv(S.c)?.v === '찐빠 의심', tone = bad5 >= 3 ? ['#FFF1EE', '#E5675A', '#F6DAD5'] : bad5 || roomBad ? ['#FFF6EC', '#E0883A', '#F6E3CC'] : ['#EEF8F2', '#2E7D57', '#D3EADC'];
+  const roomBad = R.jjin || sibAIv(S.c)?.v === '찐빠 의심' || (R.diag?.sib?.v === '찐빠 의심' && !/^방 전체 판정에서/.test(R.diag.sib.w || '')), tone = bad5 >= 3 ? ['#FFF1EE', '#E5675A', '#F6DAD5'] : bad5 || roomBad ? ['#FFF6EC', '#E0883A', '#F6E3CC'] : ['#EEF8F2', '#2E7D57', '#D3EADC'];
   const kinds = [...new Set(last5.flatMap(r => r.cats))];
   const warm = rs.length < WARM && !(d && fresh);
   const title = warm ? '성격 알아 가는 중이에요' : d && fresh && d.dx ? emphWhy(noSet(d.dx), (Array.isArray(d.why) ? d.why : []).map(y => ({ ...y, t: noSet(y.t) }))) : bad5 >= 3 ? '방이 굳는 중이에요' : bad5 ? '살짝 튀는 중이에요' : '지금은 괜찮아요';
