@@ -706,7 +706,7 @@ const emphWhy = (s, why) => { const { used, left } = whyList(s, why); let out = 
   if (left.length) out += ' ' + whyTip('<span class="jqm">?</span>', left[0].i); return out; };
 const noSet = t => String(t || '').replace(/(?:(?:캐릭터|인물)\s*)?설정/g, '이 방 앞쪽 모습');
 const tipHtml = why => { const y = why[tipAt]; return y ? `<div class="jqb"><b>${esc(noSet(y.t))}</b><p>${esc(noSet(y.w))}</p></div>` : ''; };
-const rxHtml = t => esc(t).split('\n').map(l => l.startsWith('#') ? `<span class="t">${l}</span>` : l).join('\n');
+const rxHtml = t => esc(t).split('\n').map(l => l.startsWith('#') ? `<span class="t">${l}</span>` : l.trim() && !/^[-※]/.test(l) ? '- ' + l : l).join('\n'); // 창에서 볼 때만 줄마다 - (넣는 처방엔 안 붙음)
 
 const BOXK = ['이모티콘', '상태창']; // 여러 답에 걸친 버릇이라 이어진 답을 한 줄로 묶어 보여 줌
 function boxKey(r, i, kind) {
