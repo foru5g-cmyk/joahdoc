@@ -317,7 +317,7 @@ OOC = 유저 글이 롤플 밖 요청(OOC·단축어·질문·분석·다른 버
 const PROF_SYS = `[조아닥] 같은 캐릭터의 여러 롤플 방에서 인물마다 모은 대사·지문을 보고 인물별 평균 모습을 뽑는다. 이야기를 이어 쓰지 않는다.
 입력 = 인물마다 [등장 방 수 · 방 번호별 그 인물 대사(이름 붙은 줄)·지문(그 인물이 주어인 문장)] · [제작자 프롬 단서]가 있으면 더 믿음.
 인물 하나하나 따로(많이 나오는 인물 12명까지 · 인물마다 특징 5개 안쪽 · 한 줄씩 짧게) · 특징은 「이 사람은 어떤 사람인가」부터: 성격·성향·가치관·유저 캐릭터를 대하는 방식·말투(어미·호칭·말버릇) · 몸짓·시선·표정 같은 묘사 버릇은 성격이 아니니 맨 끝에 하나만 · 외형(눈·머리·키·체격·흉터 등)과 성·이름 표기(풀네임)·다른 인물들이 그 인물을 부르는 별명·콜사인은 여러 방에 같게 나오면 한 줄로 적음(평소 쓰는 별명·콜사인은 캐붕 아님).
-여러 방에 되풀이해 보이는 것만 · 그 인물에게서 실제로 보인 것을 그대로(정해진 항목 없음 · 어두운 면도 좋게 포장하지 않음) · 대사 내용보다 지문에 드러난 행동으로 성향을 잡음 · 영어 대사는 괄호 번역으로 봄 · [주인공일 때 모습]이 있으면 그 인물 성향의 기준 · 장면·사건은 특징 아님(그 장면에서 드러난 성격으로 바꿔 씀) · 유저가 이야기 속에서 새로 생긴 인물(아이·가족 등)과 그 관계는 이 방 서사라 특징에 쓰지 않음.
+여러 방에 되풀이해 보이는 것만 · 그 인물에게서 실제로 보인 것을 그대로(정해진 항목 없음 · 어두운 면도 좋게 포장하지 않음) · 대사 내용보다 지문에 드러난 행동으로 성향을 잡음 · 영어 대사는 괄호 번역으로 봄 · [주인공일 때 모습]이 있으면 그 인물 성향의 기준 · 장면·사건은 특징 아님(그 장면에서 드러난 성격으로 바꿔 씀) · 유저와 사이에서 생긴 아이·배우자·가족(인물째)과 그 관계는 서사라 특징에 쓰지 않음.
 특징마다 그게 실제로 보인 방 번호를 적음(입력에 있는 방 번호만 · 안 보인 방은 넣지 않음).
 한두 방에만 보이고 평균과 반대인 모습은 odd에 방 번호와 함께(서로 모순되는 것 · 캐붕 의심).
 [출력] JSON 하나만: {"who":[{"n":"인물 이름(대사에 붙은 표기)","t":[{"x":"특징 한 줄","rs":[보인 방 번호]}],"odd":"평균과 다른 방 · 방 번호와 무엇이 · 없으면 빈 문자열"}]}`;
@@ -403,6 +403,9 @@ async function sibJudgeAll(every = false, profOnly = false) { // profOnly = 내 
       const heroes = Object.entries(profs).filter(([kk, p]) => kk !== k && p.hero && p.series && p.series === seriesOf(todo[0]) &&pi.who.some(([n]) => n === p.hero)).map(([, p]) => (h => h && `▸${p.hero} · ` + h.t.map(y => y.x).join(' · '))(p.who.find(x => x.n === p.hero))).filter(Boolean); // 그 인물이 주인공인 다른 작품의 평균 모습
       const o = jparse(await askAI(PROF_SYS, (heroes.length ? '[주인공일 때 모습 · 그 인물이 주인공인 다른 작품 방들에서 뽑은 것]\n' + heroes.join('\n') + '\n\n' : '') + (clues.length ? '[제작자 프롬 단서]\n' + clues.join('\n') + '\n\n' : '') + `[방 ${rooms.length}개]\n` + pi.text).catch(() => 'null'));
       const seen = Object.fromEntries(pi.who), who = (Array.isArray(o?.who) ? o.who : []).filter(x => x?.n).slice(0, 16).map(x => ({ n: String(x.n).slice(0, 20), r: seen[x.n] || 0, t: (Array.isArray(x.t) ? x.t : []).filter(y => y?.x).slice(0, 6).map(y => ({ x: String(y.x).slice(0, 80), r: Array.isArray(y.rs) ? new Set(y.rs.map(Number).filter(n => n >= 1 && n <= rooms.length)).size : 0 })).sort((a, b) => b.r - a.r) /* 방 번호를 받아 코드가 셈(AI가 쓴 숫자는 믿지 않음) */, odd: String(x.odd || '').slice(0, 160) }));
+      { const early = rooms.map(rm => rm.xs.slice(0, 10).map(r => r.b).join('\n')), FAM = /아들|딸|아이|아기|조카|손주|자식|남편|아내|엄마|아빠|태어|임신|출산|가족/, late = who.map(x => x.n).filter(n => !early.some(t => t.includes(n)) && who.some(x => x.t.some(y => FAM.test(y.x) && (x.n === n || y.x.includes(n))))); // 어느 방에서도 첫 10턴에 안 나오고 + 아이·가족으로 그려진 인물만(유저가 만든 아이 등) · 나중에 나오는 제작자 NPC는 그대로 둠
+        for (const rm of rooms) for (const b of String(rm.note || '').split('【').slice(1)) { const nm = b.split('】')[0].replace(/\s*[(（].*$/, '').trim(), body = b.split(/\n\s*【|\n\s*■/)[0]; if (nm.length >= 2 && /유저|\{\{user\}\}|ⓤ|PC/i.test(body) && /딸|아들|자녀|자식|아이|아기|출산|출생|태어|낳/.test(body) && !late.includes(nm)) late.push(nm); } // 조아 노트에 유저의 딸·아들·자녀·출생으로 적힌 인물도 뺌
+        for (let i = who.length - 1; i >= 0; i--) { if (late.includes(who[i].n)) { who.splice(i, 1); continue; } who[i].t = who[i].t.filter(y => !late.some(n => y.x.includes(n))); } }
       if (who.length) { pf = { v: 3, at: Date.now(), rooms: rooms.length, who, title: String(todo[0]?.story?.name || todo[0]?.character?.name || '').slice(0, 60), pnAll: rooms.every(rm => rm.pn || rm.pns?.length), hero: String(todo[0]?.story?.name || todo[0]?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0], series: seriesOf(todo[0]), safe: 2, pcAll: rooms.length > 0 && rooms.every(rm => rm.pcs?.length), pns: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), usn: rooms.filter(rm => /세계관|시대|배경|조선|고려|현대\s*AU|AU|패러렐|평행|if\b|IF\b|아포칼립스|좀비|판타지|무협|사극/.test(rm.us || '')).length }; profs[k] = pf; LS.set('sibProf', capObj(profs, 20)); setTimeout(() => profSend(), 500); } } } /* 뽑자마자 올림 */
     const prof = (pf?.who || []).map(x => `▸${x.n}${x.r ? ' · 등장 ' + x.r + '방' : ''} · ` + x.t.map(y => y.x + (y.r ? `(${y.r}방)` : '')).join(' · ') + (x.odd ? ' · (평소와 달랐던 방: ' + x.odd + ' → 이런 모습은 찐빠 쪽)' : '')).join('\n');
     const voc = {}; for (const rm of rooms) { const seen = new Set(); for (const r of rm.xs) for (const m of String(r.b).matchAll(/["“「]\s*([가-힣]{2,4}|[A-Z][a-z]{2,11})\s*[,!?！？]/g)) seen.add(m[1]); seen.forEach(n => voc[n] = (voc[n] || 0) + 1); } // 여러 방에서 대사 첫머리로 불린 이름(콜사인·애칭)
@@ -873,7 +876,7 @@ function profAskHtml() { // 랙시들 비교 화면 맨 위 · 유저 PC 이름 
 }
 const MERGE_SYS = `[조아닥] 같은 캐릭터를 롤플한 여러 랙시(기기)가 각자 올린 인물 특징 줄을 하나로 합친다. 이야기를 이어 쓰지 않는다.
 입력 = 인물마다 기기 번호별 특징 줄.
-표현이 달라도 같은 뜻인 줄끼리 묶어 한 줄로 다시 쓰고, 그 뜻을 올린 기기 수를 c에 셈 · 한 기기에만 있는 특징은 버림 · 한 랙시 서사에만 있는 인물·관계·사건(아이·가족·특정 장면)은 버림 · 서로 반대인 특징은 더 많은 기기 쪽만.
+표현이 달라도 같은 뜻인 줄끼리 묶어 한 줄로 다시 쓰고, 그 뜻을 올린 기기 수를 c에 셈 · 한 기기에만 있는 특징은 버림 · 유저와 사이에서 생긴 아이·배우자·가족과 그 관계는 여러 기기에 있어도(이름이 겹쳐도) 버림 · 그 인물 자체가 유저와 사이의 아이·가족이면 인물째 버림 · 한 랙시 서사에만 있는 사건·장면은 버림 · 서로 반대인 특징은 더 많은 기기 쪽만.
 [출력] JSON 하나만: {"who":[{"n":"인물","t":[{"x":"특징 한 줄","c":기기 수}]}]}`;
 const profSig = ps => hash(JSON.stringify(ps));
 async function peerMerge(k) { // 2명 넘게 같은 뜻으로 본 특징만 남김(한 명만 본 건 평균 아님) · AI 한 번 · 올라온 줄이 바뀔 때만
