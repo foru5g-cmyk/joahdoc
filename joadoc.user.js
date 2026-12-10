@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.33
+// @version      0.3.34
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.33', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.34', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -112,8 +112,10 @@ const CATS = {
 const EV_W = /문[을이] ?(?:벌컥|쾅|박차|부수|거칠게)|사이렌|비명|총성|총소리|폭발|굉음|습격|쳐들어|들이닥|침입|전쟁|소집|출정|피투성이|쓰러졌/; // 센 사건 낱말
 const RE_EVENT = new RegExp('(갑자기|그때|그 순간|별안간|느닷없이|난데없이|돌연)[^.!?\\n]{0,40}(' + EV_W.source + ')');
 const RE_GLOOM = /(불길한|섬뜩|소름이 끼치|서늘한 예감|누군가[^.!?\n]{0,8}(지켜보|노려보|훔쳐보)|그림자가 드리|피 냄새|비릿한 냄새)/;
-const foreignIn = t => RE_FOREIGN.test(String(t).replace(/[(（][一-鿿\s·,]+[)）]/g, '')); // 한자 병기(劍氣)·시각(丑時)은 외국어 튐 아님
-const RE_FOREIGN = /[가-힣][一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ][가-힣]|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]{2,}/;
+const FX = '一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ', RE_MIX = new RegExp(`[가-힣][${FX}]|[${FX}][가-힣]`), RE_RUN = new RegExp(`[${FX}]{2,}`); // 섞임(한글에 붙음) · 떨어진 외국어 낱말
+const unQ = t => String(t).replace(/["“「『][^"”」』\n]*["”」』]/g, ' '); // 대사(따옴표 속) 뺀 지문
+const foreignIn = t => { t = String(t).replace(/[(（][一-鿿\s·,]+[)）]/g, ''); return RE_MIX.test(t) || RE_RUN.test(unQ(t)); }; // 한자 병기(劍氣)·시각(丑時)은 외국어 튐 아님
+const RE_FOREIGN = new RegExp(`[가-힣][${FX}]|[${FX}][가-힣]|[${FX}]{2,}`);
 const RE_SAGEUK = /[一-鿿]{2}|전하|마마|대군|저하|나으리|대감|소인|소녀|하옵|이옵|사옵|아뢰|윤허|분부|폐하|황제|황태자|황녀|황후|공작|공녀|영애|영식|백작|후작|각하|영지|기사단|무림|강호|대협|소협|사형|사저|문파|내공|검기/; // 옛말투가 원래인 배경(사극·로판·무협)
 const RE_HAO = /(?:하오|이오|보소|하소|오소|마소|구먼|그려|했소|였소|있소|없소|겠소|하시오|주시오|마시오|구려|하게나|하시게|느니라|하노라|이로다)[.!?…~]*$/;
 const RE_PICK = /아니면|뭐가 좋아|어느 (?:쪽|게)|할래\?.*할래|볼래\?.*볼래/;
@@ -219,7 +221,8 @@ function toRs(list) { // 크랙 메시지 → 답 목록(다시 뽑은 답은 �
     if (!p) { const t = clean(raw), b = body(t); p = { b, ss: sents(b), sg: segs(b), kao: kaos(t), box: boxOf(t) }; PARSED.set(ck, p); if (PARSED.size > 300) PARSED.delete(PARSED.keys().next().value); }
     return { id: m._id, m: m.crackerModel || '', raw, ...p, pro: !!m.isPrologue, u: uOf.get(m._id) || '', ooc: oOf.has(m._id) || META_RE.test(raw), t: /^[0-9a-f]{24}$/.test(m._id) ? parseInt(m._id.slice(0, 8), 16) * 1000 : 0 }; }); // t = 답 만든 시간(메시지 번호에 들어 있음)
   const base = baseOf(rs.slice(-35, -5).filter(r => !r.ooc));
-  rs.forEach((r, i) => { r.cats = rs.length < WARM || r.ooc ? [] : judge(r, rs[i - 1], rs[i - 2], base); });
+  const bases = {}, baseAt = i => { const c = Math.floor(i / 10); if (!(c in bases)) bases[c] = c * 10 < 12 ? null : baseOf(rs.slice(Math.max(0, c * 10 - 30), c * 10).filter(r => !r.ooc)); return bases[c]; }; // 10답마다 한 번만 계산
+  rs.forEach((r, i) => { r.cats = rs.length < WARM || r.ooc ? [] : judge(r, rs[i - 1], rs[i - 2], baseAt(i)); });
   return { rs, rerolled, base };
 }
 let sibBusy = false;
@@ -319,7 +322,8 @@ function roomSpk(rs, known = []) { // 방 하나에서 인물마다 대사·지�
 }
 // 서버 튐 외국어: 지문·대사 문장 속에서 한글 낱말에 붙은 한자·가나·키릴·태국·아랍 글자(押박 · พอดี게 · ラ울) · 상태창·양식 줄(└ [ + / : 줄 · 코드 상자)은 뺌
 const OUT_RE = /OOC|\(\(|\)\)|시뮬|\bIF\b|만약에?|분석|정리해|알려\s?줘|보고서|에피소드|버전|써\s?줘|보여\s?줘|오류\s?점검|점검|검수|체크해/i; // 유저가 롤플 밖으로 시킨 턴(그 답은 찐빠 아님)
-const glitchOf = b => { for (const l of String(b).replace(/```[\s\S]*?```/g, '').split('\n')) { if (l.trim().length < 25 || /[\u{1F300}-\u{1FAFF}☀-➿]/u.test(l) || /^[\s>*\-└├│|［\[【#•·]/.test(l) ||(l.match(/[\/+:：|\[\]]/g) || []).length >= 2) continue; const m = l.match(/[가-힣]+[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]+[가-힣]*|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]+[가-힣]+|[぀-ヿЀ-ӿ฀-๿؀-ۿ]{2,}/); if (m) { const i = l.indexOf(m[0]); return l.slice(Math.max(0, i - 12), i + m[0].length + 12).trim().slice(0, 40); } } return ''; };
+// 서버 튐 외국어(방 전체 판정): 섞인 건 대사 속도 · 떨어진 외국어 낱말은 지문만
+const glitchOf = b => { for (const l of String(b).replace(/```[\s\S]*?```/g, '').split('\n')) { if (l.trim().length < 25 || /[\u{1F300}-\u{1FAFF}☀-➿]/u.test(l) || /^[\s>*\-└├│|［\[【#•·]/.test(l) ||(l.match(/[\/+:：|\[\]]/g) || []).length >= 2) continue; const m = l.match(/[가-힣]+[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]+[가-힣]*|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]+[가-힣]+/) || unQ(l).match(/[぀-ヿЀ-ӿ฀-๿؀-ۿ]{2,}/); if (m) { const i = l.indexOf(m[0]); return l.slice(Math.max(0, i - 12), i + m[0].length + 12).trim().slice(0, 40); } } return ''; };
 const nickOf = (q, names) => { // 줄인 이름·애칭(앞부분이 같은 말 · 한글 2자·영어 3자 넘게 겹침)은 이름 틀림 아님
   const ws = String(q).match(/[가-힣]{2,}|[A-Za-z]{3,}/g) || [], pre = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i].toLowerCase() === b[i].toLowerCase()) i++; return i; };
   const parts = names.flatMap(n => String(n).split(/\s+/)).filter(Boolean), base = w => w.replace(/(?:에게|한테|은|는|이|가|을|를|의|아|야|씨)$/, '');
