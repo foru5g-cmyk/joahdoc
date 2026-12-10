@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.143
+// @version      0.3.144
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.143', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.144', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -938,7 +938,7 @@ function peerProf(only) { // 랙시들 평균 모습: 인물 이름으로 묶음
   return Object.values(by).filter(x => x.c >= 2).sort((a, b) => b.c - a.c).slice(0, 12).map(x => ({ ...x, t: LS.get("admin", "") ? [...new Set(x.t)] : spread([...new Set(x.t)], 10) /* 관리자는 줄을 다 봄(밀려서 못 고치던 것) */ })); // 두 명 넘게 본 인물만
 }
 let peerBusy = false;
-async function peerLoad(gap = 30 * 60e3) { // 30분에 한 번 · 랙시들 비교 화면을 열 땐 1분 지났으면 바로
+async function peerLoad(gap = 8 * 60e3) { // 8분에 한 번(다른 랙시가 받은 프롬 확인이 빨리 보이게) · 랙시들 비교 화면을 열 땐 1분 지났으면 바로
   const k = peerKey(), all = LS.get('peer', {}); if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < gap) return;
   { const ts = LS.get('ptSent', {}), tt = String(peek('sibProf', {})[charKey()]?.title || '').trim().slice(0, 60); /* 크랙 작품 정보의 공개 제목만(탭 제목은 유저가 바꾼 방 이름일 수 있어 안 씀) */ if (tt && ts[k] !== tt && LS.get('shareStats', true)) { ts[k] = tt; LS.set('ptSent', capObj(ts, 200)); boardPost({ t: 'ptitle', m: 'prof', c: k, n: tt }); } } // 관리 사이트에 작품 제목이 보이게(크랙에 공개된 제목만)
   peerBusy = true; if (open && view === 'peer') render(); // 받는 중 표시
