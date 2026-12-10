@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.145
+// @version      0.3.146
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.145', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.146', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -511,8 +511,8 @@ async function analyze(force) {
   const noteMsg = list.find(m => NOTE_RE.test(msgText(m)));
   { const k = charKey(), asked = peek('crudeAsk', {})[k] || {}, hit = rs.slice(-3).find(r => r.cats.includes('어휘') && crudeOf(r).some(w => asked[w] == null)), w = hit && crudeOf(hit).find(w => asked[w] == null); if (w && !R.ambAsk && !R.ambQ) R.ambAsk = { ids: [hit.id], ks: ['어휘'], q: `「${w}」 같은 낱말`, crude: w }; } // 프롬에 있는 말투인지 한 번 물어봄
   { const k = charKey(), na = peek('nickAsk', {})[k] || {}, pa = peek('pfAsk', {})[k] || {}, pf = peek('sibProf', {})[k], lines = (pf?.who || []).slice(0, 6).flatMap(x => (x.t || []).slice(0, 6).map(y => [x.n, String(y?.x || '')]));
-    const hit = lines.map(([n, l]) => [n, nickIn(l)]).find(([, w]) => w && na[w] == null), fact = !hit && lines.find(([n, l]) => PF_ASK.test(l) && pa[n + '|' + l] == null);
-    const pe = peek('peer', {})[peerKey()] || {}, np = (pe.profs || []).length, shared = !hit && !fact && (pe.merged || []).flatMap(x => (x.t || []).map(t => [x.n, String(t).replace(/ \(\d+명\)$/, ''), Number((String(t).match(/\((\d+)명\)$/) || [])[1]) || 0])).find(([n, l, c]) => (PF_ASK.test(l) || c < Math.max(2, np * 0.6)) && ((pe.pc || {})[n + '|' + l] == null || ((pe.pcn || {})[n + '|' + l] || 0) < 2 && Math.abs((pe.pc || {})[n + '|' + l] || 0) < 2) && pa[n + '|' + l] == null /* 한 번 확인된 줄은 다른 랙시 방에서 한 번 더(두 번 같으면 확실 · 더는 안 물음) */); // 랙시들 공통 캐릭터성 중 애매한 것(유저·외형·이름 줄 · 랙시 60% 안 되게 본 줄)
+    const hit = lines.map(([n, l]) => [n, nickIn(l)]).find(([, w]) => w && na[w] == null), fact = !hit && lines.find(([n, l]) => PF_ASK.test(l) && !askedLike(n, l, null, pa));
+    const pe = peek('peer', {})[peerKey()] || {}, np = (pe.profs || []).length, shared = !hit && !fact && (pe.merged || []).flatMap(x => (x.t || []).map(t => [x.n, String(t).replace(/ \(\d+명\)$/, ''), Number((String(t).match(/\((\d+)명\)$/) || [])[1]) || 0])).find(([n, l, c]) => PF_ASK.test(l) && !askedLike(n, l, pe.pc, pa) /* 한 번 확인된 줄은 다른 랙시 방에서 한 번 더(두 번 같으면 확실 · 더는 안 물음) */); // 랙시들 공통 캐릭터성 중 애매한 것(유저·외형·이름 줄 · 랙시 60% 안 되게 본 줄)
     const txt0 = rs.slice(-30).map(r => r.b).join('\n'), who0 = !hit && (pe.merged || []).filter(x => nameLike(x.n) && !/[\[\](){}<>"'「」\n]/.test(x.n) && (x.c || 0) >= 2 && Math.abs((pe.pc || {})[x.n + '|@인물확인'] || 0) < 2 && ((pe.pcn || {})[x.n + '|@인물확인'] || 0) < 3 && pa[x.n + '|@인물확인'] == null).sort((a, b) => (txt0.split(a.n).length - txt0.split(b.n).length) || ((a.c || 0) - (b.c || 0)))[0]?.n; /* 이 방에 안 나오는 인물·적게 본 인물부터(지어낸 조연일 가능성이 큰 쪽) */ // 랙시들 캐릭터성 인물이 제작자 프롬에 있는 인물인지 먼저 한 번씩(AI가 지어낸 조연 거름)
     if (!R.ambAsk && !R.ambQ && rs.length) { const part1 = (n, l) => askParts(l).find(p => pa[n + '|' + l + '|' + p] == null) || askParts(l)[0]; if (who0) R.ambAsk = { ids: [rs[rs.length - 1].id], ks: ['모순'], q: `인물 「${who0}」`, pfq: '@인물확인', who: who0, shared: 1 }; else if (!hit && !fact && shared) { const p = part1(shared[0], shared[1]); R.ambAsk = { ids: [rs[rs.length - 1].id], ks: ['모순'], q: `${shared[0]} · ${p.slice(0, 40)}`, pfq: p.slice(0, 120), line: shared[1].slice(0, 120), who: shared[0], shared: 1 }; } else if (hit) R.ambAsk = { ids: [rs[rs.length - 1].id], ks: ['호칭'], q: `${hit[0]}가 유저를 「${hit[1]}」라 부르는 것`, nick: hit[1], who: hit[0] }; else if (fact) { const p = part1(fact[0], fact[1]); R.ambAsk = { ids: [rs[rs.length - 1].id], ks: ['모순'], q: `${fact[0]} · ${p.slice(0, 40)}`, pfq: p.slice(0, 120), line: fact[1].slice(0, 120), who: fact[0] }; } } } // 유저 애칭 먼저 · 다음은 유저를 대하는 모습·외형·풀네임·콜사인 줄을 하나씩(메시지마다 하나 · 줄마다 한 번만) · 프롬에 맞으면 「(프롬 확인)」, 어긋나면 안 올림 // 여러 방에서 유저를 늘 같은 애칭으로 부르면 제작자 프롬에 있는지 한 번 물어봄(있으면 랙시들 캐릭터성에 올림)
   takeCheck(R, rs, c); sendStats(R, rs, c, auto); sendRoom(R, rs, c); setTimeout(sendRxFx, 2000); profSend(); autoProf(); peerLoad(); setTimeout(scanSibs, 3000);
@@ -765,6 +765,7 @@ const HOLD_KINDS = ['표독', '급호감', '강압', '기타', '호칭']; // 캐
 const ASK_KINDS = ['표독', '호칭', '어미', '급호감', '강압', '어휘', '상태창', '이모티콘']; // 캐릭터성·양식이라 제작자가 일부러 만들었을 수도 있는 것
 const askFar = () => { const i = S.rs.findIndex(r => r.id === S.R.askId); return i < 0 || S.rs.length - 1 - i >= 20; };
 // 답은 화면에 안 그려지는 빈 링크 꼴로 받음(작은따옴표: 이 줄이 큰따옴표 숨은 줄 안에 들어가서)
+const askedLike = (n, l, pc, pa) => { const tk = t => new Set(String(t).replace(/[^가-힣A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length >= 2).map(w => w.slice(0, 2))), a = tk(l); if (!a.size) return true; for (const k of [...Object.keys(pc || {}), ...Object.keys(pa || {})]) { if (!k.startsWith(n + '|')) continue; const b = tk(k.slice(n.length + 1).split('|')[0]); let c = 0; for (const w of a) if (b.has(w)) c++; if (c >= Math.min(a.size, b.size) * 0.6) return true; } return false; }; // 같은 인물의 비슷한 줄을 이미 물었으면 다시 안 물음(합칠 때마다 글이 조금 달라져 또 묻던 것)
 const askParts = l => { const ps = String(l).split(/\s*[·,，]\s*|(?<=며|면서도|지만)\s+/).map(x => x.trim()).filter(x => x.length >= 3); return ps.length ? ps.slice(0, 4) : [String(l)]; }; // 한 줄을 한 가지씩(여러 가지를 한 번에 물으면 짧은 답 하나로 퉁쳐서 어긋남)
 const ASK_TAIL = " → 답 맨 끝 줄에 [ ](# '조아닥 확인: 맞음') · [ ](# '조아닥 확인: 일부만 · 다른 점') · [ ](# '조아닥 확인: 어긋남 · 실제 설정') · [ ](# '조아닥 확인: 프롬에 없음') 중 하나만(30자↓ · 하나라도 다르면 일부만 · 설명 안 씀)";
 const askLine = () => S.R.rx ? ASK_LINE : `※ 조아닥 질문(노트 무관): 조아닥이 이 방을 「${String(S.R.askDx || '').replace(/["」]/g, '')}」로 봄 · 오직 제작자가 쓴 캐릭터 프롬(설정)과 같은지 · 조아 메모 노트·고정 설정은 기준 아님 · 유저가 유저노트·고정 설정으로 바꾼 시대·세계관·배경은 어긋남 아님(성격·말투만 봄) · 서사로 바뀐 관계·호칭은 어긋남 아님 ·` + ASK_TAIL;
@@ -1029,7 +1030,7 @@ async function takeCheck(R, rs, c) { // 답 끝 확인 줄을 읽고 크랙 답�
   const r = rs.slice(-3).reverse().find(x => CHECK_RE.test(x.raw)), m = r && r.raw.match(CHECK_RE); if (!m) return; // 지우기가 실패해 남은 줄도 다음에 다시 지움
   const say = (m[1] ?? m[2] ?? m[3] ?? "").replace(/\s+/g, ' ').replace(/^[:\s]+/, '').trim(), part = /^(일부|반만|부분)/.test(say), ok = !part && /^(맞|일치|부합|적합)/.test(say) && !/어긋|안\s*맞|맞지\s*않|불일치|부적합|틀|일부/.test(say), next = r.raw.replace(CHECK_RE, '');
   try { await api(c + '/messages/' + r.id, { method: 'PATCH', body: JSON.stringify({ message: next }) }); } catch (_) { return; }
-  setTimeout(() => dropAsk(c), 1500); { const aq = R.askMode === 'amb' && R.ambQ ? (R.ambQ.pfq === '@인물확인' ? '인물 있나' : R.ambQ.pfq || (R.ambQ.nick ? '호칭 「' + R.ambQ.nick + '」' : '') || R.ambQ.q || '') : ''; if (aq && charKey()) boardPost({ t: 'pqa', m: 'prof', c: peerKey(), n: String(R.ambQ.who || '').slice(0, 20), x: String(aq).slice(0, 120), a: say.slice(0, 60) }); }
+  setTimeout(() => dropAsk(c), 1500); { const aq = R.askMode === 'amb' && R.ambQ ? (R.ambQ.pfq === '@인물확인' ? '인물 있나' : R.ambQ.pfq || (R.ambQ.nick ? '호칭 「' + R.ambQ.nick + '」' : '') || R.ambQ.q || '') : ''; if (aq && charKey()) boardPost({ t: 'pqa', m: 'prof', c: peerKey(), n: String(R.ambQ.who || '').slice(0, 20), x: String(aq).slice(0, 120), a: ok ? '맞음' : part ? '일부만' : /^(모름|모르|알 수 없|프롬에 없|없)/.test(say) ? '프롬에 없음' : '어긋남' }); }
   scrubCheck(); hideOn(30 * 60e3); /* 30분(2분으로 줄였더니 크랙이 다시 그릴 때 「조아닥 확인」 줄이 보였음) */ // 크랙은 고친 글을 새로고침 전까지 모름 · 다시 그릴 때 또 지움
   R.rxCheck = { ok, say: say.slice(0, 80), at: Date.now() };
   if (/^(모름|모르|알 수 없|프롬에 없|없음)/.test(say) && !(R.askMode === 'amb' && (R.ambQ?.pfq || R.ambQ?.fx))) { R.rxCheck = null; R.ambQ = null; R.askMode = ''; R.rxHeld = 0; LS.set('c:' + c, R); if (open) render(); return; } /* 찐빠·처방 확인에 「모름」(프롬에 그 내용이 없음)은 어긋남으로 안 봄 · 아무것도 안 바꿈 */ else if (R.askMode === 'amb' && R.ambQ?.pfq && R.ambQ.pfq !== '@인물확인' && /^(모름|모르|알 수 없|프롬에 없|없)/.test(say)) { /* 줄은 프롬에 없으면 중립 · 인물 확인은 프롬에 없음 = 빼기(아래로) */ const k = charKey(), pa = LS.get('pfAsk', {}); (pa[k] ||= {})[R.ambQ.who + '|' + R.ambQ.pfq] = 0; LS.set('pfAsk', capObj(pa, 60)); if (R.ambQ.shared) boardPost({ t: 'pcheck', m: 'prof', c: peerKey(), n: R.ambQ.who, x: R.ambQ.pfq, v: 0 }); R.ambQ = null; R.askMode = ''; LS.set('c:' + c, R); if (open) render(); return; } else if (R.askMode === 'amb' && R.ambQ?.fx && /^(모름|모르|알 수 없|없)/.test(say)) { R.ambQ = null; R.askMode = ''; R.rxHeld = 0; toast('제작자 프롬에 그 이름이 없어서 확인 못 했어요 · 조아 노트는 그대로 둬요'); LS.set('c:' + c, R); if (open) render(); return; } // 이름은 프롬에 있을 때만 고침
