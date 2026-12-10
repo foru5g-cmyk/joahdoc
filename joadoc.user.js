@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.69
+// @version      0.3.70
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.69', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.70', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -835,7 +835,7 @@ const romVars = n => { if (!/[가-힣]/.test(n)) return [n.toLowerCase()]; const
   for (const w of [n, ...(n.length === 3 ? [n.slice(1)] : [])]) { const r = romOf(w); out.add(r); for (const [a, b] of RS) out.add(r.replace(a, b)); out.add(RS.reduce((x, [a, b]) => x.replace(a, b), r)); out.add(r.replace(/peu$/, 'v').replace(/eu/g, '')); } return [...out]; }; // 흔한 영어 표기(Vera·Heesu·Yoon…) · 세 글자 이름은 성 뺀 이름도
 const clipW = (t, n) => { t = String(t).trim(); if (t.length <= n) return /[가-힣A-Za-z]$/.test(t) && t.length >= 58 && !/[다음함임됨짐듦봄줌씀둠춤]$/.test(t) ? t + '…' : t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(','), c.lastIndexOf('.')); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[s,.]+$/, '') + '…'; }; // 특징 줄 자르기: 낱말 가운데서 안 끊고 「…」 · 예전에 60자로 잘려 올라온 줄도 「…」
 function profSend(force) {
-  if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; delete v.at; delete v.title; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.69: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
+  if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; delete v.at; delete v.title; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.70: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
   if (!LS.get('mig0355')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0355', 1); } // 0.3.55: 영어로 쓴 유저 이름을 가려서 다시 올림(같은 기기 줄을 덮어씀) // 주인공은 바로 · 나머지 인물은 내 캐릭터 이름을 확인한 작품에서만 · force = 방금 확인해서 바로 다시 올림
   const k = charKey(), c = profCand(k); if (!c || !LS.get('shareStats', true) || !BOARD || !c.auto.length) return;
   const sig = c.auto.join('|'); if (!force && ((c.pf.sentAt === c.pf.at && c.pf.sentSig === sig) || ((c.pf.tryAt || 0) > c.pf.at && Date.now() - c.pf.tryAt < 10 * 60e3))) return; // 같은 걸 또 올리진 않음
@@ -1498,7 +1498,8 @@ function hourLines(bk, sel = -1, day = 0) { // bk = { 날짜시: { n 답 수, b 
   lines.push(atH.n < 5 ? `${hh}시는 기록이 적어요(답 ${atH.n}개)${!day && nowH - hh < 2 ? ' · 아직 모이는 중' : ''}` : t3.length ? `<b>${!day && hh === nowH ? '지금 ' : ''}${hh}시 가장 많은 찐빠</b><span class="small"> · 답 ${atH.n}개${!day && nowH - hh < 2 ? ' · 아직 모이는 중' : ''}</span><div class="pls" style="margin-top:6px">${t3.map(([c, x]) => pill(c, ' ' + pc(x / atH.n))).join('')}</div>` : `${hh}시엔 찐빠가 거의 없어요 👍<span class="small"> · 답 ${atH.n}개 중 ${jb(atH)}개</span>`);
   const rec = sum(dh => dh >= dhOf(now - 3 * 36e5)), hot = day || h !== nowH || rec.n < 5 || all.n < 20 ? [] : Object.entries(rec.k).filter(([c]) => HOUR_K.includes(c)).map(([c, x]) => [c, x / rec.n, (all.k[c] || 0) / all.n]).filter(([, x, y]) => x >= 0.2 && x >= y * 1.5).sort((x, y) => y[1] - x[1]).slice(0, 2);
   if (hot.length) lines.push(`<b style="color:#D2546E">최근 3시간 오늘 평소보다 많이 튀어요</b> · ${hot.map(([c, x, y]) => `${CATS[c]} ${pc(x)}(오늘 ${pc(y)})`).join(' · ')}`);
-  const bars = Array.from({ length: 24 }, (_, i) => { const o = sum(dh => inDay(dh) && dh % 100 === i); return `<button class="${i === hh ? 'now' : ''}" data-a="hsel" data-v="${i}" style="height:${o.n >= 5 ? Math.max(8, Math.round(100 * jb(o) / o.n)) : 3}%" aria-label="${i}시 ${o.n >= 5 ? '찐빠 ' + pc(jb(o) / o.n) : '기록 적음'}"></button>`; }).join('');
+  const hrs = Array.from({ length: 24 }, (_, i) => sum(dh => inDay(dh) && dh % 100 === i)), top1 = Math.max(0.01, ...hrs.filter(o => o.n >= 5).map(o => jb(o) / o.n)); // 막대 높이는 그날 가장 높은 시간 기준(찐빠만 세면 비율이 작아서 다 평평해지던 것)
+  const bars = Array.from({ length: 24 }, (_, i) => { const o = hrs[i]; return `<button class="${i === hh ? 'now' : ''}" data-a="hsel" data-v="${i}" style="height:${o.n >= 5 ? Math.max(8, Math.round(100 * jb(o) / o.n / top1)) : 3}%" aria-label="${i}시 ${o.n >= 5 ? '찐빠 ' + pc(jb(o) / o.n) : '기록 적음'}"></button>`; }).join('');
   const nowT = sum(dh => Math.floor(dh / 100) === dayOf(0) && dh % 100 === nowH), n3 = Object.entries(nowT.k).filter(([c, x]) => HOUR_K.includes(c) && x >= 2 && x / Math.max(1, nowT.n) >= 0.05).sort((x, y) => y[1] - x[1])[0];
   const w5 = Object.entries(week.k).filter(([c, x]) => HOUR_K.includes(c) && x >= 3 && x / week.n >= 0.01).sort((x, y) => y[1] - x[1]).slice(0, 3), weekTop = w5.length ? `<div class="hweek"><b>최근 7일 제일 많은 찐빠</b><div class="pls" style="margin-top:5px">${w5.map(([c, x]) => pill(c, ' ' + pc(x / week.n))).join('')}</div></div>` : '';
   return { hh, weekTop, top: nowT.n >= 10 && n3 ? pill(n3[0], ' ' + pc(n3[1] / nowT.n)) : '', h: nowH, lines, n: week.n, bars: `<div class="hbar" aria-label="시간대별 찐빠 비율 · 누르면 그 시간">${bars}</div><div class="hax"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span></div>` };
