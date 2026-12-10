@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.116
+// @version      0.3.117
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.116', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.117', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -344,7 +344,7 @@ const spkOf = b => [...String(b).matchAll(SPK_RE)].map(m => [(m[1] || m[2] || m[
 // 이름 아닌 역할·알림 꼬리표(교수·남학생·가십·문자 등)는 인물로 안 셈
 const GENERIC = /^(?:(?:남|여)?(?:학생|학우|선배|후배|신입생|교수|조교|선생|강사|직원|점원|알바|손님|의사|간호사|경찰|기자|경비|기사|코치|감독|심판|팬|관중|군중|사람|남자|여자|아이|모두|일동|다들|누군가|목소리)\d*|.*(?:가십|알림|공지|문자|메시지|뉴스|방송|단톡|톡방|채팅|게시판|게시물|댓글|인스타|SNS|DM|익명|나레이션|해설|시스템|INFO|CHAT|상태창).*|[A-Z]|\?+)$/i;
 const NAME_STOP = /^(그녀|그는|그가|자신|우리|너희|이것|그것|저것|여기|거기|지금|오늘|내일|다시|모두|서로|사람|남자|여자|아이|소리|목소리|시선|얼굴|손끝|입술|눈빛|숨결|공기|분위기|순간|마음|생각|상황|대답|말투|표정|눈동자|머리|어깨|손목|몸|방안|침묵|한숨|그림자|발걸음|문|창문|하늘|바람|시간)$/; // 이름 아닌 낱말
-const narrNames = (rs, not = []) => { const seen = {}; rs.forEach((r, i) => { const t = narr(r.b), w = i === 0 || r.pro ? 2 : 1; /* 첫 인사(프롤로그)에서 소개된 이름은 두 번 셈 */ for (const m of t.matchAll(/(?:^|[\s*"“(])([가-힣]{2,4})(?:은|는|이|가|의|에게|을|를|과|와)(?=[\s,.!?])/g)) seen[m[1]] = (seen[m[1]] || 0) + w; for (const m of t.matchAll(/(?:^|[\s*"“(])([가-힣]{2,4})(?:\s[가-힣]{1,2}(?=[,，])|(?=[,，]\s*(?:당신|그|그녀|유저)의\s))/g)) seen[m[1]] = (seen[m[1]] || 0) + w * 2; /* 「네이선 힐, 당신의 남편」처럼 쉼표 앞 이름(조사 없이 부르는 꼴) */ }); return Object.entries(seen).filter(([n, c]) => c >= 4 && !NAME_STOP.test(n) && !GENERIC.test(n) && !NOT_CHAR.test(n) && !/^(당신|그대|자네|너희|우리|저희)/.test(n) && !/[다요고며서게지니죠네까의]$/.test(n) && !not.some(x => x && (x.includes(n) || n.includes(x)))).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n]) => n); }; // 지문에 4번 넘게 「이름+조사」로 나온 낱말 · 유저 이름은 뺌
+const narrNames = (rs, not = []) => { const seen = {}; rs.forEach((r, i) => { const t = narr(r.b), w = i === 0 || r.pro ? 2 : 1; /* 첫 인사(프롤로그)에서 소개된 이름은 두 번 셈 */ for (const m of t.matchAll(/(?:^|[\s*"“(])([가-힣]{2,4})(?:은|는|이|가|의|에게|을|를)(?=[\s,.!?])/g)) seen[m[1]] = (seen[m[1]] || 0) + w; for (const m of t.matchAll(/(?:^|[\s*"“(])([가-힣]{2,4})(?:\s[가-힣]{1,2}(?=[,，])|(?=[,，]\s*(?:당신|그|그녀|유저)의\s))/g)) if (/\s/.test(m[0].trim()) || !/[은는을를이가고게며서다요지니죠까도만에의로듯]$/.test(m[1])) seen[m[1]] = (seen[m[1]] || 0) + w * 2; /* 「네이선 힐, 당신의 남편」처럼 쉼표 앞 이름(조사 없이 부르는 꼴) */ }); return Object.entries(seen).filter(([n, c]) => c >= 4 && !NAME_STOP.test(n) && !GENERIC.test(n) && !NOT_CHAR.test(n) && !/^(당신|그대|자네|너희|우리|저희)/.test(n) && !/의$/.test(n) && !not.some(x => x && (x.includes(n) || n.includes(x)))).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n]) => n); }; // 지문에 4번 넘게 「이름+조사」로 나온 낱말 · 유저 이름은 뺌
 function roomSpk(rs, known = []) { // 방 하나에서 인물마다 대사·지문(읽을 때 바로 · 긴 글은 안 남김) · known = 이름 카드 없는 방에서 찾을 이름
   const per = {};
   for (const r of rs) for (const [n, q] of spkOf(r.b)) { const x = per[n] ||= { q: [], j: [], c: 0 }; x.c++; x.q.push(q); }
