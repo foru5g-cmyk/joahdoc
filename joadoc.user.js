@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.152
+// @version      0.3.153
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.152', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.153', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -936,7 +936,7 @@ function peerProf(only) { // 랙시들 평균 모습: 인물 이름으로 묶음
   if (!LS.get('admin', '')) return []; // 아직 안 합쳤으면 안 보여 줌: 원래 줄엔 한 명 방에만 있는 이름·아이·별명이 섞여 있음
   const nd = {}; for (const who of ps) for (const n of new Set(who.map(w => w[0]))) nd[n] = (nd[n] || 0) + 1; const solo = LS.get('admin', '') ? [] : Object.keys(nd).filter(n => nd[n] < 2 && n.length >= 2) /* 관리자는 다 보여서 고칠 수 있게 */, hid = LS.get('pfHide', []); // 한 기기에만 나온 인물(그 사람 서사로 만든 아이 등) · 관리자가 뺀 줄
   const by = {}; for (const who of ps) for (const [n, t0] of who) { if (NOT_CHAR.test(String(n).trim())) continue; const t = t0.filter(l => !solo.some(o => o !== n && l.includes(o)) && !hid.includes(n + '|' + l)); if (only && !only.some(o => o.includes(n) || n.includes(o))) continue; const o = by[n] || (by[n] = { n, c: 0, t: [] }); o.c++; o.t.push(...t); }
-  return Object.values(by).filter(x => x.c >= 2).sort((a, b) => b.c - a.c).slice(0, 12).map(x => ({ ...x, t: LS.get("admin", "") ? [...new Set(x.t)] : spread([...new Set(x.t)], 10) /* 관리자는 줄을 다 봄(밀려서 못 고치던 것) */ })); // 두 명 넘게 본 인물만
+  return Object.values(by).filter(x => x.c >= 2).filter(x => !(((pe.pc || {})[x.n + '|@인물확인'] || 0) <= -2) /* 프롬에 없다고 두 번 나온 인물은 관리자 화면에서도 뺌 */).sort((a, b) => b.c - a.c).slice(0, 12).map(x => ({ ...x, t: LS.get("admin", "") ? [...new Set(x.t)] : spread([...new Set(x.t)], 10) /* 관리자는 줄을 다 봄(밀려서 못 고치던 것) */ })); // 두 명 넘게 본 인물만
 }
 let peerBusy = false;
 async function peerLoad(gap = 8 * 60e3) { // 8분에 한 번(다른 랙시가 받은 프롬 확인이 빨리 보이게) · 랙시들 비교 화면을 열 땐 1분 지났으면 바로
