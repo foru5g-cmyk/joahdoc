@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.50
+// @version      0.3.51
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.50', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.51', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -386,7 +386,7 @@ async function sibJudgeAll(every = false, profOnly = false) { // profOnly = 내 
       for (const rm of rooms) for (const x of rm.hts || []) { const o = cnt[x.n] || (cnt[x.n] = {}); o[x.h] = (o[x.h] || 0) + 1; }
       { const ser = seriesOf(todo[0]) || k, all0 = LS.get('sibHt', {}), sm = all0[ser] || (all0[ser] = {}); for (const [n, o] of Object.entries(cnt)) (sm[n] || (sm[n] = {}))[k] = o; LS.set('sibHt', capObj(all0, 20)); // 같은 시리즈 다른 작품에 나온 키도 합침(작품마다 키가 달리 나오는 것)
         for (const [n, byK] of Object.entries(sm)) { const o = cnt[n] || (cnt[n] = {}); for (const [kk, oo] of Object.entries(byK)) if (kk !== k) for (const [h, c] of Object.entries(oo)) o[h] = (o[h] || 0) + c; } }
-      const usual = {}; for (const [n, o] of Object.entries(cnt)) { const e = Object.entries(o).sort((a, b) => b[1] - a[1]), tot = e.reduce((a, x) => a + x[1], 0); if (e[0][1] >= 3 && e[0][1] / tot >= 0.6) usual[n] = +e[0][0]; }
+      const usual = {}; for (const [n, o] of Object.entries(cnt)) { const e = Object.entries(o).sort((a, b) => b[1] - a[1]), tot = e.reduce((a, x) => a + x[1], 0); if (e.length && e[0][1] >= 3 && e[0][1] / tot >= 0.6) /* 다른 작품에만 키가 있던 인물은 빈 칸 */ usual[n] = +e[0][0]; }
       for (const rm of rooms) for (const x of rm.hts || []) if (usual[x.n] && Math.abs(x.h - usual[x.n]) >= 3 && !rm.fx.some(f => f.t === x.t && f.k === '외형')) rm.fx.push({ t: x.t, k: '외형', who: x.n, q: `키 ${x.h}cm(보통 ${usual[x.n]}cm)` });
     }
     const profs = LS.get('sibProf', {}); let pf = profs[k];
