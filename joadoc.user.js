@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.38
+// @version      0.3.39
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.38', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.39', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -600,7 +600,7 @@ function dxInput() {
   const parts = [`[모델] ${modelName(recent[recent.length - 1]?.m)}`];
   { const m = recent[recent.length - 1]?.m, o = { n: 0, k: {} }; for (const x of (B?.st || []).filter(x => x.m === m + '.v3' && x.k !== '모순')) { if (x.k === '_n') o.n += x.c; else if (/^낱/.test(x.k)) (o.w ||= {})[x.k.slice(1)] = ((o.w || {})[x.k.slice(1)] || 0) + x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; } // 랙시들 통계로 본 이 모델 성향
     const top = Object.entries(o.k).filter(([, c]) => c / Math.max(1, o.n) >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    { const t = { n: 0, k: {} }; for (const x of (B?.st || []).filter(x => x.m === m + '.t3')) { if (x.k === '_n') t.n += x.c; else if (!/^낱/.test(x.k)) t.k[x.k] = (t.k[x.k] || 0) + x.c; } const tt = Object.entries(t.k).filter(([, c]) => c / Math.max(1, t.n) >= 0.1).sort((a, b) => b[1] - a[1]).slice(0, 4); if (t.n >= 30 && tt.length) parts.push('[이 모델 롤플 성향 · 랙시들 답 ' + t.n + '개 · 버릇 아니라 모델 색깔 · 이 방에서 유저가 안 이끌었는데 이렇게 끌고 가면(예: AI가 먼저 수위로) 서사 흐름과 맞는지 봄]\n' + tt.map(([k, c]) => (TRAITS[k] || k) + ' ' + Math.round(100 * c / t.n) + '%').join(' · ')); }
+    { const t = { n: 0, k: {} }; for (const x of (B?.st || []).filter(x => x.m === m + '.t3')) { if (x.k === '_n') t.n += x.c; else if (!/^낱/.test(x.k) && !['상태창', '장면전환', '이모지', '영어대사'].includes(x.k)) t.k[x.k] = (t.k[x.k] || 0) + x.c; } const tt = Object.entries(t.k).filter(([, c]) => c / Math.max(1, t.n) >= 0.1).sort((a, b) => b[1] - a[1]).slice(0, 4); if (t.n >= 30 && tt.length) parts.push('[이 모델 롤플 성향 · 랙시들 답 ' + t.n + '개 · 버릇 아니라 모델 색깔 · 이 방에서 유저가 안 이끌었는데 이렇게 끌고 가면(예: AI가 먼저 수위로) 서사 흐름과 맞는지 봄]\n' + tt.map(([k, c]) => (TRAITS[k] || k) + ' ' + Math.round(100 * c / t.n) + '%').join(' · ')); }
     if (o.n >= 30 && top.length) parts.push('[이 모델 성향 · 랙시들 답 ' + o.n + '개 통계 · 자주 튀는 버릇 · 이 방에 실제로 보일 때만 잡음 · 여기 없는 종류도 똑같이 봄 · 처방은 이 모델이 잘 빠지는 쪽을 미리 막는 모양으로]\n' + top.map(([k, c]) => (CATS[k] || k) + ' ' + Math.round(100 * c / o.n) + '%').join(' · ') + (o.w ? '\n자주 쓰는 저속한 낱말(유저가 안 썼는데 나오면 어휘로 잡음): ' + Object.entries(o.w).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([w]) => w).join(' · ') : '')); }
   const story = noteSec('줄거리').slice(-1500), now = noteSec('현재상태').slice(0, 600); // 최근 6답 앞에서 변해 온 관계·서사(성격 기준 아님)
   const flow = story || now ? [] : spread(early.filter(r => !r.ooc).flatMap(r => r.ss).filter(t => !/["“「『]/.test(t) && t.length >= 15 && t.length <= 120), 8); // 조아 노트 없는 방 · 앞 답 지문을 고르게 뽑아 지금까지 흐름으로
@@ -773,7 +773,7 @@ function roomNums(rs) { // [답 길이 · 지문 비율% · 지문 한 문장 �
 }
 function sendRoom(R, rs, c) { // 방마다 한 번 · 서버는 캐릭터·모델마다 한 줄에 더해만 둠(방이 늘어도 용량 그대로)
   if (!LS.get('shareStats', true) || !BOARD || R.rmSent || !charKey() || Date.now() - (R.rmTry || 0) < 6 * 3600e3) return;
-  const v = roomNums(rs), m = rs[rs.length - 1]?.m; if (!v || !m) return;
+  const m = rs[rs.length - 1]?.m, v = m && roomNums(rs.filter(r => r.m === m)); if (!v || !m) return; // 지금 모델로 쓴 답만
   R.rmTry = Date.now();
   fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'room', m: m + '.v3', c: peerKey(), h: hash(c), v }) }).then(x => x.json()).then(j => { if (j?.ok) { const R2 = LS.get('c:' + c, null); if (R2) { R2.rmSent = 1; LS.set('c:' + c, R2); } if (S?.c === c) S.R.rmSent = 1; } }).catch(() => {});
 }
@@ -852,11 +852,12 @@ let peerWho = '', peerQ = false; // 랙시들 비교 화면에서 펼친 인물 
 const PEER_NOTE = '<b>같은 작품끼리만</b> 모아요 · 크랙 스토리(캐릭터) 하나가 한 묶음 · 이름이 비슷해도 다른 작품이면 따로예요<br><b>방</b> = 20답 넘은 방마다 한 번 · <b>랙시</b> = 기기 수(방이 몇 개든 1명 · 내 건 안 셈)<br><b>통계로만 써요</b> · 올라가는 건 서술 숫자 · 모델 · 인물 특징 줄뿐 · <b>유저 캐릭터 이름은 안 올려요</b>(조아 노트의 유저(PC)·프로필·유저노트 이름은 알아서 빼고, 조아와 연동된 방은 그대로 믿고, 아니면 화면 맨 위에서 내 캐릭터 이름을 한 번 확인받아요 · 그 전엔 주인공 모습만 보태요)<br><b>제작자 프롬·대사·지문·유저노트는 아예 안 올라가요</b> · 서버에 없어서 조아닥 관리자도 볼 수 없어요 · 누가 올렸는지도 안 남아요(기기 표시는 무작위 글자)<br><b>내 것</b> = 내 방들에서 뽑은 인물 모습 · 「뽑기」를 누르면 뽑고 방에 들어갈 때 올라가요 · 랙시 수엔 내 건 안 세요 · 유저노트로 세계관을 바꾼 방이 많으면 안 올려요 · 설정 「통계에 보태기」를 끄면 아무것도 안 올라가요 · 내가 올린 캐릭터성은 유저 PC 「고치기」에서 지울 수 있어요';
 const PEER_L = [['지문 비율', '%', '지문 많음', '대사 많음', 1], ['지문 한 문장', '자', '긺', '짧음', 2], ['낱말 다양함', '%', '풍부', '버석', 3], ['답 길이', '자', '긺', '짧음', 0], ['어긋난 답', '%', '많음', '적음', 4]];
 function peerCalc() { // 서술 숫자: 이 방과 랙시들 평균 · 줄마다 [이름, 단위, 이 방, 평균, 말(비슷·버석…), 나쁜 쪽인지]
-  const pe = peek('peer', {})[peerKey()] || {}, rows = pe.rows || [], n = rows.reduce((a, x) => a + x[1], 0), me = S && roomNums(S.rs), np = (pe.profs || []).length;
-  const avg = i => rows.reduce((a, x) => a + x[2 + i], 0) / n, ok = n >= PEER_MIN;
+  const pe = peek('peer', {})[peerKey()] || {}, rows = pe.rows || [], n = rows.reduce((a, x) => a + x[1], 0), np = (pe.profs || []).length, cm = S?.rs[S.rs.length - 1]?.m, me = S && (roomNums(S.rs.filter(r => r.m === cm)) || null);
+  const same = rows.filter(x => x[0] === cm + '.v3'), sn = same.reduce((a, x) => a + x[1], 0), use = sn >= PEER_MIN ? same : rows, un = sn >= PEER_MIN ? sn : n; // 같은 모델 방이 모였으면 그 모델끼리 견줌
+  const avg = i => use.reduce((a, x) => a + x[2 + i], 0) / un, ok = n >= PEER_MIN;
   const L = !ok ? [] : PEER_L.map(([t, u, hi, lo, i]) => { const a = avg(i), b = me?.[i], d = b == null ? '' : i === 4 ? (b >= a + 10 ? hi : b <= a - 10 ? lo : '비슷') : (b >= a * 1.2 ? hi : b <= a * 0.83 ? lo : '비슷'); return [t, u, b, Math.round(a), d, i === 4 ? d === hi : d === lo && i >= 2, i]; });
   const odd = [4, 3, 2, 1, 0].map(i => L.find(x => x[6] === i)).filter(x => x && x[4] && x[4] !== '비슷').map(x => ({ '지문 한 문장': '문장 ', '낱말 다양함': '낱말 ', '답 길이': '답 ', '어긋난 답': '어긋남 ' }[x[0]] || '') + x[4]); // 어긋난 답·버석함부터 · 한 줄에 들어가게 짧게
-  return { rows, n, np, me, ok, L, odd, pp: peerProf() };
+  return { rows, n, np, me, ok, L, odd, pp: peerProf(), sameM: sn >= PEER_MIN ? cm : '' };
 }
 function peerRow() { // 진단 탭·같은 캐릭터 방에 한 줄 · 눌러서 들어감
   if (!charKey()) return ''; const c = peerCalc(), has = c.ok || c.pp.length;
@@ -872,7 +873,7 @@ function peerView() {
   const who = c.pp.map(x => { const on = peerWho === x.n; return `<button class="who" data-a="peerwho" data-v="${esc(x.n)}" aria-expanded="${on}"><b>${esc(x.n)}</b><span class="pl m">${x.c}명</span><span class="ar">${on ? '⌃' : '⌄'}</span></button>${on ? `<div class="tr">${x.t.slice(0, 8).map(t => `<span>· ${esc(t)}</span>`).join('')}</div>` : ''}`; }).join('');
   const sv = sibRooms().length < SIB_MIN && SIB_TONE[S?.R?.diag?.sib?.v] ? S.R.diag.sib : null; // 내 방끼리 비교가 없을 때 랙시들 기준 판정
   return `${busy}${profAskHtml()}${sv ? `<div class="sibv" style="--c:${SIB_TONE[sv.v][0]};--bg:${SIB_TONE[sv.v][1]};margin:0 0 12px"><div class="r"><span class="k" style="white-space:nowrap">이 방</span><span><b>${esc(sv.v)}</b> · ${esc(sv.w)}</span></div>${sv.same ? `<div class="r"><span class="k">공통</span><span>${esc(sv.same)}</span></div>` : ''}${sv.diff ? `<div class="r"><span class="k" style="white-space:nowrap">이 방만</span><span>${esc(sv.diff)}</span></div>` : ''}</div>` : ''}<div class="pls" style="margin-top:0;align-items:center"><span class="pl d">방 ${c.n}개</span><span class="pl d">랙시 ${c.np}명</span>${myPill()}<button class="jqm" style="cursor:pointer" data-a="peerq" aria-label="랙시들 방과 비교 설명" aria-expanded="${peerQ}">?</button></div>${peerQ ? `<div class="jnote" style="margin-top:8px">${PEER_NOTE}</div>` : ''}
-<div class="h">서술</div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="peer" style="margin-top:0"><span></span><span class="k">${c.me ? '이 방 / ' : ''}랙시들</span><span></span>${c.L.map(row).join('')}</div>${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>
+<div class="h">서술</div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="peer" style="margin-top:0"><span></span><span class="k">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span><span></span>${c.L.map(row).join('')}</div>${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>
 <div class="h">모델별</div><div class="jcard" style="margin-top:0"><div class="peer pm" style="margin-top:0"><span class="k">랙시들이 쓴 모델</span><span class="k">방</span><span class="k">어긋난 답</span><span class="k">낱말</span>${c.rows.slice().sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => `<span class="mn">${x[0] === m ? `<b>${esc(modelName(x[0].replace(/\.v3$/, '')))}</b> <i>· 이 방</i>` : esc(modelName(x[0].replace(/\.v3$/, '')))}</span><span>${x[1]}개</span><span>${Math.round(x[6] / x[1])}%</span><span>${Math.round(x[5] / x[1])}%</span>`).join('')}</div></div><p class="small" style="margin:8px 2px 0">방이 많은 모델부터 · 모델마다 그 방들 평균이에요</p>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개)</p>`}
 <div class="h">캐릭터성</div>${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}`;
 }
@@ -880,7 +881,6 @@ const TRAITS = { 수위끌기: 'AI가 먼저 수위로', 시간점프: '시간 �
 const traitsOf = (r, prev) => { const b = String(r.b), n = narr(b), u = String(r.u || ''), out = [];
   if (SEX_RE.test(b) && !SEX_RE.test(u) && !(prev && SEX_RE.test(String(prev.b)))) out.push('수위끌기'); // 유저도 앞 답도 안 그랬는데 이 답이 먼저
   if (/다음 날|이튿날|며칠\s*(?:후|뒤)|몇\s*시간\s*(?:후|뒤)|일주일\s*(?:후|뒤)|한\s*달\s*(?:후|뒤)|시간이\s*흘러/.test(n) && !/다음 날|며칠|시간이 흘러|뒤로|후로/.test(u)) out.push('시간점프');
-  if (quotes(b).some(q => (q.match(/[A-Za-z]{2,}/g) || []).length >= 3)) out.push('영어대사');
   if (INNER_RE.test(n)) out.push('속마음');
   if (EMO_RE.test(b)) out.push('이모지');
   if (boxLines(clean(r.raw || b)).length >= 2) out.push('상태창');
@@ -1426,7 +1426,7 @@ function boardTimeHtml(cur) { // 처방 모음 · 조아닥 쓰는 랙시들 기
 const fold = h => { const a = '<div class="jcard"><div class="tp">', i = h.indexOf('</div>', a.length); if (!h.startsWith(a) || i < 0 || !h.endsWith('</div>')) return h; return '<details class="jcard"><summary class="tp" style="cursor:pointer;list-style:none">' + h.slice(a.length, i) + '<span class="small" style="margin-left:auto">▾</span></summary>' + h.slice(i + 6, -6) + '</details>'; }; // 통계 탭 아래 접는 카드
 function traitTop() { // 모델마다 눈에 띄는 롤플 성향 → { 모델: [[종류, 비율]] }
   const by = {}; for (const x of (B?.st || []).filter(x => /.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else if (!/^낱/.test(x.k)) o.k[x.k] = (o.k[x.k] || 0) + x.c; }
-  const ms = Object.keys(by).filter(m => by[m].n >= 10), BOT = ['상태창', '장면전환', '이모지'], all = { n: 0, k: {} }; for (const m of ms) { all.n += by[m].n; for (const [k, c] of Object.entries(by[m].k)) all.k[k] = (all.k[k] || 0) + c; } // 봇 양식은 제작자 몫이라 뺌
+  const ms = Object.keys(by).filter(m => by[m].n >= 10), BOT = ['상태창', '장면전환', '이모지', '영어대사'], all = { n: 0, k: {} }; for (const m of ms) { all.n += by[m].n; for (const [k, c] of Object.entries(by[m].k)) all.k[k] = (all.k[k] || 0) + c; } // 봇 양식은 제작자 몫이라 뺌
   return Object.fromEntries(ms.map(m => [m, Object.entries(by[m].k).filter(([k]) => !BOT.includes(k)).map(([k, c]) => [k, c / by[m].n, (all.k[k] || 0) / all.n]).filter(([, x, a]) => x >= 0.1 && (ms.length < 2 || x >= a * 1.3)).sort((a, b) => b[1] - a[1]).slice(0, 3)])); // 다른 모델보다 1.3배 넘게 많은 것만
 }
 function traitHtml(cur) { // 모델별 롤플 성향(랙시들 답 · 버릇 아님)
@@ -1434,7 +1434,7 @@ function traitHtml(cur) { // 모델별 롤플 성향(랙시들 답 · 버릇 아
   const ms = Object.keys(by).filter(m => by[m].n >= 10).sort((a, b) => (b === cur) - (a === cur) || ((by[b]?.n || 0) - (by[a]?.n || 0))).slice(0, 6);
   if (!ms.length) return `<div class="jcard"><div class="tp"><b>모델별 롤플 성향</b></div><p class="small" style="margin:6px 0 0">아직 모이는 중이에요 · 업데이트한 랙시들 답이 쌓이면 모델마다 어떤 롤플을 하는지 보여요</p></div>`;
   // 다른 모델보다 1.3배 넘게 많은 것만 · 봇 양식(상태창·장면 전환·이모지)은 제작자 몫이라 뺌
-  const BOT = ['상태창', '장면전환', '이모지'], all = { n: 0, k: {} }; for (const m of ms) { all.n += by[m].n; for (const [k, c] of Object.entries(by[m].k)) all.k[k] = (all.k[k] || 0) + c; } // 봇 양식은 제작자 몫 · 모델 색깔 아님
+  const BOT = ['상태창', '장면전환', '이모지', '영어대사'], all = { n: 0, k: {} }; for (const m of ms) { all.n += by[m].n; for (const [k, c] of Object.entries(by[m].k)) all.k[k] = (all.k[k] || 0) + c; } // 봇 양식은 제작자 몫 · 모델 색깔 아님
   const row = m => { const o = by[m], ts = o && o.n >= 10 ? Object.entries(o.k).filter(([k]) => !BOT.includes(k)).map(([k, c]) => [k, c / o.n, (all.k[k] || 0) / all.n]).filter(([, x, a]) => x >= 0.1 && (ms.length < 2 || x >= a * 1.3)).sort((a, b) => b[1] - a[1]).slice(0, 3) : [], ws = o ? Object.entries(o.w).sort((a, b) => b[1] - a[1]).slice(0, 3) : [];
     return `<div style="margin-top:10px"><b style="font-size:13px">${esc(modelName(m))}</b>${m === cur ? ' <span class="pl g">지금</span>' : ''}<span class="small"> · 답 ${o.n}개</span>${ts.length ? `<div class="pls" style="margin-top:4px">${ts.map(([k, x]) => `<span class="pl" style="--c:#5B47A8">${esc(TRAITS[k] || k)} ${Math.round(x * 100)}%</span>`).join('')}</div>` : ''}</div>`; };
   return `<div class="jcard"><div class="tp"><b>모델별 롤플 성향</b><span class="small">다른 모델보다 많은 것만</span></div>${ms.map(row).join('')}</div>`;
