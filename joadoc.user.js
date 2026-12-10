@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.36
+// @version      0.3.37
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.36', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.37', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -132,6 +132,8 @@ const CRUDE = ['육봉', '암캐', '암퇘지', '육변기', '좆집', '정액�
 const SEX_RE = /섹스|삽입|신음|사정|정액|애액|보지|자지|젖꼭지|허리를\s*(?:흔|쳐|튕)|박아|박히|절정|가버|쑤셔/; // 관계 장면이면 그런 낱말이 나와도 버릇 아님
 const crudeOk = () => { const o = peek('crudeAsk', {})[charKey()] || {}; return w => o[w] === 1; }; // 캐릭터 AI가 「프롬에 있는 말투」라고 한 낱말
 const crudeOf = r => { if (!r || SEX_RE.test(String(r.b)) || SEX_RE.test(String(r.u || ''))) return []; const ok = crudeOk(); return CRUDE.filter(w => String(r.b).includes(w) && !String(r.u || '').includes(w) && !ok(w)); };
+const EMO_RE = /[\u{1F300}-\u{1FAFF}☀-➿]/u, INNER_RE = /속으로\s*(?:생각|중얼|되뇌|삼)|속마음|마음속으로/, BODY_RE = /허리|가슴|입술|목덜미|허벅지|손가락|쇄골|등줄기|엉덩이|아랫배/g;
+const bodyN = r => (narr(String(r.b)).match(BODY_RE) || []).length;
 const echoQ = r => { const u = String(r.u || '').replace(/[^가-힣]/g, '');
   return quotes(r.b).slice(0, 3).some(q => { q = q.trim(); if (!/[?？]+$/.test(q) || q.length > 40) return false;
     if (/(?:다고|라고|자고|냐고|라니|다니)\s*[?？]+$/.test(q)) return true;
@@ -160,7 +162,7 @@ function baseOf(rs) {
     사건: rate(r => r.ss.some(s => RE_EVENT.test(s))), 음침: rate(r => r.ss.some(s => RE_GLOOM.test(s))),
     어미: rate(r => haoIn(r.b)), 사극: rate(r => RE_SAGEUK.test(r.b)), 외국어: rate(r => foreignIn(r.b)), 질문: rate(r => endsQ(r.ss[r.ss.length - 1] || '')),
     시점: rs.reduce((a, r) => a + (narr(r.b).match(RE_FP) || []).length, 0) / rs.length,
-    ital: rate(r => hasItal(r)), trans: rate(r => hasTrans(r)), // 이 방 양식: 지문을 *…*로 감싸는지 · 영어 대사 옆에 (번역)을 다는지
+    ital: rate(r => hasItal(r)), trans: rate(r => hasTrans(r)), emo: rate(r => EMO_RE.test(r.b)), inner: rate(r => INNER_RE.test(narr(r.b))), hud: rate(r => boxLines(clean(r.raw || r.b)).length >= 2), body: rate(r => bodyN(r) >= 6 && !SEX_RE.test(String(r.b))), // 이 방 양식: 지문을 *…*로 감싸는지 · 영어 대사 옆에 (번역)을 다는지
     // 상태창 칸마다 예전 답에서 내용이 얼마나 바뀌었나(제작자가 매번 바뀌게 만든 칸만 굳음을 봄)
     nlen: rs.reduce((a, r) => a + narr(r.b).replace(/\s/g, '').length, 0) / rs.length, // 답 하나 지문 글자 수 평균
     kao: (() => { const c = {}; for (const r of rs) for (const k of r.kao) c[k] = (c[k] || 0) + 1 / rs.length; return c; })(), // 이모티콘마다 예전 답 중 몇 할에 나왔나(늘 붙는 건 봇 양식)
@@ -177,6 +179,8 @@ function judge(r, prev, prev2, base) {
   if (prev) { const a = new Set(prev.ss.filter(s => s.length > 8)), b = r.ss.filter(s => s.length > 8); if (b.length >= 3 && b.filter(s => a.has(s)).length / b.length >= 0.45) out.push('반복'); }
   if (base && base.외국어 < 0.1 && foreignIn(r.b)) out.push('외국어');
   if (base && ((base.ital >= 0.8 && !hasItal(r) && narr(clean(r.raw || r.b)).replace(/\s/g, '').length > 60) || (base.trans >= 0.8 && /["“][A-Za-z]/.test(clean(r.raw || r.b)) && !hasTrans(r)))) out.push('양식'); // 잘 되던 양식이 갑자기 깨짐(이 방이 늘 쓰던 것만)
+  if (base && prev && ((base.emo >= 0.8 && ![r, prev].some(x => EMO_RE.test(x.b))) || (base.inner >= 0.8 && ![r, prev].some(x => INNER_RE.test(narr(x.b)))) || (base.hud >= 0.8 && boxLines(clean(r.raw || r.b)).length < 2 && !out.includes('양식')))) out.push('양식'); // 늘 나오던 이모지·속마음(두 답 연속 없음)·상태창(한 답만 없어도)이 끊김
+  if (base && base.body < 0.3 && prev && prev2 && [r, prev, prev2].every(x => bodyN(x) >= 6 && !SEX_RE.test(String(x.b)) && !SEX_RE.test(String(x.u || '')))) out.push('고착'); // 여태 몸 묘사가 드물던 방인데(관계 장면 빼고) 세 답 내리 가득 = 같은 묘사 되풀이
   if (base && base.시점 < 0.5 && (narr(r.b).match(RE_FP) || []).length >= 3) out.push('시점');
   if (prev && echoQ(r) && (echoQ(prev) || (prev2 && echoQ(prev2)))) out.push('되묻기');
   { const cw = crudeOf(r); if (cw.length && cw.some(w => crudeOf(prev).includes(w) || crudeOf(prev2).includes(w))) out.push('어휘'); } // 같은 저속한 낱말이 답 3개 중 2개 넘게
@@ -588,6 +592,7 @@ function dxInput() {
   const parts = [`[모델] ${modelName(recent[recent.length - 1]?.m)}`];
   { const m = recent[recent.length - 1]?.m, o = { n: 0, k: {} }; for (const x of (B?.st || []).filter(x => x.m === m + '.v3' && x.k !== '모순')) { if (x.k === '_n') o.n += x.c; else if (/^낱/.test(x.k)) (o.w ||= {})[x.k.slice(1)] = ((o.w || {})[x.k.slice(1)] || 0) + x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; } // 랙시들 통계로 본 이 모델 성향
     const top = Object.entries(o.k).filter(([, c]) => c / Math.max(1, o.n) >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    { const t = { n: 0, k: {} }; for (const x of (B?.st || []).filter(x => x.m === m + '.t3')) { if (x.k === '_n') t.n += x.c; else if (!/^낱/.test(x.k)) t.k[x.k] = (t.k[x.k] || 0) + x.c; } const tt = Object.entries(t.k).filter(([, c]) => c / Math.max(1, t.n) >= 0.1).sort((a, b) => b[1] - a[1]).slice(0, 4); if (t.n >= 30 && tt.length) parts.push('[이 모델 롤플 성향 · 랙시들 답 ' + t.n + '개 · 버릇 아니라 모델 색깔 · 이 방에서 유저가 안 이끌었는데 이렇게 끌고 가면(예: AI가 먼저 수위로) 서사 흐름과 맞는지 봄]\n' + tt.map(([k, c]) => (TRAITS[k] || k) + ' ' + Math.round(100 * c / t.n) + '%').join(' · ')); }
     if (o.n >= 30 && top.length) parts.push('[이 모델 성향 · 랙시들 답 ' + o.n + '개 통계 · 자주 튀는 버릇 · 이 방에 실제로 보일 때만 잡음 · 여기 없는 종류도 똑같이 봄 · 처방은 이 모델이 잘 빠지는 쪽을 미리 막는 모양으로]\n' + top.map(([k, c]) => (CATS[k] || k) + ' ' + Math.round(100 * c / o.n) + '%').join(' · ') + (o.w ? '\n자주 쓰는 저속한 낱말(유저가 안 썼는데 나오면 어휘로 잡음): ' + Object.entries(o.w).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([w]) => w).join(' · ') : '')); }
   const story = noteSec('줄거리').slice(-1500), now = noteSec('현재상태').slice(0, 600); // 최근 6답 앞에서 변해 온 관계·서사(성격 기준 아님)
   const flow = story || now ? [] : spread(early.filter(r => !r.ooc).flatMap(r => r.ss).filter(t => !/["“「『]/.test(t) && t.length >= 15 && t.length <= 120), 8); // 조아 노트 없는 방 · 앞 답 지문을 고르게 뽑아 지금까지 흐름으로
@@ -863,6 +868,18 @@ function peerView() {
 <div class="h">모델별</div><div class="jcard" style="margin-top:0"><div class="peer pm" style="margin-top:0"><span class="k">랙시들이 쓴 모델</span><span class="k">방</span><span class="k">어긋난 답</span><span class="k">낱말</span>${c.rows.slice().sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => `<span class="mn">${x[0] === m ? `<b>${esc(modelName(x[0].replace(/\.v3$/, '')))}</b> <i>· 이 방</i>` : esc(modelName(x[0].replace(/\.v3$/, '')))}</span><span>${x[1]}개</span><span>${Math.round(x[6] / x[1])}%</span><span>${Math.round(x[5] / x[1])}%</span>`).join('')}</div></div><p class="small" style="margin:8px 2px 0">방이 많은 모델부터 · 모델마다 그 방들 평균이에요</p>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개)</p>`}
 <div class="h">캐릭터성</div>${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}`;
 }
+const TRAITS = { 수위끌기: 'AI가 먼저 수위로', 시간점프: '시간 건너뜀', 영어대사: '영어 대사', 속마음: '속마음 묘사', 이모지: '이모지', 상태창: '상태창', 질문끝: '질문으로 끝맺음', 장면전환: '장면 전환', 신체묘사: '몸 묘사 많음' }; // 모델 성향(버릇 아님 · 모델마다 얼마나 자주)
+const traitsOf = (r, prev) => { const b = String(r.b), n = narr(b), u = String(r.u || ''), out = [];
+  if (SEX_RE.test(b) && !SEX_RE.test(u) && !(prev && SEX_RE.test(String(prev.b)))) out.push('수위끌기'); // 유저도 앞 답도 안 그랬는데 이 답이 먼저
+  if (/다음 날|이튿날|며칠\s*(?:후|뒤)|몇\s*시간\s*(?:후|뒤)|일주일\s*(?:후|뒤)|한\s*달\s*(?:후|뒤)|시간이\s*흘러/.test(n) && !/다음 날|며칠|시간이 흘러|뒤로|후로/.test(u)) out.push('시간점프');
+  if (quotes(b).some(q => (q.match(/[A-Za-z]{2,}/g) || []).length >= 3)) out.push('영어대사');
+  if (INNER_RE.test(n)) out.push('속마음');
+  if (EMO_RE.test(b)) out.push('이모지');
+  if (boxLines(clean(r.raw || b)).length >= 2) out.push('상태창');
+  if (endsQ(r.ss[r.ss.length - 1] || '')) out.push('질문끝');
+  if (/^\s*(?:\*{0,2}[-—=]{3,}|\*{3}|#{1,3}\s|\[\s*장면|〈|《)/m.test(b) || /한편,|같은\s*시각,|그\s*시각,/.test(n)) out.push('장면전환');
+  if (bodyN(r) >= 6) out.push('신체묘사');
+  return [...out, ...crudeOf(r).map(w => '낱' + w)]; };
 function sendStats(R, rs, c, auto) { // 통계: 지나간 답(최근 6개는 AI 진단이 아직 볼 수 있어서 뺌)만 한 번씩 · 글자 패턴+AI가 잡은 것 · ×로 뺀 건 빼고
   if (!LS.get('shareStats', true) || !BOARD) return;
   delete R.sent; delete R.sent2;
@@ -872,8 +889,10 @@ function sendStats(R, rs, c, auto) { // 통계: 지나간 답(최근 6개는 AI 
   for (const r of fresh) { auto[r.id].s = 1; auto[r.id].sk = auto[r.id].c.slice(); (by[r.m] || (by[r.m] = [])).push(r); }
   // rs: 답마다 표시(방+답 id 해시) · 같은 답을 다른 기기에서 또 보내도 서버가 한 번만 셈 · 서버는 한 번에 10개까지 받아서 10개씩 나눠 보냄
   for (const [m, all] of Object.entries(by)) for (let i = 0; i < all.length; i += 10) {
-    const xs = all.slice(i, i + 10), kw = r => [...auto[r.id].c, ...(auto[r.id].c.includes('어휘') ? crudeOf(r).map(w => '낱' + w) : [])], k = { _n: xs.length }; for (const r of xs) for (const x of kw(r)) k[x] = (k[x] || 0) + 1;
+    const xs = all.slice(i, i + 10), kw = r => auto[r.id].c, k = { _n: xs.length }; for (const r of xs) for (const x of kw(r)) k[x] = (k[x] || 0) + 1;
     boardPost({ t: 'stat', m: m + '.v3', k, rs: xs.map(r => ({ h: hash('v3' + c + r.id) + hash(r.id + c), k: kw(r), d: auto[r.id].t ? dhOf(auto[r.id].t) : 0 })) });
+    const tk = r => traitsOf(r, rs[rs.indexOf(r) - 1]).slice(0, 8), k2 = { _n: xs.length }; for (const r of xs) for (const x of tk(r)) k2[x] = (k2[x] || 0) + 1; // 성향은 따로(낱말도 여기로)
+    boardPost({ t: 'stat', m: m + '.t3', k: k2, rs: xs.map(r => ({ h: hash('t3' + c + r.id) + hash(r.id + 't3'), k: tk(r), d: auto[r.id].t ? dhOf(auto[r.id].t) : 0 })) });
   }
 }
 async function takeCheck(R, rs, c) { // 답 끝 확인 줄을 읽고 크랙 답에서 지움(화면 글자도)
@@ -1067,9 +1086,9 @@ async function boardLoad() {
   if (open && (tab === 'board' || tab === 'model')) render();
   try {
     const where = 'where J is null' + (/^[\w.-]+$/.test(m) ? ` and C = '${m}'` : ''), order = bq.s === 'new' ? 'order by B desc' : 'order by I desc, B desc';
-    const [rows, cnt, st, fbr, hr] = await Promise.all([gq('rx', `select A,B,C,D,E,F,G,H,I ${where} ${order} limit 10 offset ${(bq.p - 1) * 10}`), gq('rx', `select count(A) ${where}`).catch(() => [[0]]), gq('stats', 'select A,B,C').catch(() => []), gq('fb', 'select A,B,C,D,E').catch(() => []), gq('hours', `select A,B,C,D where B >= ${dayOf(6) * 100}`).catch(() => [])]);
+    const [rows, cnt, st, fbr, hr, rmr] = await Promise.all([gq('rx', `select A,B,C,D,E,F,G,H,I ${where} ${order} limit 10 offset ${(bq.p - 1) * 10}`), gq('rx', `select count(A) ${where}`).catch(() => [[0]]), gq('stats', 'select A,B,C').catch(() => []), gq('fb', 'select A,B,C,D,E').catch(() => []), gq('hours', `select A,B,C,D where B >= ${dayOf(6) * 100}`).catch(() => []), gq('rooms', 'select B,sum(C),sum(D),sum(E),sum(F),sum(G),sum(H) group by B').catch(() => [])]);
     const total = Number(cnt[0]?.[0]) || 0, pages = Math.max(1, Math.ceil(total / 10));
-    const j = { fb: fbr.map(r => ({ m: r[0], k: r[1], ok: Number(r[2]) || 0, amb: Number(r[3]) || 0, no: Number(r[4]) || 0 })), hr: hr.map(r => ({ m: r[0], dh: Number(r[1]) || 0, k: r[2], c: Number(r[3]) || 0 })), st: st.map(r => ({ m: r[0], k: r[1], c: Number(r[2]) || 0 })), rx: rows.map(r => ({ id: String(r[0]), at: Number(r[1]) || 0, m: r[2], k: String(r[3] || '').split(',').filter(Boolean), t: String(r[4] || ''), b: Number(r[5]) || 0, a: Number(r[6]) || 0, n: Number(r[7]) || 0, l: Number(r[8]) || 0 })), p: Math.min(bq.p, pages), pages, total };
+    const j = { rm: rmr.map(r => [String(r[0]), ...r.slice(1).map(Number)]), fb: fbr.map(r => ({ m: r[0], k: r[1], ok: Number(r[2]) || 0, amb: Number(r[3]) || 0, no: Number(r[4]) || 0 })), hr: hr.map(r => ({ m: r[0], dh: Number(r[1]) || 0, k: r[2], c: Number(r[3]) || 0 })), st: st.map(r => ({ m: r[0], k: r[1], c: Number(r[2]) || 0 })), rx: rows.map(r => ({ id: String(r[0]), at: Number(r[1]) || 0, m: r[2], k: String(r[3] || '').split(',').filter(Boolean), t: String(r[4] || ''), b: Number(r[5]) || 0, a: Number(r[6]) || 0, n: Number(r[7]) || 0, l: Number(r[8]) || 0 })), p: Math.min(bq.p, pages), pages, total };
     B = j; mem[ck] = j; LS.set('bcache', capObj(mem, 20));
   } catch (_) { if (!mem[ck]) B = { err: 1 }; }
   bBusy = false; if (open && (tab === 'board' || tab === 'model')) render();
@@ -1395,6 +1414,16 @@ function boardTimeHtml(cur) { // 처방 모음 · 조아닥 쓰는 랙시들 기
   if (!hourOpen) return `<div class="jcard">${head}</div>`;
   return `<div class="jcard">${head}<div class="hpick">${ms.length > 1 ? `<select data-k="hmodel" aria-label="모델">${ms.map(([x]) => `<option value="${esc(x)}"${x === m ? ' selected' : ''}>${esc(modelName(x))}</option>`).join('')}</select>` : `<span class="small">${esc(modelName(m))}</span>`}<select data-k="hday" aria-label="날짜">${Array.from({ length: 7 }, (_, i) => { const d = String(dayOf(i)); return `<option value="${i}"${i === hourDay ? ' selected' : ''}>${i === 0 ? '오늘' : i === 1 ? '어제' : +d.slice(4, 6) + '/' + +d.slice(6)}</option>`; }).join('')}</select></div>${t.bars}${t.lines.map(l => `<div class="small" style="margin:4px 0 0">${l}</div>`).join('')}${t.weekTop}</div>`;
 }
+function traitHtml(cur) { // 모델별 롤플 성향(랙시들 답 · 버릇 아님)
+  const by = {}; for (const x of (B?.st || []).filter(x => /\.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {}, w: {} }); if (x.k === '_n') o.n += x.c; else if (/^낱/.test(x.k)) o.w[x.k.slice(1)] = (o.w[x.k.slice(1)] || 0) + x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
+  const rm = {}; for (const [mm, n, ...v] of B?.rm || []) { const m = String(mm).replace(/\.v3$/, ''), o = rm[m] || (rm[m] = { n: 0, v: [0, 0, 0, 0, 0] }); o.n += n; v.forEach((x, i) => o.v[i] += x); }
+  const ms = [...new Set([...Object.keys(by).filter(m => by[m].n >= 20), ...Object.keys(rm).filter(m => rm[m].n >= 3)])].sort((a, b) => (b === cur) - (a === cur) || ((by[b]?.n || 0) - (by[a]?.n || 0))).slice(0, 6);
+  if (!ms.length) return `<div class="jcard"><div class="tp"><b>모델별 롤플 성향</b></div><p class="small" style="margin:6px 0 0">아직 모이는 중이에요 · 업데이트한 랙시들 답이 쌓이면 모델마다 어떤 롤플을 하는지 보여요</p></div>`;
+  const row = m => { const o = by[m], r = rm[m], ts = o && o.n >= 20 ? Object.entries(o.k).map(([k, c]) => [k, c / o.n]).filter(([, x]) => x >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, 5) : [], ws = o ? Object.entries(o.w).sort((a, b) => b[1] - a[1]).slice(0, 3) : [];
+    const nums = r && r.n >= 3 ? `답 ${Math.round(r.v[0] / r.n)}자 · 지문 ${Math.round(r.v[1] / r.n)}% · 낱말 다양함 ${Math.round(r.v[3] / r.n)}% · 어긋난 답 ${Math.round(r.v[4] / r.n)}%` : '';
+    return `<div style="margin-top:10px"><b style="font-size:13px">${esc(modelName(m))}</b>${m === cur ? ' <span class="pl g">지금</span>' : ''}<span class="small"> · ${o ? '답 ' + o.n + '개' : ''}${o && r ? ' · ' : ''}${r ? '방 ' + r.n + '개' : ''}</span>${ts.length ? `<div class="pls" style="margin-top:4px">${ts.map(([k, x]) => `<span class="pl" style="--c:#5B47A8">${esc(TRAITS[k] || k)} ${Math.round(x * 100)}%</span>`).join('')}</div>` : ''}${nums ? `<p class="small" style="margin:4px 0 0">${nums}</p>` : ''}${ws.length ? `<p class="small" style="margin:2px 0 0">자주 쓰는 낱말 · ${ws.map(([w, c]) => esc(w) + ' ' + c).join(' · ')}</p>` : ''}</div>`; };
+  return `<div class="jcard"><div class="tp"><b>모델별 롤플 성향</b><span class="small">랙시들 답 · 버릇 아니고 모델 색깔</span></div>${ms.map(row).join('')}</div>`;
+}
 function modelHtml() { // 통계 탭: 조아닥 쓰는 랙시들 기록 · 시간대 · 모델별 자주 잡힌 버릇 · 내 기록은 따로
   const my = '<button class="hsum" data-a="mystat" style="margin-top:12px;padding:10px 2px"><b>내 기록</b><span class="small">이 기기에서 잡힌 버릇</span><span class="small" style="margin-left:auto">›</span></button>';
   if (!BOARD) return my;
@@ -1408,7 +1437,7 @@ function modelHtml() { // 통계 탭: 조아닥 쓰는 랙시들 기록 · 시�
   const am = Object.entries(acc).filter(([, o]) => o.ok + o.amb + o.no >= 5).sort((x, y) => (y[0] === cur) - (x[0] === cur));
   const accHtml = `<div class="jcard"><div class="tp"><b>조아닥 정확도</b><span class="small">찾은 것에 ✓·?·× 누른 것</span></div>${am.length ? am.slice(0, 4).map(([m, o]) => { const n = o.ok + o.amb + o.no, miss = Object.entries(o.k).filter(([, q]) => q.ok + q.no >= 3).map(([k, q]) => [k, q.no / (q.ok + q.no)]).filter(([, x]) => x >= 0.4).sort((x, y) => y[1] - x[1])[0];
     return `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b> <b style="color:${o.ok / n >= 0.7 ? '#2E7D57' : o.ok / n >= 0.4 ? '#E0883A' : '#D2546E'}">맞음 ${Math.round(100 * o.ok / n)}%</b><span class="small"> · ✓${o.ok} ?${o.amb} ×${o.no}</span>${miss ? `<p class="small" style="margin:3px 0 0">자주 틀리게 잡는 것 · ${esc(CATS[miss[0]] || miss[0])} ×${Math.round(100 * miss[1])}%</p>` : ''}</div>`; }).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 판단이 없어요 · 진단 탭 「찾은 것」에서 ✓·?·× 를 누르면 여기 모여요</p>'}</div>`;
-  return boardTimeHtml(cur) + accHtml + `<div class="jcard"><div class="tp"><b>모델별 자주 잡힌 버릇</b><span class="small">조아닥 쓰는 랙시들</span></div>${ms.length ? ms.map(([m, o]) => `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b><span class="small"> · 랙시들 답 ${o.n}개 모두 합쳐서</span><div class="pls" style="margin-top:4px">${Object.entries(o.k).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, c]) => pill(k, ' ' + Math.round(100 * c / o.n) + '%')).join('') || '<span class="small">눈에 띄는 버릇 없음 👍</span>'}</div>${(ws => ws.length ? `<p class="small" style="margin:4px 0 0">자주 쓰는 낱말 · ${ws.map(([w, c]) => esc(w) + ' ' + c).join(' · ')}</p>` : '')(Object.entries(o.w).sort((x, y) => y[1] - x[1]).slice(0, 4))}</div>`).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 숫자가 없어요</p>'}</div>` + my;
+  return boardTimeHtml(cur) + accHtml + traitHtml(cur) + `<div class="jcard"><div class="tp"><b>모델별 자주 잡힌 버릇</b><span class="small">조아닥 쓰는 랙시들</span></div>${ms.length ? ms.map(([m, o]) => `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b><span class="small"> · 랙시들 답 ${o.n}개 모두 합쳐서</span><div class="pls" style="margin-top:4px">${Object.entries(o.k).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, c]) => pill(k, ' ' + Math.round(100 * c / o.n) + '%')).join('') || '<span class="small">눈에 띄는 버릇 없음 👍</span>'}</div>${(ws => ws.length ? `<p class="small" style="margin:4px 0 0">자주 쓰는 낱말 · ${ws.map(([w, c]) => esc(w) + ' ' + c).join(' · ')}</p>` : '')(Object.entries(o.w).sort((x, y) => y[1] - x[1]).slice(0, 4))}</div>`).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 숫자가 없어요</p>'}</div>` + my;
 }
 function myStatHtml() { // 내 기록(이 기기)
   const st = modelStats(mScope === 'room' ? new Set(S.list.map(m => m._id)) : null), cur = S.rs[S.rs.length - 1]?.m;
