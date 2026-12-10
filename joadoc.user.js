@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.53
+// @version      0.3.54
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.53', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.54', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -90,7 +90,8 @@ const HIDDEN = [
   /\n*<!--[\s\S]*?-->/g, /\[[^\]\n]*\]\(#\s*(?:"[^"\n]*"|'[^'\n]*')\)/g, /\n*\[조아닥 확인[^\]]{0,400}\]/g, /^[ \t]*\[\/\/\]:[ \t]*(?:#|<>).*$/gm, // 마크다운 숨은 줄(#( 붙여 쓴 것도) · 화면에 안 보여 외국어 튐으로 세면 안 됨
 ];
 const clean = t => HIDDEN.reduce((s, re) => s.replace(re, ''), String(t)).replace(/\n{3,}/g, '\n\n').trim();
-const body = t => t.replace(/```[\s\S]*?```/g, '').replace(/`([^`\n]*)`/g, '$1') /* 문장 속 `강조`는 글자는 남기고 기호만 뺌 */.replace(/^\s*\*\*\[[^\n]*\]\*\*\s*$/gm, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+const body = t => (b => b.replace(/\s/g, '').length < 30 && String(t).replace(/\s/g, '').length > 100 ? String(t).replace(/```\w*/g, '').replace(/`/g, '') : b)(body0(t)); // 답 전체를 ``` 나 ` 로 감싼 방(클로드 등): 다 지워져 빈 답이 되면 기호만 빼고 글은 살림
+const body0 = t => t.replace(/```[\s\S]*?```/g, '').replace(/`([^`\n]*)`/g, '$1') /* 문장 속 `강조`는 글자는 남기고 기호만 뺌 */.replace(/^\s*\*\*\[[^\n]*\]\*\*\s*$/gm, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '');
 const sents = t => t.split('\n').flatMap(l => l.split(/(?<=[.!?…~。]["”」』)]?)\s+/)).map(s => s.trim()).filter(s => s.length > 1);
 const latin = s => (s.match(/[A-Za-z]/g) || []).length > (s.match(/[가-힣]/g) || []).length;
 function segs(t) {
@@ -258,6 +259,7 @@ async function readRoom(id) { // 방 전체 글(최신부터 60개씩 넘김 · 
 async function scanSibs(again) { // 보관함의 내 방 전체에서 이 캐릭터 방을 찾아 30턴 넘은 방을 모음 · 캐릭터마다 6시간에 한 번(다시 읽기는 바로)
   const k = charKey(); if (!k || sibBusy) return;
   const st = LS.get('sibScan4', {}); if (!LS.get('mig0320')) { const all = LS.get(SIBK, {}); for (const x of Object.values(all)) for (const v of Object.values(x)) v.at = 0; LS.set(SIBK, all); LS.set('mig0320', 1); again = true; } // 0.3.20: 숨은 줄 한자를 외국어로 센 요약을 한 번 다시 읽음
+  if (!LS.get('mig0353')) { const all = LS.get('sibJudge', {}); for (const x of Object.values(all)) for (const d of Object.values(x || {})) if (d && (d.j || []).some(y => y.k === '양식')) d.at = 0; LS.set('sibJudge', all); LS.set('mig0353', 1); } // 0.3.53: ` 글자를 지워 양식 깨짐으로 잘못 본 방은 다음 판정 때 다시 봄
   if (!again && Date.now() - (st[k] || 0) < 6 * 3600e3) return;
   sibBusy = true; if (open && view === 'sib') render();
   const path = id => location.pathname.startsWith('/stories/') ? `/stories/${k}/episodes/${id}` : `/characters/${k}/chats/${id}`;
