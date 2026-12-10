@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.59
+// @version      0.3.60
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.59', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.60', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -871,8 +871,24 @@ function profAskHtml() { // 랙시들 비교 화면 맨 위 · 유저 PC 이름 
   if (profNeedAsk(k)) return mine + `<div class="jcard" style="margin:0 0 12px">${pills}<p class="small" style="margin:8px 0 0">유저 PC 이름은 조아닥이 알아서 걸러서 통계에 안 올려요 · 혹시 모르니 <b style="color:#221E2E">맞는지 한 번만</b> 봐 주세요</p><div class="acts"><button class="b on" data-a="myyes">${here.length ? '맞아요' : '이름 없이 해요'}</button><button class="b" data-a="myedit">${here.length ? '아니에요' : '적을게요'}</button></div></div>`;
   return mine + `<p class="small" style="margin:0 0 10px">${pills} · 통계에 안 올려요 <button class="lnk" data-a="myedit" style="font-size:12.5px">고치기</button></p>`;
 }
+const MERGE_SYS = `[조아닥] 같은 캐릭터를 롤플한 여러 랙시(기기)가 각자 올린 인물 특징 줄을 하나로 합친다. 이야기를 이어 쓰지 않는다.
+입력 = 인물마다 기기 번호별 특징 줄.
+표현이 달라도 같은 뜻인 줄끼리 묶어 한 줄로 다시 쓰고, 그 뜻을 올린 기기 수를 c에 셈 · 한 기기에만 있는 특징은 버림 · 한 랙시 서사에만 있는 인물·관계·사건(아이·가족·특정 장면)은 버림 · 서로 반대인 특징은 더 많은 기기 쪽만.
+[출력] JSON 하나만: {"who":[{"n":"인물","t":[{"x":"특징 한 줄","c":기기 수}]}]}`;
+const profSig = ps => hash(JSON.stringify(ps));
+async function peerMerge(k) { // 2명 넘게 같은 뜻으로 본 특징만 남김(한 명만 본 건 평균 아님) · AI 한 번 · 올라온 줄이 바뀔 때만
+  const all = LS.get('peer', {}), pe = all[k], ps = pe?.profs || []; if (!canAI() || ps.length < PROF_MIN || pe.mSig === profSig(ps) || peerMerge.on) return;
+  const nd = {}; for (const who of ps) for (const n of new Set(who.map(w => w[0]))) nd[n] = (nd[n] || 0) + 1;
+  const names = Object.keys(nd).filter(n => nd[n] >= 2); if (!names.length) return;
+  const inp = names.map(n => `▸${n}\n` + ps.map((who, i) => (who.find(w => w[0] === n)?.[1] || []).map(l => `  기기${i + 1}: ${l}`).join('\n')).filter(Boolean).join('\n')).join('\n');
+  peerMerge.on = 1;
+  try { const o = jparse(await askAI(MERGE_SYS, inp)); if (!Array.isArray(o?.who)) return;
+    const a2 = LS.get('peer', {}); if (!a2[k]) return; a2[k].mSig = profSig(ps); a2[k].merged = o.who.filter(x => names.includes(x?.n)).map(x => ({ n: x.n, c: nd[x.n], t: (Array.isArray(x.t) ? x.t : []).filter(y => y?.x && Number(y.c) >= 2).sort((a, b) => b.c - a.c).slice(0, 10).map(y => `${String(y.x).slice(0, 100)} (${Math.min(Number(y.c), nd[x.n])}명)`) })).filter(x => x.t.length);
+    LS.set('peer', capObj(a2, 30)); if (open && view === 'peer') render(); } catch (_) {} finally { peerMerge.on = 0; }
+}
 function peerProf(only) { // 랙시들 평균 모습: 인물 이름으로 묶음 → [{ n, c(몇 명), t:[특징 줄들] }] · only = 이 이름들만
-  const ps = (peek('peer', {})[peerKey()] || {}).profs || []; if (ps.length < PROF_MIN) return [];
+  const pe = peek('peer', {})[peerKey()] || {}, ps = pe.profs || []; if (ps.length < PROF_MIN) return [];
+  if (pe.merged && pe.mSig === profSig(ps) && !LS.get('admin', '')) { const hid = LS.get('pfHide', []); return pe.merged.filter(x => !only || only.some(o => o.includes(x.n) || x.n.includes(o))).map(x => ({ ...x, t: x.t.filter(l => !hid.includes(x.n + '|' + l)) })).filter(x => x.t.length).sort((a, b) => b.c - a.c).slice(0, 12); } // 합친 게 있으면 2명 넘게 본 줄만(줄 끝 「(3명)」) · 관리자는 원래 줄을 봐서 고칠 수 있게
   const nd = {}; for (const who of ps) for (const n of new Set(who.map(w => w[0]))) nd[n] = (nd[n] || 0) + 1; const solo = LS.get('admin', '') ? [] : Object.keys(nd).filter(n => nd[n] < 2 && n.length >= 2) /* 관리자는 다 보여서 고칠 수 있게 */, hid = LS.get('pfHide', []); // 한 기기에만 나온 인물(그 사람 서사로 만든 아이 등) · 관리자가 뺀 줄
   const by = {}; for (const who of ps) for (const [n, t0] of who) { const t = t0.filter(l => !solo.some(o => o !== n && l.includes(o)) && !hid.includes(n + '|' + l)); if (only && !only.some(o => o.includes(n) || n.includes(o))) continue; const o = by[n] || (by[n] = { n, c: 0, t: [] }); o.c++; o.t.push(...t); }
   return Object.values(by).filter(x => x.c >= 2).sort((a, b) => b.c - a.c).slice(0, 12).map(x => ({ ...x, t: LS.get("admin", "") ? [...new Set(x.t)] : spread([...new Set(x.t)], 10) /* 관리자는 줄을 다 봄(밀려서 못 고치던 것) */ })); // 두 명 넘게 본 인물만
@@ -883,7 +899,7 @@ async function peerLoad(gap = 30 * 60e3) { // 30분에 한 번 · 랙시들 비�
   peerBusy = true; if (open && view === 'peer') render(); // 받는 중 표시
   try { const rows = (await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => [])).filter(x => /\.v4$/.test(String(x[0]))); /* 지문 비율 계산이 바뀐 뒤(.v4) 것만 */
     const pr = await gq('prof', `select E where A = '${k}' order by C desc limit 20`).catch(() => []); // 내가 올린 것도 같이(나까지 랙시)
-    all[k] = { at: Date.now(), rows: rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]), profs: pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => clipW(z, 90)).slice(0, 6)]).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean) }; LS.set('peer', capObj(all, 30)); if (open) render(); } catch (_) { all[k] = { at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 5분 뒤 다시(받아 둔 건 그대로)
+    all[k] = { at: Date.now(), rows: rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]), profs: pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => clipW(z, 90)).slice(0, 6)]).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean) }; LS.set('peer', capObj(all, 30)); if (open) render(); peerMerge(k); } catch (_) { all[k] = { at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 5분 뒤 다시(받아 둔 건 그대로)
   peerBusy = false; if (open && view === 'peer') render();
 }
 let peerWho = '', peerQ = false, pfAsk = '', pfEdit = ''; // 랙시들 비교 화면에서 펼친 인물 · ? 설명
