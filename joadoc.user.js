@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.117
+// @version      0.3.118
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.117', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.118', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -386,10 +386,11 @@ async function sibJudgeAll(every = false, profOnly = false) { // profOnly = 내 
     const known = [...new Set([...(LS.get('sibProf', {})[k]?.who || []).map(x => x.n), String(todo[0]?.story?.name || todo[0]?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0]].filter(n => n && n.length >= 2))]; // 이름 카드 없는 방에서 찾을 이름(지난 평균 모습 인물 + 주인공)
     let rd0 = 0; const readOne = async ch => { // 먼저 다 읽음(인물별 평균은 방 전부에서) · 4방씩 같이
       const at = Date.parse(ch.messagedAt || ch.updatedAt) || 0, g = await readRoom(ch._id).catch(() => null); say(`방 읽는 중… ${++rd0}/${toRead.length}`);
-      if (!g || g.rs.filter(r => !r.ooc).length < 10) { tried[ch._id] = at; return null; }
-      sendRoom(LS.get('c:' + ch._id, {}), g.rs, ch._id, 30); /* 보관함 방도 서술 숫자 보탬 · 방마다 한 번(서버가 같은 방은 안 셈) */
+      if (!g || g.rs.filter(r => !r.ooc).length < 10) { tried[ch._id] = at; if (g) { const rr = LS.get('rmRead', {}); rr[ch._id] = at; LS.set('rmRead', capObj(rr, 800)); } return null; }
+      sendRoom(LS.get('c:' + ch._id, {}), g.rs, ch._id, 3650); { const rr = LS.get('rmRead', {}); rr[ch._id] = at; LS.set('rmRead', capObj(rr, 800)); } /* 보관함 방도 서술 숫자 보탬 · 방마다 한 번(서버가 같은 방은 안 셈) */
+      if (!needProf && !todo.includes(ch)) return null; // 모델 숫자만 올리려고 읽은 옛 방은 판정·인물 뽑기에 안 넣음(AI 안 씀)
       const ok = g.rs.filter(r => !r.ooc && !r.pro); return { old: !todo.includes(ch), ch, at, n: g.rs.length, pn: g.pn, pns: g.pns || [], pm: g.pm || [], pcs: g.pcs || [], us: g.us, note: g.note, u: startOf(g.rs).slice(0, 40), sp: (sp => { for (const x of [g.pn, ...(g.pns || [])]) delete sp[x]; return sp; })(roomSpk(ok, [...new Set([...known, ...narrNames(ok, [g.pn, ...(g.pns || [])])])].filter(n => n !== g.pn))) /* 유저 캐릭터는 평균에서 뺌 */, fx: [...(fs => fs.length > ok.length * 0.15 ? [] : fs)(ok.map((r, i) => (q => q && { t: i + 1, k: '외국어', q })(glitchOf(r.b))).filter(Boolean)).slice(0, 5) /* 여러 답에 자주 나오면 그 방 양식이라 뺌 */, ...ok.map((r, i) => r.cats?.includes('어미') && { t: i + 1, k: '말투', q: (quotes(r.b).find(q => RE_HAO.test(q)) || '').slice(0, 40) }).filter(Boolean).slice(0, 5), ...ok.map((r, i) => r.cats?.includes('양식') && { t: i + 1, k: '양식', q: (t => { const en = (t.match(/["“][A-Za-z][^"”\n]{2,}["”]/) || [])[0]; if (en && !hasTrans(r)) return '영어 대사 번역 없음 · ' + en.slice(0, 30); const nl = t.split('\n').map(l => l.trim()).find(l => l.length > 20 && !/^[[【〚(*"“「『❝]/.test(l)); return !hasItal(r) ? '지문 * 없음' + (nl ? ' · ' + nl.slice(0, 30) : '') : '이모지·속마음·상태창 끊김'; })(clean(r.raw || r.b)).trim() } /* 근거: 첫 줄(상태 머리줄) 말고 뭐가 빠졌는지 */).filter(Boolean).slice(0, 5), ...ok.map((r, i) => String(r.raw || r.b || '').replace(/\s/g, '').length < 15 && { t: i + 1, k: '빈 답', q: '' }).filter(Boolean).slice(0, 5)] /* 글자로 확실히 잡히는 것: 외국어 튐 · 갑자기 하오체(이 방 평소엔 안 씀) · 텅 빈 답 */, xs: ok.map(r => ({ id: r.id, m: r.m, t: r.t, c: r.cats || [], u: (r.u || '').slice(0, 400), b: r.b.length > 600 ? r.b.slice(0, 400) + '…' + r.b.slice(-200) : r.b, q: (t => t.length ? t : quotes(r.b).map(q => '「' + q.slice(0, 80) + '」'))(spkOf(r.b).map(([n, q]) => n + ':「' + q.slice(0, 80) + '」')).slice(0, 6) })) }; }; // q = 그 답의 대사(이름 붙은 것 먼저) · 인물이 튀는 건 대사에서 드러남 // 판정엔 답 앞뒤만 씀 · 긴 글은 안 남김
-    const pf0 = LS.get('sibProf', {})[k], needProf = !(pf0?.safe === 2 && pf0.title), toRead = needProf ? [...todo, ...mine.filter(ch => !todo.includes(ch))].slice(0, 40) : todo; // 인물 모습을 새로 뽑아야 하면 판정 끝난 방도 읽음
+    const pf0 = LS.get('sibProf', {})[k], needProf = !(pf0?.safe === 2 && pf0.title), rmRead = LS.get('rmRead', {}), unsent = mine.filter(ch => !todo.includes(ch) && !peek('c:' + ch._id, {}).rmSent5 && rmRead[ch._id] !== (Date.parse(ch.messagedAt || ch.updatedAt) || 0)).slice(0, 12), toRead = needProf ? [...todo, ...mine.filter(ch => !todo.includes(ch))].slice(0, 40) : [...todo, ...unsent]; /* 아직 방 숫자(모델)를 안 올린 옛 방도 읽어서 올림(AI 안 씀 · 새 대화 없으면 다시 안 읽음) */ // 인물 모습을 새로 뽑아야 하면 판정 끝난 방도 읽음
     for (let i = 0; i < toRead.length; i += 2) { if (charKey() !== k) return; rooms.push(...(await Promise.all(toRead.slice(i, i + 2).map(readOne))).filter(Boolean)); /* 2방씩(4방씩은 아이폰 메모리가 확 오름) */ await new Promise(res => setTimeout(res, 0)); }
     if (rooms.filter(rm => Object.keys(rm.sp || {}).length).length < rooms.length / 2) { // 이름 카드 없는 작품: 여러 방 지문에 「○○는/○○가」로 자주 나오는 이름을 인물로 삼아 다시 모음
       const pns = new Set(rooms.map(rm => rm.pn).filter(Boolean)), byRoom = {};
