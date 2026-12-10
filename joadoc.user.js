@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.107
+// @version      0.3.108
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.107', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.108', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -925,11 +925,11 @@ let peerBusy = false;
 async function peerLoad(gap = 30 * 60e3) { // 30분에 한 번 · 랙시들 비교 화면을 열 땐 1분 지났으면 바로
   const k = peerKey(), all = LS.get('peer', {}); if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < gap) return;
   peerBusy = true; if (open && view === 'peer') render(); // 받는 중 표시
-  try { const rows0 = await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => null), rows = (rows0 || []).filter(x => /\.v5$/.test(String(x[0]))); /* .v5 = 롤플 질 숫자(0.3.107) ·  지문 비율 계산이 바뀐 뒤(.v4) 것만 */
+  try { const rows0 = await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => null), ms = rows0 && rows0.reduce((o, x) => { const mm = String(x[0] || '').replace(/\.v\d+\s*$/, ''); if (mm) o[mm] = (o[mm] || 0) + (Number(x[1]) || 0); return o; }, {}), rows = (rows0 || []).filter(x => /\.v5$/.test(String(x[0]))); /* .v5 = 롤플 질 숫자(0.3.73) ·  지문 비율 계산이 바뀐 뒤(.v4) 것만 */
     const pr0 = await gq('prof', `select E where A = '${k}' order by C desc limit 20`).catch(() => null), pr = pr0 || []; // 내가 올린 것도 같이(나까지 랙시)
     const pc = await gq('pcheck', `select B,C,D where A = '${k}'`).then(x => Object.fromEntries(x.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[2]) || 0]))).catch(() => null); // 랙시들이 제작자 프롬에 물어본 결과(줄마다 맞음 +1 · 어긋남 -1 합)
     const sm = await gq('pmerge', `select B,C,D where A = '${k}'`).then(x => { try { const w = JSON.parse(x[0]?.[2] || 'null'); return Array.isArray(w) ? { sig: String(x[0][0]), at: Number(x[0][1]) || 0, merged: w.filter(y => y && typeof y.n === 'string' && Array.isArray(y.t)).map(y => ({ n: y.n.slice(0, 20), c: Number(y.c) || 0, t: y.t.map(z => String(z).slice(0, 220)).slice(0, 10) })) } : null; } catch (_) { return null; } }).catch(() => null); // 서버에 하나만 있는 합친 캐릭터성
-    all[k] = { ...all[k], ...(sm ? { sm } : {}), ...(pc ? { pc } : {}), at: rows0 && pr0 ? Date.now() : Date.now() - 25 * 60e3, rows: rows0 ? rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]) : all[k]?.rows || [], profs: !pr0 ? all[k]?.profs || [] : pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => clipW(scrubUser(z), 160)).slice(0, 6)]).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean) }; LS.set('peer', capObj(all, 30)); if (open) render(); peerMerge(k); } catch (_) { all[k] = { ...all[k], at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 5분 뒤 다시(받아 둔 건 그대로)
+    all[k] = { ...all[k], ...(sm ? { sm } : {}), ...(ms ? { ms } : {}), ...(pc ? { pc } : {}), at: rows0 && pr0 ? Date.now() : Date.now() - 25 * 60e3, rows: rows0 ? rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]) : all[k]?.rows || [], profs: !pr0 ? all[k]?.profs || [] : pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => clipW(scrubUser(z), 160)).slice(0, 6)]).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean) }; LS.set('peer', capObj(all, 30)); if (open) render(); peerMerge(k); } catch (_) { all[k] = { ...all[k], at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 5분 뒤 다시(받아 둔 건 그대로)
   peerBusy = false; if (open && view === 'peer') render();
 }
 let peerWho = '', peerQ = false, pfAsk = '', pfEdit = ''; // 랙시들 비교 화면에서 펼친 인물 · ? 설명
@@ -951,14 +951,19 @@ function peerRow() { // 진단 탭·같은 캐릭터 방에 한 줄 · 눌러서
   const sum = (profNeedAsk() ? '내 캐릭터 이름 확인 · ' : '') + (!has ? '아직 통계가 없어요' : [sv0 ? '이 방 ' + sv0 : '', c.ok ? `방 ${c.n}개` : '', c.pp.length ? `${c.np}명` : '', ...(c.ok && c.me ? c.odd.slice(0, 2) : [])].filter(Boolean).join(' · '));
   return `<button class="gorow2" data-a="peerview"><span><b>랙시들 방</b><small>${esc(sum)}</small></span><span class="ar">›</span></button>`;
 }
+function peerModels() { // 이 작품을 랙시들이 어느 모델로 많이 했는지(방 수)
+  const pe = peek('peer', {})[peerKey()] || {}, by = { ...(pe.ms || (pe.rows || []).reduce((o, x) => { const mm = String(x[0]).replace(/\.v\d+\s*$/, ''); if (mm) o[mm] = (o[mm] || 0) + (Number(x[1]) || 0); return o; }, {})) }; /* 옛 판 방까지 다(롤플 질 숫자는 새 판만이지만 모델은 그대로) */
+  const a = Object.entries(by).filter(([, n]) => n > 0).sort((p, q) => q[1] - p[1]), t = a.reduce((s, [, n]) => s + n, 0); if (!t) return '';
+  return `<div class="h">많이 쓴 모델<span class="r">랙시들 방 ${t}개</span></div><div class="jcard" style="margin-top:0"><div class="pls">${a.slice(0, 5).map(([m, n], i) => `<span class="pl${i ? ' m' : ''}" style="--c:#221E2E">${esc(modelName(m))} ${Math.round(n / t * 100)}%</span>`).join('')}</div></div>`;
+}
 function peerView() {
   const c = peerCalc(), busy = peerBusy ? `<div class="jbusy" role="status" style="margin:0 0 12px"><i></i><span>랙시들 통계 받는 중…</span></div>` : '';
-  if (!c.ok && !c.pp.length) return `${busy}${profAskHtml()}<div class="jcard" style="margin-top:0"><div class="tp"><b>${peerBusy ? '받는 중이에요' : '아직 통계가 없어요'}</b></div><p class="small" style="margin:6px 0 0">이 캐릭터로 롤플한 방 ${PEER_MIN}개 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요</p><div class="pls" style="align-items:center"><span class="pl m">지금 방 ${c.n}개</span><span class="pl m">${c.np}명</span>${myPill()}</div></div><div class="jnote">${PEER_NOTE}</div>`;
+  if (!c.ok && !c.pp.length) return `${busy}${profAskHtml()}${peerModels()}<div class="jcard" style="margin-top:0"><div class="tp"><b>${peerBusy ? '받는 중이에요' : '아직 통계가 없어요'}</b></div><p class="small" style="margin:6px 0 0">이 캐릭터로 롤플한 방 ${PEER_MIN}개 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요</p><div class="pls" style="align-items:center"><span class="pl m">지금 방 ${c.n}개</span><span class="pl m">${c.np}명</span>${myPill()}</div></div><div class="jnote">${PEER_NOTE}</div>`;
   const row = ([t, w, b, a, d, bad]) => `<div class="qr"><div><b>${t}</b><small>${w}</small></div><span class="num">${b == null ? '' : `<b>${b}%</b> `}<i>${b == null ? '' : '/ '}${a}%</i></span>${d ? `<span class="pl" style="--c:${d === '비슷' ? '#8C869C' : bad ? '#D2546E' : '#3F6FC0'}">${d}</span>` : '<span></span>'}</div>`;
   const who = c.pp.map(x => { const on = peerWho === x.n; return `<button class="who" data-a="peerwho" data-v="${esc(x.n)}" aria-expanded="${on}"><b>${esc(x.n)}</b><span class="pl m">${x.c}명</span><span class="ar">${on ? '⌃' : '⌄'}</span></button>${on ? `<div class="tr">${x.t.slice(0, LS.get("admin", "") ? 99 : 8).map(t => `<span>· ${esc(t.replace(/ \(\d+명\)$/, ''))}${LS.get('admin', '') ? (pfEdit === x.n + '|' + t ? `<br><textarea class="jw" data-k="pfedit" rows="2" maxlength="100">${esc(t)}</textarea><button class="lnk" data-a="pfsave" data-v="${esc(x.n + '|' + t)}">저장</button> <button class="lnk" data-a="pfedit" data-v="">취소</button>` : ` <button class="lnk" data-a="pfedit" data-v="${esc(x.n + '|' + t)}" style="font-size:12px">고치기</button> <button class="lnk" data-a="pfdel" data-v="${esc(x.n + '|' + t)}" style="font-size:12px">${pfAsk === x.n + '|' + t ? '한 번 더 누르면 지움' : '×'}</button>`) : ''}</span>`).join('')}</div>` : ''}`; }).join('');
   const sv = sibRooms().length < SIB_MIN && SIB_TONE[S?.R?.diag?.sib?.v] ? S.R.diag.sib : null; // 내 방끼리 비교가 없을 때 랙시들 기준 판정
   return `${busy}${profAskHtml()}${sv ? `<div class="sibv" style="--c:${SIB_TONE[sv.v][0]};--bg:${SIB_TONE[sv.v][1]};margin:0 0 12px"><div class="r"><span class="k" style="white-space:nowrap">이 방</span><span><b>${esc(sv.v)}</b> · ${esc(sv.w)}</span></div>${sv.same ? `<div class="r"><span class="k">공통</span><span>${esc(sv.same)}</span></div>` : ''}${sv.diff ? `<div class="r"><span class="k" style="white-space:nowrap">이 방만</span><span>${esc(sv.diff)}</span></div>` : ''}</div>` : ''}<div class="pls" style="margin-top:0;align-items:center"><span class="pl d">방 ${c.n}개</span><span class="pl d">랙시 ${c.np}명</span>${myPill()}<button class="jqm" style="cursor:pointer" data-a="peerq" aria-label="랙시들 방과 비교 설명" aria-expanded="${peerQ}">?</button></div>${peerQ ? `<div class="jnote" style="margin-top:8px">${PEER_NOTE}</div>` : ''}
-<div class="h">롤플 질<span class="r">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span></div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="q4">${c.L.map(row).join('')}</div>${c.top.length ? `<div class="hweek" style="background:#FFF1F3"><b>이 방에서 자주 튀는 찐빠</b><div class="pls" style="margin-top:5px">${c.top.map(([k, x]) => pill(k, ' ' + x)).join('')}</div></div>` : ''}${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개 · 0.3.107부터 새로 모아요)</p>`}
+${peerModels()}<div class="h">롤플 질<span class="r">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span></div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="q4">${c.L.map(row).join('')}</div>${c.top.length ? `<div class="hweek" style="background:#FFF1F3"><b>이 방에서 자주 튀는 찐빠</b><div class="pls" style="margin-top:5px">${c.top.map(([k, x]) => pill(k, ' ' + x)).join('')}</div></div>` : ''}${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개 · 0.3.73부터 새로 모아요)</p>`}
 <div class="h">캐릭터성</div>${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : c.np >= PROF_MIN ? ((canAI() && !peerMerge.on && setTimeout(() => peerMerge(peerKey()), 0)), `<p class="small" style="margin:0">랙시 ${c.np}명 줄이 모였어요 · ${canAI() ? '지금 합치는 중이에요(잠깐 기다려요)' : 'AI를 연결한 랙시가 이 작품을 열면 합쳐져요 · 설정에서 AI를 연결하면 바로 합쳐요'}</p>`) : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}`;
 }
 const TRAITS = { 수위끌기: 'AI가 먼저 수위로', 시간점프: '시간 건너뜀', 영어대사: '영어 대사', 속마음: '속마음 묘사', 이모지: '이모지', 상태창: '상태창', 질문끝: '질문으로 끝맺음', 장면전환: '장면 전환', 신체묘사: '몸 묘사 과다', 아이생산: 'AI 아가 생산 중' }; // 모델 성향(버릇 아님 · 모델마다 얼마나 자주)
@@ -1186,8 +1191,8 @@ let B = null, bq = { p: 1, m: 'cur', s: 'like' }, bBusy = false;
 const boardPost = o => fetch(BOARD, { method: 'POST', body: JSON.stringify(o) }).catch(() => {});
 const whenAt = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; }; // 처방 모음 글 올린 때
 async function boardLoad() {
-  if (!BOARD || bBusy) return;
   const m = bq.m === 'cur' ? (S?.rs[S.rs.length - 1]?.m || '') : '', ck = [m, bq.s, bq.p].join('|'), mem = LS.get('bcache', {});
+  if (!BOARD || (bBusy && boardLoad.ck === ck)) return; boardLoad.ck = ck; /* 받는 중에 순서·모델을 바꾸면 새로 받음(앞 것이 늦게 와서 덮던 것) */
   if (mem[ck]) B = { ...mem[ck], hr: LS.get('bhr', []) }; else bBusy = true; /* 시간대 기록은 하나만 따로 둠(바로 그려서 불러오는 중·화면 튐 없게) */
   if (open && (tab === 'board' || tab === 'model')) render();
   try {
@@ -1195,8 +1200,8 @@ async function boardLoad() {
     const [rows, cnt, st, fbr, hr, rmr] = await Promise.all([gq('rx', `select A,B,C,D,E,F,G,H,I ${where} ${order} limit 10 offset ${(bq.p - 1) * 10}`), gq('rx', `select count(A) ${where}`).catch(() => [[0]]), gq('stats', 'select A,B,C').catch(() => []), gq('fb', 'select A,B,C,D,E').catch(() => []), gq('hours', `select A,B,C,D where B >= ${dayOf(6) * 100}`).catch(() => []), gq('rooms', 'select B,sum(C),sum(D),sum(E),sum(F),sum(G),sum(H) group by B').catch(() => [])]);
     const total = Number(cnt[0]?.[0]) || 0, pages = Math.max(1, Math.ceil(total / 10));
     const j = { rm: rmr.map(r => [String(r[0]), ...r.slice(1).map(Number)]), fb: fbr.map(r => ({ m: r[0], k: r[1], ok: Number(r[2]) || 0, amb: Number(r[3]) || 0, no: Number(r[4]) || 0 })), hr: hr.map(r => ({ m: r[0], dh: Number(r[1]) || 0, k: r[2], c: Number(r[3]) || 0 })), st: st.map(r => ({ m: r[0], k: r[1], c: Number(r[2]) || 0 })), rx: rows.map(r => ({ id: String(r[0]), at: Number(r[1]) || 0, m: r[2], k: String(r[3] || '').split(',').filter(Boolean), t: String(r[4] || ''), b: Number(r[5]) || 0, a: Number(r[6]) || 0, n: Number(r[7]) || 0, l: Number(r[8]) || 0 })), p: Math.min(bq.p, pages), pages, total };
-    B = j; mem[ck] = { ...j, hr: undefined }; LS.set('bcache', capObj(mem, 3)); LS.set('bhr', j.hr); // 3개만 · 시간대 기록(가장 큼)은 저장 안 함
-  } catch (_) { if (!mem[ck]) B = { err: 1 }; }
+    if (boardLoad.ck !== ck) return; B = j; mem[ck] = { ...j, hr: undefined }; LS.set('bcache', capObj(mem, 3)); LS.set('bhr', j.hr); // 3개만 · 시간대 기록(가장 큼)은 저장 안 함
+  } catch (_) { if (boardLoad.ck !== ck) return; if (!mem[ck]) B = { err: 1 }; }
   bBusy = false; if (open && (tab === 'board' || tab === 'model')) render();
 }
 async function gq(sheet, tq) { // 읽기는 시트에서 바로(빠름) · 쓰기만 Apps Script
