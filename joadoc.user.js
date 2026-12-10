@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.47
+// @version      0.3.48
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.47', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.48', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1448,7 +1448,7 @@ function traitTop() { // 모델마다 눈에 띄는 롤플 성향 → { 모델: 
   const by = {}; for (const x of (B?.st || []).filter(x => /\.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else if (!/^낱/.test(x.k)) o.k[x.k] = (o.k[x.k] || 0) + x.c; }
   const ms = Object.keys(by).filter(m => by[m].n >= 10), BOT = ['상태창', '장면전환', '이모지', '영어대사']; // 봇 양식은 제작자 몫이라 뺌
   const others = m => { const o = { n: 0, k: {} }; for (const x of ms) if (x !== m) { o.n += by[x].n; for (const [k, c] of Object.entries(by[x].k)) o.k[k] = (o.k[k] || 0) + c; } return o; }; // 자기 자신은 빼고 다른 모델끼리 평균(답이 많은 모델이 평균을 끌어올려 자기 색깔이 안 보이던 것)
-  return Object.fromEntries(ms.map(m => { const o = others(m); return [m, Object.entries(by[m].k).filter(([k]) => !BOT.includes(k)).map(([k, c]) => [k, c / by[m].n, o.n ? (o.k[k] || 0) / o.n : 0]).filter(([, x, a]) => x >= 0.1 && (o.n < 20 || x >= a * 1.3)).sort((a, b) => b[1] - a[1]).slice(0, 3)]; })); // 다른 모델보다 1.3배 넘게 많은 것만 · 다른 모델 답이 20개 안 되면 견주지 않고 보여 줌
+  return Object.fromEntries(ms.map(m => { const o = others(m); return [m, Object.entries(by[m].k).filter(([k]) => !BOT.includes(k)).map(([k, c]) => [k, c / by[m].n, o.n ? (o.k[k] || 0) / o.n : 0]).filter(([, x, a]) => x >= 0.1 && (o.n < 100 || x >= a * 1.3)).sort((a, b) => b[1] - a[1]).slice(0, 3)]; })); // 다른 모델보다 1.3배 넘게 많은 것만 · 다른 모델 답이 100개 안 되면 견주지 않고 보여 줌(적은 답끼리 견주면 출렁여서)
 }
 function traitHtml(cur) { // 모델별 롤플 성향(랙시들 답 · 버릇 아님)
   const by = {}; for (const x of (B?.st || []).filter(x => /\.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {}, w: {} }); if (x.k === '_n') o.n += x.c; else if (/^낱/.test(x.k)) o.w[x.k.slice(1)] = (o.w[x.k.slice(1)] || 0) + x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
