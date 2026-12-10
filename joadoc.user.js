@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.68
+// @version      0.3.69
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.68', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.69', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -835,7 +835,7 @@ const romVars = n => { if (!/[가-힣]/.test(n)) return [n.toLowerCase()]; const
   for (const w of [n, ...(n.length === 3 ? [n.slice(1)] : [])]) { const r = romOf(w); out.add(r); for (const [a, b] of RS) out.add(r.replace(a, b)); out.add(RS.reduce((x, [a, b]) => x.replace(a, b), r)); out.add(r.replace(/peu$/, 'v').replace(/eu/g, '')); } return [...out]; }; // 흔한 영어 표기(Vera·Heesu·Yoon…) · 세 글자 이름은 성 뺀 이름도
 const clipW = (t, n) => { t = String(t).trim(); if (t.length <= n) return /[가-힣A-Za-z]$/.test(t) && t.length >= 58 && !/[다음함임됨짐듦봄줌씀둠춤]$/.test(t) ? t + '…' : t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(','), c.lastIndexOf('.')); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[s,.]+$/, '') + '…'; }; // 특징 줄 자르기: 낱말 가운데서 안 끊고 「…」 · 예전에 60자로 잘려 올라온 줄도 「…」
 function profSend(force) {
-  if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; delete v.at; delete v.title; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.68: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
+  if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; delete v.at; delete v.title; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.69: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
   if (!LS.get('mig0355')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0355', 1); } // 0.3.55: 영어로 쓴 유저 이름을 가려서 다시 올림(같은 기기 줄을 덮어씀) // 주인공은 바로 · 나머지 인물은 내 캐릭터 이름을 확인한 작품에서만 · force = 방금 확인해서 바로 다시 올림
   const k = charKey(), c = profCand(k); if (!c || !LS.get('shareStats', true) || !BOARD || !c.auto.length) return;
   const sig = c.auto.join('|'); if (!force && ((c.pf.sentAt === c.pf.at && c.pf.sentSig === sig) || ((c.pf.tryAt || 0) > c.pf.at && Date.now() - c.pf.tryAt < 10 * 60e3))) return; // 같은 걸 또 올리진 않음
@@ -1192,7 +1192,8 @@ async function gq(sheet, tq) { // 읽기는 시트에서 바로(빠름) · 쓰�
 function anon(t) {
   const n = S?.R.names || {}, rep = (x, w) => { if (x && x.length >= 2) t = t.split(x).join(w); };
   const pf = LS.get('sibProf', {})[charKey()], me = myNamesAll(pf, [...(pf?.who || []).map(w => String(w?.n || '')), ...(n.chars || [])]); // 유저 이름(조아 노트 유저(PC) · 유저노트 · 프로필 · 다른 방에서 찾은 것) 먼저
-  for (const u of [n.user, ...me].filter(Boolean).sort((a, b) => b.length - a.length)) rep(u, '{{user}}');
+  const cs = [...(pf?.who || []).map(w => String(w?.n || '')), ...(n.chars || [])], npcW = w => cs.some(c => c.split(/\s+/).includes(w)), full = [n.user, ...me].filter(Boolean);
+  for (const u of [...full, ...full.flatMap(u => u.split(/\s+/).length > 1 ? u.split(/\s+/).filter(w => w.length >= 2 && !npcW(w)) : [])].sort((a, b) => b.length - a.length)) rep(u, '{{user}}'); // 「베라 엘레나 체르노프」처럼 결혼해서 NPC 성이 붙은 이름: 통째로 · 이름 부분(베라·엘레나)도 따로 · NPC 성(체르노프)은 안 가림
   (n.chars || []).forEach(c => rep(c, '{{char}}'));
   for (const c of (pf?.who || []).map(w => String(w?.n || '')).sort((a, b) => b.length - a.length)) rep(c, '{{char}}'); // 평균 모습 인물(세스 같은 NPC도) · 지문에서 「○○는」으로 찾은 낱말은 안 씀(휴대폰·운전석 같은 낱말이 {{char}}로 바뀌던 것)
   for (const c of (S?.note.match(/【([^】]+)】/g) || []).map(x => x.slice(1, -1).replace(/\s*\(.*$/, '').trim())) rep(c, '{{char}}');
@@ -1614,8 +1615,9 @@ function helpHtml() { // 사용법 · 칸마다 눌러서 펼침
     + sec('judge', '📏 판단 기준', li(['<b>버릇 아님</b> = 앞 흐름에 계기가 있는 싸움·분노 · 유저가 꺼낸 사건 · 유저노트 세계관 · 단축어·OOC 답 · 성격대로 풀어낸 세부 묘사', '<b>굳은 버릇</b> = 양자택일·같은 틀·반복·대행·같은 이모티콘·상태창 · 처방으로 풀려요 · 찐빠 아님(시간대에도 안 들어가요)', '<b>⚠️ 주의</b> = 한 번 튐(갑분 폭력·강압·피폐로 급변) · 다음 답까지 지켜보고, 이어지면 캐릭터 AI에게 성격인지 물어봐요', '<b>찐빠 의심</b> = 최근 10답 중 4답 넘게 캐붕·기억 엉킴(조아 노트와 어긋남)·지문 망가짐(앞뒤 안 맞음·주어 섞임·감정 튐)·문체 찐빠(이 방이 쓰던 문체가 달라짐 · 한 답만 확 바뀌어도)·문장 깨짐·맞춤법·말투·호칭 붕괴 · 턴마다 이어지는 방', '<b>방 바꾸기</b> = 처방 넣고 6턴 넘어도 그대로거나, 같은 캐릭터 다른 방보다 유독 높을 때 · 다른 방도 비슷하면 모델 탓 · 지금 시간대 랙시들도 많으면 서버 탓일 수 있어요']))
     + sec('sib', '🪞 같은 캐릭터 방', li(['보관함에서 이 캐릭터의 <b>30턴 넘은 방</b>을 알아서 모아 비교해요(6시간에 한 번 · 다시 읽기는 바로)', '<b>잘 뽑힘</b>(초록) = 프롬 맞다고 한 방·다른 방 공통 말투·성격과 맞고 어긋남 없음', '<b>무난</b>(파랑) = 크게 어긋난 건 없는데 잘 맞는다 할 근거는 아직 부족', '<b>찐빠 의심</b>(빨강) = 제작자 프롬과 다르게 나와 엉킨 방(캐붕·말투·호칭 붕괴·설정 무시·이상한 출력) · 굳은 버릇(반복·같은 틀)은 찐빠 아님', '<b>공통</b> = 여러 방에서 같은 모습 · <b>이 방만</b> = 이 방만 다른 점', '<b>★</b> = 잘 뽑힌 방 · <b>빼기</b> = 비교에서 뺌 · <b>프롬 ✓</b> = 캐릭터 AI가 여러 번 맞다고 한 방(가장 믿어요)', '초반은 초반끼리, 진행된 건 턴 수 비슷한 방끼리 · 시작 설정·서사 진행·내가 이끈 변화는 찐빠 아니에요', '분기한 방은 같은 갈래로 묶어 하나만 비교해요']))
     + sec('stat', '📊 통계 탭', li(['<b>시간대</b> = 조아닥 쓰는 랙시들 기록 · 모델·날짜(7일까지) 고르기 · <b>막대를 누르면</b> 그 시간 찐빠 · 설정의 <b>통계에 보태기</b>를 켜야 내 기록도 같이 모여요', '<b>시간대·최근 7일</b>엔 찐빠만 세요(같은 이모티콘·상태창·반복 같은 굳은 버릇은 늘 나와서 빼요) · 방 전체 판정이 잡은 급전개·캐붕·사칭·이름·외형·서사 어긋남·문체도 그 답 시간에 들어가요', '<b>조아닥 정확도</b> = 찾은 것에 ✓·?·× 누른 걸 모은 것', '<b>모델별 자주 잡힌 버릇</b>', '<b>내 기록 ›</b> = 이 기기에서 잡힌 버릇만']))
-    + sec('board', '💊 처방 모음 탭', li(['랙시들이 올린 처방전 · 이 모델 / 전체 / 내가 올린 것 · 추천순·최신순', '글마다 <b>올린 날짜·시간</b>과 <b>효과</b>(넣기 전% → 넣은 뒤%)', '<b>이 방에 쓰기</b> · <b>조아에 넣기</b>(지금 방 조아 고정 설정 · 같은 게 있으면 안 넣어요)', '인물 이름은 {{char}}·{{user}}로 바뀌어 올라가요']))
-    + sec('catch', '🧪 무엇을 잡나요', li(['<b>키 없이</b> · 질문·양자택일 끝맺음 · 되묻기 · 앞 답 되풀이 · 외국어 튐 · 어미 붕괴 · 시점 튐 · 같은 이모티콘 · 상태창 굳음', '<b>AI 연결하면</b> · 뜬금·억지 사건 · 유저 대신 씀 · 같은 틀 반복 · 말투가 날 섬 · 호칭 바뀜 · 급호감 · 거슬리는 낱말 · 음침한 암시 · 같은 캐릭터 방 비교 · 고정 설정 확인 · 그 방 인물에 맞춘 처방', '같은 모델에서 <b>효과 좋았던 처방</b>을 참고해서 그 모델이 잘 알아듣는 모양으로 써요']))
+    + sec('board', '💊 처방 모음 탭', li(['랙시들이 올린 처방전 · 이 모델 / 전체 / 내가 올린 것 · 추천순·최신순', '글마다 <b>올린 날짜·시간</b>과 <b>효과</b>(넣기 전% → 넣은 뒤%)', '<b>이 방에 쓰기</b> · <b>조아에 넣기</b>(지금 방 조아 고정 설정 · 같은 게 있으면 안 넣어요)', '인물 이름은 {{char}}·{{user}}로 바뀌어 올라가요', '<b>효과</b> = 그 처방을 넣고 3턴 넘게 쓴 방들 평균(넣기 전 → 넣은 뒤) · 자동 관리가 처방을 바꾸면 바꾸기 전까지 숫자를 보태요 · 아무도 안 써 봤으면 효과 기록 전']))
+    + sec('catch', '🧪 무엇을 잡나요', li(['<b>키 없이</b> · 질문·양자택일 끝맺음 · 되묻기 · 앞 답 되풀이 · 외국어 튐 · 어미 붕괴 · 시점 튐 · 같은 이모티콘 · 상태창 굳음', '<b>AI 연결하면</b> · 뜬금·억지 사건 · 유저 대신 씀 · 같은 틀 반복 · 말투가 날 섬 · 호칭 바뀜 · 급호감 · 거슬리는 낱말 · 음침한 암시 · 같은 캐릭터 방 비교 · 고정 설정 확인 · 그 방 인물에 맞춘 처방', '<b>방 전체 판정</b>(AI) · 급전개 · 캐릭터 붕괴 · 유저 사칭 · 이름 틀림 · 외형 틀림 · 서사 어긋남(손이 셋 · 앉아 있는데 또 앉음 · 밤인데 햇살 · 앞 턴과 장소가 끊김) · 문체 튐 · 깨진 글 · 잡은 건 그 답 통계·시간대에도 들어가요', '<b>글자로 바로</b> · 답이 중간에 끊김 · 검열(영어로 바뀜) · 외국어·깨진 글자 섞임', '같은 모델에서 <b>효과 좋았던 처방</b>을 참고해서 그 모델이 잘 알아듣는 모양으로 써요']))
+    + sec('peer', '👥 랙시들 방과 비교', li(['같은 작품을 롤플한 다른 랙시들 방과 견줘요(작품끼리만 · 랙시 = 기기 수)', '<b>캐릭터성</b> = 랙시 2명 넘게 같은 뜻으로 본 성격·성향·습관·말버릇·외형만 · 유저를 대하는 태도(집착·보호 같은 것)는 성격이라 남기고, 유저를 부르는 호칭·애칭과 한 사람 서사에만 있는 일·아이·가족은 빼요 · 줄은 자르지 않고 온전한 문장으로', '<b>유저 PC</b> = 이 방 조아 노트의 유저(PC) 이름(없으면 다른 방에서 찾은 이름) · 올릴 때는 다른 방·프로필에서 찾은 유저 이름까지 다 가리고, 결혼해서 NPC 성이 붙은 이름은 이름 부분까지 가려요 · 틀리면 고치기', '다른 작품에서 유저였던 이름이 이 작품 NPC 이름이면 유저로 안 봐요']))
     + sec('joa', '🤝 조아메모리랑 같이', li(['조아 노트의 줄거리·현재상태는 <b>관계가 변해 온 기록</b>으로만 봐요 · 성격 기준은 제작자 프롬', '캐릭터 AI에게 물을 땐 <b>메모 노트·고정 설정은 기준 아님</b>이라고 따로 말해요', '조아 고정 설정과 겹치는 처방 블록은 조아닥이 안 넣어요(중복 없음)', '조아메모리 6.0.191부터 조아닥 숨은 줄이 조아 기억에 안 섞여요']))
     + sec('send', '🔒 무엇이 어디로 가나요', li(['<b>게시판 서버</b> · 모델 버릇 숫자 · 시간대 · ✓?× 판단 = 「통계에 보태기」 켜져 있을 때만 · 숫자만 가요', '<b>게시판 서버</b> · 랙시들 방과 비교(같은 작품끼리) · 방 서술 숫자 5개 · 내 방들에서 뽑은 인물 특징 줄(인물 이름 포함 · 유저 캐릭터 이름은 지움) = 「통계에 보태기」 켜져 있을 때만 · 대사·지문·프롬은 안 가요', '<b>게시판 서버</b> · 처방전 올리기·추천·지우기 = 그 버튼을 누를 때만 · 인물 이름은 {{char}}·{{user}}로 바뀌어요', '<b>AI 진단</b>(설정에 넣은 AI 키 쪽) · 최근 답 글 · 조아 노트 줄거리·현재상태 · 고정 설정 = 진단할 때만 · 대화 글이 나가는 건 여기뿐이에요 · 키가 없거나 AI 진단을 끄면 안 가요', '<b>크랙</b> · 처방전과 「조아닥 질문」 확인 줄이 다음 메시지에 숨겨져서 가요(화면엔 안 보여요)']))
     + sec('limit', '⚠️ 한계', li(['한 번만 나온 건 버릇으로 안 쳐요(2~3답 이어질 때)', 'AI 진단은 3턴마다(자동 관리 켜짐) · 다른 방 비교는 15답에 한 번(돈 아낌)', '제작자 프롬은 조아닥이 직접 못 봐요 · 캐릭터 AI 답으로만 알아요', '크랙이 자체로 넣는 규칙이 처방보다 셀 때도 있어요', '진단·찾은 것·키·설정은 기기마다 따로예요 · 처방전은 방을 열면 따라와요']))
