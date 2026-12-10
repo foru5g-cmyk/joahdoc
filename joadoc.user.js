@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.37
+// @version      0.3.38
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.37', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.38', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -211,10 +211,18 @@ const PARSED = new Map(); // 답 id+글 → 나눈 결과(답이 안 바뀌면 �
 const saveIf = (k, v) => { const j = JSON.stringify(v); if (SAVED[k] !== j) { SAVED[k] = j; try { localStorage.setItem('joadoc:' + k, j); } catch (_) {} } };
 const META_RE = /사용자님|피드백을\s*(?:확인|반영)|불편을 드려|사과드립니다|사과드리며|죄송합니다[.,]\s*(?:앞으로|다시)/; // AI가 롤플 밖 말투로 답한 것(유저 지적에 대한 대답 · OOC로 봄)
 const OOC_RE = /\(shortcut:[0-9a-f]{24}:|^\s*\/\S|(^|[\s(\[<{【〈《])\/?OOC\b/i; // 「/」로 시작하면 단축어 // 크랙 단축어(「/」로 부름)·OOC 요청
+const FAIL_RE = /요청을\s*완료하지\s*못|크래커는\s*차감되지|생성(?:이)?\s*(?:좀\s*)?지연|지연되고\s*있|출력(?:이|에)?\s*(?:안\s*됐|안\s*되었|되지\s*않|실패)|(?:답|응답|메시지)(?:을|이)?\s*(?:생성|만들)[^.\n]{0,12}(?:못|실패)|생성(?:에|이)?\s*실패|오류가\s*(?:발생|생겼)|잠시\s*후\s*다시\s*시도/;
+const isFail = m => m?.role === 'assistant' && (m.status === 'error' || m.status === 'failed' || (msgText(m).length < 200 && FAIL_RE.test(msgText(m)))); // 크랙 생성 실패 안내(짧은 글만 · 이야기 속 말은 아님)
+function sendFails(list, c) { // 보이는 실패 안내를 한 번씩 셈(유저가 지우기 전에)
+  if (!LS.get('shareStats', true) || !BOARD) return; const seen = LS.get('failSeen', {}), by = {}, lastM = [...list].reverse().find(m => m.role === 'assistant' && m.crackerModel)?.crackerModel || '';
+  for (const m of list) if (isFail(m) && !seen[m._id]) { seen[m._id] = 1; const md = m.crackerModel || lastM; if (md) (by[md] ||= []).push(m._id); }
+  LS.set('failSeen', capObj(seen, 500));
+  for (const [md, ids] of Object.entries(by)) for (let i = 0; i < ids.length; i += 10) boardPost({ t: 'stat', m: md + '.e3', k: { _n: Math.min(10, ids.length - i) }, rs: ids.slice(i, i + 10).map(id => ({ h: hash('e3' + c + id) + hash(id + 'e3'), k: [], d: /^[0-9a-f]{24}$/.test(id) ? dhOf(idTime(id)) : dhOf(Date.now()) })) });
+}
 function toRs(list) { // 크랙 메시지 → 답 목록(다시 뽑은 답은 따로) · 글자 패턴 버릇까지
   const seenTurn = new Set(), replies = [], rerolled = [];
   for (const m of list) {
-    if (m.role !== 'assistant' || (m.status === 'error' && !msgText(m).trim())) continue; // 생성 실패로 비어 남은 답은 답이 아님(롤플 찐빠 아님)
+    if (m.role !== 'assistant' || (m.status === 'error' && !msgText(m).trim()) || isFail(m)) continue; // 생성 실패 안내는 답 아님 // 생성 실패로 비어 남은 답은 답이 아님(롤플 찐빠 아님)
     const k = m.parentTurnId || m._id;
     if (seenTurn.has(k)) { rerolled.push(m); continue; }
     seenTurn.add(k); replies.push(m);
@@ -430,7 +438,7 @@ async function analyze(force) {
   const j = await api(c + '/messages?limit=60');
   if (chatId() !== c) return S;
   const list = (j?.data?.messages || j?.data || []).slice();
-  const { rs, rerolled, base } = toRs(list);
+  const { rs, rerolled, base } = toRs(list); sendFails(list, c);
   const R = room(c), auto = LS.get('auto', {}), user = LS.get('user', {});
   if (R.rxHeld && R.rx && !R.rxPin) { R.rx = ''; R.rxAt = 0; R.rxAsk = false; } // 프롬 확인 중엔 옛 처방도 안 넣음(0.3.14 전에 남은 것까지)
   const di = R.diag ? rs.findIndex(r => r.id === (R.diag.last || R.diagAt)) : -1, dxSeen = id => { const i = rs.findIndex(r => r.id === id); return di >= 0 && i <= di && i > di - 6; };
@@ -992,7 +1000,8 @@ const soon = ms => { clearTimeout(refreshT); refreshT = setTimeout(() => analyze
   const P = WebSocket.prototype, orig = P.send;
   P.send = function (d) {
     try {
-      if (!HOOKED.has(this)) { HOOKED.add(this); this.addEventListener('message', e => { if (typeof e.data === 'string' && e.data.includes('"characterMessageGenerated"')) soon(1500); }); }
+      // 답이 생기거나 생성 실패 신호가 오면 바로 읽음(실패 안내는 유저가 지우기 전에 셈)
+      if (!HOOKED.has(this)) { HOOKED.add(this); this.addEventListener('message', e => { if (typeof e.data === 'string' && (e.data.includes('"characterMessageGenerated"') || (/^4\d/.test(e.data) && /error|fail/i.test(e.data.slice(0, 300))))) soon(1500); }); }
       if (rxOn && S && typeof d === 'string' && d.startsWith('42')) {
         const i = d.indexOf('['), a = JSON.parse(d.slice(i)), p = a[1];
         if (a[0] === 'send' && p && typeof p.message === 'string' && String(p.chatId) === S.c && S.c === chatId()) {
@@ -1401,7 +1410,7 @@ function hourLines(bk, sel = -1, day = 0) { // bk = { 날짜시: { n 답 수, b 
   const bars = Array.from({ length: 24 }, (_, i) => { const o = sum(dh => inDay(dh) && dh % 100 === i); return `<button class="${i === hh ? 'now' : ''}" data-a="hsel" data-v="${i}" style="height:${o.n >= 5 ? Math.max(8, Math.round(100 * o.b / o.n)) : 3}%" aria-label="${i}시 ${o.n >= 5 ? '찐빠 ' + pc(o.b / o.n) : '기록 적음'}"></button>`; }).join('');
   const nowT = sum(dh => Math.floor(dh / 100) === dayOf(0) && dh % 100 === nowH), n3 = Object.entries(nowT.k).filter(([c]) => c !== '모순' && !/^낱/.test(c)).sort((x, y) => y[1] - x[1])[0];
   const w5 = Object.entries(week.k).filter(([c]) => c !== '모순' && !/^낱/.test(c)).sort((x, y) => y[1] - x[1]).slice(0, 3), weekTop = w5.length ? `<div class="hweek"><b>최근 7일 제일 많은 찐빠</b><div class="pls" style="margin-top:5px">${w5.map(([c, x]) => pill(c, ' ' + pc(x / week.n))).join('')}</div></div>` : '';
-  return { weekTop, top: nowT.n >= 10 && n3 ? pill(n3[0], ' ' + pc(n3[1] / nowT.n)) : '', h: nowH, lines, n: week.n, bars: `<div class="hbar" aria-label="시간대별 찐빠 비율 · 누르면 그 시간">${bars}</div><div class="hax"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span></div>` };
+  return { hh, weekTop, top: nowT.n >= 10 && n3 ? pill(n3[0], ' ' + pc(n3[1] / nowT.n)) : '', h: nowH, lines, n: week.n, bars: `<div class="hbar" aria-label="시간대별 찐빠 비율 · 누르면 그 시간">${bars}</div><div class="hax"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span></div>` };
 }
 let hourOpen = true, hourM = '', hourSel = -1, hourDay = 0;
 function boardTimeHtml(cur) { // 처방 모음 · 조아닥 쓰는 랙시들 기록 · 기본은 한 줄 · 누르면 펼침(모델 꼬리표로 하나씩)
@@ -1412,17 +1421,23 @@ function boardTimeHtml(cur) { // 처방 모음 · 조아닥 쓰는 랙시들 기
   const [m, t] = ms.find(([x]) => x === hourM) || ms[0];
   const head = `<button class="hsum" data-a="hopen" aria-expanded="${hourOpen}"><b>시간대</b>${hourOpen ? '' : `<span class="small">${esc(modelName(m))} · 지금 ${t.h}시</span>`}${hourOpen ? '' : t.top || '<span class="small">기록 적음</span>'}<span class="small" style="margin-left:auto">${hourOpen ? '▴' : '▾'}</span></button>`;
   if (!hourOpen) return `<div class="jcard">${head}</div>`;
-  return `<div class="jcard">${head}<div class="hpick">${ms.length > 1 ? `<select data-k="hmodel" aria-label="모델">${ms.map(([x]) => `<option value="${esc(x)}"${x === m ? ' selected' : ''}>${esc(modelName(x))}</option>`).join('')}</select>` : `<span class="small">${esc(modelName(m))}</span>`}<select data-k="hday" aria-label="날짜">${Array.from({ length: 7 }, (_, i) => { const d = String(dayOf(i)); return `<option value="${i}"${i === hourDay ? ' selected' : ''}>${i === 0 ? '오늘' : i === 1 ? '어제' : +d.slice(4, 6) + '/' + +d.slice(6)}</option>`; }).join('')}</select></div>${t.bars}${t.lines.map(l => `<div class="small" style="margin:4px 0 0">${l}</div>`).join('')}${t.weekTop}</div>`;
+  return `<div class="jcard">${head}<div class="hpick">${ms.length > 1 ? `<select data-k="hmodel" aria-label="모델">${ms.map(([x]) => `<option value="${esc(x)}"${x === m ? ' selected' : ''}>${esc(modelName(x))}</option>`).join('')}</select>` : `<span class="small">${esc(modelName(m))}</span>`}<select data-k="hday" aria-label="날짜">${Array.from({ length: 7 }, (_, i) => { const d = String(dayOf(i)); return `<option value="${i}"${i === hourDay ? ' selected' : ''}>${i === 0 ? '오늘' : i === 1 ? '어제' : +d.slice(4, 6) + '/' + +d.slice(6)}</option>`; }).join('')}</select></div>${t.bars}${(fs => { const at = fs.filter(x => x.dh === Math.floor(dayOf(hourDay) * 100) + t.hh).reduce((a, x) => a + x.c, 0), day = fs.filter(x => Math.floor(x.dh / 100) === dayOf(hourDay)).reduce((a, x) => a + x.c, 0); return day ? `<div class="small" style="margin:4px 0 0"><b style="color:#B07A2A">생성 지연</b> ${t.hh}시 ${at}번 · 이날 ${day}번</div>` : ''; })((B?.hr || []).filter(x => x.m === m + '.e3' && x.k === '_n'))}${t.lines.map(l => `<div class="small" style="margin:4px 0 0">${l}</div>`).join('')}${t.weekTop}</div>`;
+}
+const fold = h => { const a = '<div class="jcard"><div class="tp">', i = h.indexOf('</div>', a.length); if (!h.startsWith(a) || i < 0 || !h.endsWith('</div>')) return h; return '<details class="jcard"><summary class="tp" style="cursor:pointer;list-style:none">' + h.slice(a.length, i) + '<span class="small" style="margin-left:auto">▾</span></summary>' + h.slice(i + 6, -6) + '</details>'; }; // 통계 탭 아래 접는 카드
+function traitTop() { // 모델마다 눈에 띄는 롤플 성향 → { 모델: [[종류, 비율]] }
+  const by = {}; for (const x of (B?.st || []).filter(x => /.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else if (!/^낱/.test(x.k)) o.k[x.k] = (o.k[x.k] || 0) + x.c; }
+  const ms = Object.keys(by).filter(m => by[m].n >= 10), BOT = ['상태창', '장면전환', '이모지'], all = { n: 0, k: {} }; for (const m of ms) { all.n += by[m].n; for (const [k, c] of Object.entries(by[m].k)) all.k[k] = (all.k[k] || 0) + c; } // 봇 양식은 제작자 몫이라 뺌
+  return Object.fromEntries(ms.map(m => [m, Object.entries(by[m].k).filter(([k]) => !BOT.includes(k)).map(([k, c]) => [k, c / by[m].n, (all.k[k] || 0) / all.n]).filter(([, x, a]) => x >= 0.1 && (ms.length < 2 || x >= a * 1.3)).sort((a, b) => b[1] - a[1]).slice(0, 3)])); // 다른 모델보다 1.3배 넘게 많은 것만
 }
 function traitHtml(cur) { // 모델별 롤플 성향(랙시들 답 · 버릇 아님)
   const by = {}; for (const x of (B?.st || []).filter(x => /\.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {}, w: {} }); if (x.k === '_n') o.n += x.c; else if (/^낱/.test(x.k)) o.w[x.k.slice(1)] = (o.w[x.k.slice(1)] || 0) + x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
-  const rm = {}; for (const [mm, n, ...v] of B?.rm || []) { const m = String(mm).replace(/\.v3$/, ''), o = rm[m] || (rm[m] = { n: 0, v: [0, 0, 0, 0, 0] }); o.n += n; v.forEach((x, i) => o.v[i] += x); }
-  const ms = [...new Set([...Object.keys(by).filter(m => by[m].n >= 20), ...Object.keys(rm).filter(m => rm[m].n >= 3)])].sort((a, b) => (b === cur) - (a === cur) || ((by[b]?.n || 0) - (by[a]?.n || 0))).slice(0, 6);
+  const ms = Object.keys(by).filter(m => by[m].n >= 10).sort((a, b) => (b === cur) - (a === cur) || ((by[b]?.n || 0) - (by[a]?.n || 0))).slice(0, 6);
   if (!ms.length) return `<div class="jcard"><div class="tp"><b>모델별 롤플 성향</b></div><p class="small" style="margin:6px 0 0">아직 모이는 중이에요 · 업데이트한 랙시들 답이 쌓이면 모델마다 어떤 롤플을 하는지 보여요</p></div>`;
-  const row = m => { const o = by[m], r = rm[m], ts = o && o.n >= 20 ? Object.entries(o.k).map(([k, c]) => [k, c / o.n]).filter(([, x]) => x >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, 5) : [], ws = o ? Object.entries(o.w).sort((a, b) => b[1] - a[1]).slice(0, 3) : [];
-    const nums = r && r.n >= 3 ? `답 ${Math.round(r.v[0] / r.n)}자 · 지문 ${Math.round(r.v[1] / r.n)}% · 낱말 다양함 ${Math.round(r.v[3] / r.n)}% · 어긋난 답 ${Math.round(r.v[4] / r.n)}%` : '';
-    return `<div style="margin-top:10px"><b style="font-size:13px">${esc(modelName(m))}</b>${m === cur ? ' <span class="pl g">지금</span>' : ''}<span class="small"> · ${o ? '답 ' + o.n + '개' : ''}${o && r ? ' · ' : ''}${r ? '방 ' + r.n + '개' : ''}</span>${ts.length ? `<div class="pls" style="margin-top:4px">${ts.map(([k, x]) => `<span class="pl" style="--c:#5B47A8">${esc(TRAITS[k] || k)} ${Math.round(x * 100)}%</span>`).join('')}</div>` : ''}${nums ? `<p class="small" style="margin:4px 0 0">${nums}</p>` : ''}${ws.length ? `<p class="small" style="margin:2px 0 0">자주 쓰는 낱말 · ${ws.map(([w, c]) => esc(w) + ' ' + c).join(' · ')}</p>` : ''}</div>`; };
-  return `<div class="jcard"><div class="tp"><b>모델별 롤플 성향</b><span class="small">랙시들 답 · 버릇 아니고 모델 색깔</span></div>${ms.map(row).join('')}</div>`;
+  // 다른 모델보다 1.3배 넘게 많은 것만 · 봇 양식(상태창·장면 전환·이모지)은 제작자 몫이라 뺌
+  const BOT = ['상태창', '장면전환', '이모지'], all = { n: 0, k: {} }; for (const m of ms) { all.n += by[m].n; for (const [k, c] of Object.entries(by[m].k)) all.k[k] = (all.k[k] || 0) + c; } // 봇 양식은 제작자 몫 · 모델 색깔 아님
+  const row = m => { const o = by[m], ts = o && o.n >= 10 ? Object.entries(o.k).filter(([k]) => !BOT.includes(k)).map(([k, c]) => [k, c / o.n, (all.k[k] || 0) / all.n]).filter(([, x, a]) => x >= 0.1 && (ms.length < 2 || x >= a * 1.3)).sort((a, b) => b[1] - a[1]).slice(0, 3) : [], ws = o ? Object.entries(o.w).sort((a, b) => b[1] - a[1]).slice(0, 3) : [];
+    return `<div style="margin-top:10px"><b style="font-size:13px">${esc(modelName(m))}</b>${m === cur ? ' <span class="pl g">지금</span>' : ''}<span class="small"> · 답 ${o.n}개</span>${ts.length ? `<div class="pls" style="margin-top:4px">${ts.map(([k, x]) => `<span class="pl" style="--c:#5B47A8">${esc(TRAITS[k] || k)} ${Math.round(x * 100)}%</span>`).join('')}</div>` : ''}</div>`; };
+  return `<div class="jcard"><div class="tp"><b>모델별 롤플 성향</b><span class="small">다른 모델보다 많은 것만</span></div>${ms.map(row).join('')}</div>`;
 }
 function modelHtml() { // 통계 탭: 조아닥 쓰는 랙시들 기록 · 시간대 · 모델별 자주 잡힌 버릇 · 내 기록은 따로
   const my = '<button class="hsum" data-a="mystat" style="margin-top:12px;padding:10px 2px"><b>내 기록</b><span class="small">이 기기에서 잡힌 버릇</span><span class="small" style="margin-left:auto">›</span></button>';
@@ -1432,12 +1447,14 @@ function modelHtml() { // 통계 탭: 조아닥 쓰는 랙시들 기록 · 시�
   if (B.err) return '<p class="small">통계를 못 불러왔어요</p><div class="acts"><button class="b" data-a="breload">다시</button></div>' + my;
   const cur = S.rs[S.rs.length - 1]?.m, byM = {};
   for (const x of (B.st || []).filter(x => x.k !== '모순' && /\.v3$/.test(x.m)).map(x => ({ ...x, m: x.m.slice(0, -3) }))) { const o = byM[x.m] || (byM[x.m] = { n: 0, k: {}, w: {} }); if (x.k === '_n') o.n += x.c; else if (/^낱/.test(x.k)) o.w[x.k.slice(1)] = (o.w[x.k.slice(1)] || 0) + x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
+  for (const x of (B.st || []).filter(x => /.t3$/.test(x.m) && /^낱/.test(x.k))) { const m = x.m.slice(0, -3), o = byM[m]; if (o) o.w[x.k.slice(1)] = (o.w[x.k.slice(1)] || 0) + x.c; } // 낱말은 성향 칸(.t3)에서
   const ms = Object.entries(byM).filter(([, o]) => o.n >= 10).sort((x, y) => (y[0] === cur) - (x[0] === cur) || y[1].n - x[1].n).slice(0, 5);
   const acc = {}; for (const x of (B.fb || []).filter(x => /\.v3$/.test(x.m))) { const m = x.m.slice(0, -3), o = acc[m] || (acc[m] = { ok: 0, amb: 0, no: 0, k: {} }); o.ok += x.ok; o.amb += x.amb; o.no += x.no; const q = o.k[x.k] || (o.k[x.k] = { ok: 0, no: 0 }); q.ok += x.ok; q.no += x.no; }
   const am = Object.entries(acc).filter(([, o]) => o.ok + o.amb + o.no >= 5).sort((x, y) => (y[0] === cur) - (x[0] === cur));
   const accHtml = `<div class="jcard"><div class="tp"><b>조아닥 정확도</b><span class="small">찾은 것에 ✓·?·× 누른 것</span></div>${am.length ? am.slice(0, 4).map(([m, o]) => { const n = o.ok + o.amb + o.no, miss = Object.entries(o.k).filter(([, q]) => q.ok + q.no >= 3).map(([k, q]) => [k, q.no / (q.ok + q.no)]).filter(([, x]) => x >= 0.4).sort((x, y) => y[1] - x[1])[0];
     return `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b> <b style="color:${o.ok / n >= 0.7 ? '#2E7D57' : o.ok / n >= 0.4 ? '#E0883A' : '#D2546E'}">맞음 ${Math.round(100 * o.ok / n)}%</b><span class="small"> · ✓${o.ok} ?${o.amb} ×${o.no}</span>${miss ? `<p class="small" style="margin:3px 0 0">자주 틀리게 잡는 것 · ${esc(CATS[miss[0]] || miss[0])} ×${Math.round(100 * miss[1])}%</p>` : ''}</div>`; }).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 판단이 없어요 · 진단 탭 「찾은 것」에서 ✓·?·× 를 누르면 여기 모여요</p>'}</div>`;
-  return boardTimeHtml(cur) + accHtml + traitHtml(cur) + `<div class="jcard"><div class="tp"><b>모델별 자주 잡힌 버릇</b><span class="small">조아닥 쓰는 랙시들</span></div>${ms.length ? ms.map(([m, o]) => `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b><span class="small"> · 랙시들 답 ${o.n}개 모두 합쳐서</span><div class="pls" style="margin-top:4px">${Object.entries(o.k).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, c]) => pill(k, ' ' + Math.round(100 * c / o.n) + '%')).join('') || '<span class="small">눈에 띄는 버릇 없음 👍</span>'}</div>${(ws => ws.length ? `<p class="small" style="margin:4px 0 0">자주 쓰는 낱말 · ${ws.map(([w, c]) => esc(w) + ' ' + c).join(' · ')}</p>` : '')(Object.entries(o.w).sort((x, y) => y[1] - x[1]).slice(0, 4))}</div>`).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 숫자가 없어요</p>'}</div>` + my;
+  const TT = traitTop();
+  return boardTimeHtml(cur) + `<div class="jcard"><div class="tp"><b>모델별 자주 잡힌 버릇</b><span class="small">보라 = 그 모델 롤플 성향</span></div>${ms.length ? ms.map(([m, o]) => `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b><span class="small"> · 답 ${o.n}개</span>${(bs => bs ? `<div class="pls" style="margin-top:4px">${bs}</div>` : '<p class="small" style="margin:2px 0 0">눈에 띄는 버릇 없음 👍</p>')(Object.entries(o.k).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, c]) => pill(k, ' ' + Math.round(100 * c / o.n) + '%')).join('') + (TT[m] || []).slice(0, 2).map(([k, x]) => `<span class="pl" style="--c:#5B47A8">${esc(TRAITS[k] || k)} ${Math.round(x * 100)}%</span>`).join(''))}${(ws => ws.length ? `<p class="small" style="margin:4px 0 0">자주 쓰는 낱말 · ${ws.map(([w, c]) => esc(w) + ' ' + c).join(' · ')}</p>` : '')(Object.entries(o.w).sort((x, y) => y[1] - x[1]).slice(0, 4))}</div>`).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 숫자가 없어요</p>'}</div>` + fold(accHtml) + my;
 }
 function myStatHtml() { // 내 기록(이 기기)
   const st = modelStats(mScope === 'room' ? new Set(S.list.map(m => m._id)) : null), cur = S.rs[S.rs.length - 1]?.m;
