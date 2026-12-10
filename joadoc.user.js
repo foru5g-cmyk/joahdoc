@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.39
+// @version      0.3.40
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.39', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.40', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1408,8 +1408,8 @@ function hourLines(bk, sel = -1, day = 0) { // bk = { 날짜시: { n 답 수, b 
   const rec = sum(dh => dh >= dhOf(now - 3 * 36e5)), hot = day || h !== nowH || rec.n < 5 || all.n < 20 ? [] : Object.entries(rec.k).filter(([c]) => c !== '모순' && !/^낱/.test(c)).map(([c, x]) => [c, x / rec.n, (all.k[c] || 0) / all.n]).filter(([, x, y]) => x >= 0.2 && x >= y * 1.5).sort((x, y) => y[1] - x[1]).slice(0, 2);
   if (hot.length) lines.push(`<b style="color:#D2546E">최근 3시간 오늘 평소보다 많이 튀어요</b> · ${hot.map(([c, x, y]) => `${CATS[c]} ${pc(x)}(오늘 ${pc(y)})`).join(' · ')}`);
   const bars = Array.from({ length: 24 }, (_, i) => { const o = sum(dh => inDay(dh) && dh % 100 === i); return `<button class="${i === hh ? 'now' : ''}" data-a="hsel" data-v="${i}" style="height:${o.n >= 5 ? Math.max(8, Math.round(100 * o.b / o.n)) : 3}%" aria-label="${i}시 ${o.n >= 5 ? '찐빠 ' + pc(o.b / o.n) : '기록 적음'}"></button>`; }).join('');
-  const nowT = sum(dh => Math.floor(dh / 100) === dayOf(0) && dh % 100 === nowH), n3 = Object.entries(nowT.k).filter(([c]) => c !== '모순' && !/^낱/.test(c)).sort((x, y) => y[1] - x[1])[0];
-  const w5 = Object.entries(week.k).filter(([c]) => c !== '모순' && !/^낱/.test(c)).sort((x, y) => y[1] - x[1]).slice(0, 3), weekTop = w5.length ? `<div class="hweek"><b>최근 7일 제일 많은 찐빠</b><div class="pls" style="margin-top:5px">${w5.map(([c, x]) => pill(c, ' ' + pc(x / week.n))).join('')}</div></div>` : '';
+  const nowT = sum(dh => Math.floor(dh / 100) === dayOf(0) && dh % 100 === nowH), n3 = Object.entries(nowT.k).filter(([c, x]) => c !== '모순' && !/^낱/.test(c) && x >= 2 && x / Math.max(1, nowT.n) >= 0.05).sort((x, y) => y[1] - x[1])[0];
+  const w5 = Object.entries(week.k).filter(([c, x]) => c !== '모순' && !/^낱/.test(c) && x >= 3 && x / week.n >= 0.01).sort((x, y) => y[1] - x[1]).slice(0, 3), weekTop = w5.length ? `<div class="hweek"><b>최근 7일 제일 많은 찐빠</b><div class="pls" style="margin-top:5px">${w5.map(([c, x]) => pill(c, ' ' + pc(x / week.n))).join('')}</div></div>` : '';
   return { hh, weekTop, top: nowT.n >= 10 && n3 ? pill(n3[0], ' ' + pc(n3[1] / nowT.n)) : '', h: nowH, lines, n: week.n, bars: `<div class="hbar" aria-label="시간대별 찐빠 비율 · 누르면 그 시간">${bars}</div><div class="hax"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span></div>` };
 }
 let hourOpen = true, hourM = '', hourSel = -1, hourDay = 0;
@@ -1454,7 +1454,7 @@ function modelHtml() { // 통계 탭: 조아닥 쓰는 랙시들 기록 · 시�
   const accHtml = `<div class="jcard"><div class="tp"><b>조아닥 정확도</b><span class="small">찾은 것에 ✓·?·× 누른 것</span></div>${am.length ? am.slice(0, 4).map(([m, o]) => { const n = o.ok + o.amb + o.no, miss = Object.entries(o.k).filter(([, q]) => q.ok + q.no >= 3).map(([k, q]) => [k, q.no / (q.ok + q.no)]).filter(([, x]) => x >= 0.4).sort((x, y) => y[1] - x[1])[0];
     return `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b> <b style="color:${o.ok / n >= 0.7 ? '#2E7D57' : o.ok / n >= 0.4 ? '#E0883A' : '#D2546E'}">맞음 ${Math.round(100 * o.ok / n)}%</b><span class="small"> · ✓${o.ok} ?${o.amb} ×${o.no}</span>${miss ? `<p class="small" style="margin:3px 0 0">자주 틀리게 잡는 것 · ${esc(CATS[miss[0]] || miss[0])} ×${Math.round(100 * miss[1])}%</p>` : ''}</div>`; }).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 판단이 없어요 · 진단 탭 「찾은 것」에서 ✓·?·× 를 누르면 여기 모여요</p>'}</div>`;
   const TT = traitTop();
-  return boardTimeHtml(cur) + `<div class="jcard"><div class="tp"><b>모델별 자주 잡힌 버릇</b><span class="small">보라 = 그 모델 롤플 성향</span></div>${ms.length ? ms.map(([m, o]) => `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b><span class="small"> · 답 ${o.n}개</span>${(bs => bs ? `<div class="pls" style="margin-top:4px">${bs}</div>` : '<p class="small" style="margin:2px 0 0">눈에 띄는 버릇 없음 👍</p>')(Object.entries(o.k).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, c]) => pill(k, ' ' + Math.round(100 * c / o.n) + '%')).join('') + (TT[m] || []).slice(0, 2).map(([k, x]) => `<span class="pl" style="--c:#5B47A8">${esc(TRAITS[k] || k)} ${Math.round(x * 100)}%</span>`).join(''))}${(ws => ws.length ? `<p class="small" style="margin:4px 0 0">자주 쓰는 낱말 · ${ws.map(([w, c]) => esc(w) + ' ' + c).join(' · ')}</p>` : '')(Object.entries(o.w).sort((x, y) => y[1] - x[1]).slice(0, 4))}</div>`).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 숫자가 없어요</p>'}</div>` + fold(accHtml) + my;
+  return boardTimeHtml(cur) + `<div class="jcard"><div class="tp"><b>모델별 자주 잡힌 버릇</b><span class="small">보라 = 그 모델 롤플 성향</span></div>${ms.length ? ms.map(([m, o]) => `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b><span class="small"> · 답 ${o.n}개</span>${(bs => bs ? `<div class="pls" style="margin-top:4px">${bs}</div>` : '<p class="small" style="margin:2px 0 0">눈에 띄는 버릇 없음 👍</p>')(Object.entries(o.k).filter(([, c]) => c >= 2 && c / o.n >= 0.01).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, c]) => pill(k, ' ' + Math.round(100 * c / o.n) + '%')).join('') + (TT[m] || []).slice(0, 2).map(([k, x]) => `<span class="pl" style="--c:#5B47A8">${esc(TRAITS[k] || k)} ${Math.round(x * 100)}%</span>`).join(''))}${(ws => ws.length ? `<p class="small" style="margin:4px 0 0">자주 쓰는 낱말 · ${ws.map(([w, c]) => esc(w) + ' ' + c).join(' · ')}</p>` : '')(Object.entries(o.w).sort((x, y) => y[1] - x[1]).slice(0, 4))}</div>`).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 숫자가 없어요</p>'}</div>` + fold(accHtml) + my;
 }
 function myStatHtml() { // 내 기록(이 기기)
   const st = modelStats(mScope === 'room' ? new Set(S.list.map(m => m._id)) : null), cur = S.rs[S.rs.length - 1]?.m;
