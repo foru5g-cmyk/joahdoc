@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.43
+// @version      0.3.44
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.43', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.44', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -107,7 +107,7 @@ const quotes = t => [...t.matchAll(/["“「『]([^"”」』\n]{1,300})["”」
 /* ---------- 낱말로 먼저 보기 (공짜 · AI 진단 전에도 돌아감) ---------- */
 const CATS = {
   사건: '뜬금 사건', 질문: '양자택일 끝맺음', 어미: '어미 붕괴', 반복: '앞 답 되풀이', 음침: '음침한 암시', 외국어: '외국어 튐', 시점: '시점 튐',
-  표독: '말투가 날 섬', 호칭: '호칭이 바뀜', 대행: '유저 대신 씀', 모순: '설정과 어긋남', 고착: '같은 틀 반복', 어휘: '거슬리는 낱말', 이모티콘: '같은 이모티콘', 되묻기: '되묻기', 급호감: '개연성 없는 호감', 강압: '억지로 끌고 감', 상태창: '상태창 굳음', 양식: '양식 깨짐', 문체: '문체 찐빠', 검열: '검열(영어로 바뀜)', 기타: '기타',
+  표독: '말투가 날 섬', 호칭: '호칭이 바뀜', 대행: '유저 대신 씀', 모순: '설정과 어긋남', 고착: '같은 틀 반복', 어휘: '거슬리는 낱말', 이모티콘: '같은 이모티콘', 되묻기: '되묻기', 급호감: '개연성 없는 호감', 강압: '갑자기 강압적', 상태창: '상태창 굳음', 양식: '양식 깨짐', 문체: '문체 찐빠', 검열: '검열(영어로 바뀜)', 기타: '기타',
 };
 const EV_W = /문[을이] ?(?:벌컥|쾅|박차|부수|거칠게)|사이렌|비명|총성|총소리|폭발|굉음|습격|쳐들어|들이닥|침입|전쟁|소집|출정|피투성이|쓰러졌/; // 센 사건 낱말
 const RE_EVENT = new RegExp('(갑자기|그때|그 순간|별안간|느닷없이|난데없이|돌연)[^.!?\\n]{0,40}(' + EV_W.source + ')');
@@ -1437,9 +1437,10 @@ function boardTimeHtml(cur) { // 처방 모음 · 조아닥 쓰는 랙시들 기
 }
 const fold = h => { const a = '<div class="jcard"><div class="tp">', i = h.indexOf('</div>', a.length); if (!h.startsWith(a) || i < 0 || !h.endsWith('</div>')) return h; return '<details class="jcard"><summary class="tp" style="cursor:pointer;list-style:none">' + h.slice(a.length, i) + '<span class="small" style="margin-left:auto">▾</span></summary>' + h.slice(i + 6, -6) + '</details>'; }; // 통계 탭 아래 접는 카드
 function traitTop() { // 모델마다 눈에 띄는 롤플 성향 → { 모델: [[종류, 비율]] }
-  const by = {}; for (const x of (B?.st || []).filter(x => /.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else if (!/^낱/.test(x.k)) o.k[x.k] = (o.k[x.k] || 0) + x.c; }
-  const ms = Object.keys(by).filter(m => by[m].n >= 10), BOT = ['상태창', '장면전환', '이모지', '영어대사'], all = { n: 0, k: {} }; for (const m of ms) { all.n += by[m].n; for (const [k, c] of Object.entries(by[m].k)) all.k[k] = (all.k[k] || 0) + c; } // 봇 양식은 제작자 몫이라 뺌
-  return Object.fromEntries(ms.map(m => [m, Object.entries(by[m].k).filter(([k]) => !BOT.includes(k)).map(([k, c]) => [k, c / by[m].n, (all.k[k] || 0) / all.n]).filter(([, x, a]) => x >= 0.1 && (ms.length < 2 || x >= a * 1.3)).sort((a, b) => b[1] - a[1]).slice(0, 3)])); // 다른 모델보다 1.3배 넘게 많은 것만
+  const by = {}; for (const x of (B?.st || []).filter(x => /\.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else if (!/^낱/.test(x.k)) o.k[x.k] = (o.k[x.k] || 0) + x.c; }
+  const ms = Object.keys(by).filter(m => by[m].n >= 10), BOT = ['상태창', '장면전환', '이모지', '영어대사']; // 봇 양식은 제작자 몫이라 뺌
+  const others = m => { const o = { n: 0, k: {} }; for (const x of ms) if (x !== m) { o.n += by[x].n; for (const [k, c] of Object.entries(by[x].k)) o.k[k] = (o.k[k] || 0) + c; } return o; }; // 자기 자신은 빼고 다른 모델끼리 평균(답이 많은 모델이 평균을 끌어올려 자기 색깔이 안 보이던 것)
+  return Object.fromEntries(ms.map(m => { const o = others(m); return [m, Object.entries(by[m].k).filter(([k]) => !BOT.includes(k)).map(([k, c]) => [k, c / by[m].n, o.n ? (o.k[k] || 0) / o.n : 0]).filter(([, x, a]) => x >= 0.1 && (o.n < 20 || x >= a * 1.3)).sort((a, b) => b[1] - a[1]).slice(0, 3)]; })); // 다른 모델보다 1.3배 넘게 많은 것만 · 다른 모델 답이 20개 안 되면 견주지 않고 보여 줌
 }
 function traitHtml(cur) { // 모델별 롤플 성향(랙시들 답 · 버릇 아님)
   const by = {}; for (const x of (B?.st || []).filter(x => /\.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {}, w: {} }); if (x.k === '_n') o.n += x.c; else if (/^낱/.test(x.k)) o.w[x.k.slice(1)] = (o.w[x.k.slice(1)] || 0) + x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
