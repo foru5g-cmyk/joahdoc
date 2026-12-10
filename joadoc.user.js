@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.138
+// @version      0.3.139
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.138', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.139', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -513,7 +513,7 @@ async function analyze(force) {
   { const k = charKey(), na = peek('nickAsk', {})[k] || {}, pa = peek('pfAsk', {})[k] || {}, pf = peek('sibProf', {})[k], lines = (pf?.who || []).slice(0, 6).flatMap(x => (x.t || []).slice(0, 6).map(y => [x.n, String(y?.x || '')]));
     const hit = lines.map(([n, l]) => [n, nickIn(l)]).find(([, w]) => w && na[w] == null), fact = !hit && lines.find(([n, l]) => PF_ASK.test(l) && pa[n + '|' + l] == null);
     const pe = peek('peer', {})[peerKey()] || {}, np = (pe.profs || []).length, shared = !hit && !fact && (pe.merged || []).flatMap(x => (x.t || []).map(t => [x.n, String(t).replace(/ \(\d+명\)$/, ''), Number((String(t).match(/\((\d+)명\)$/) || [])[1]) || 0])).find(([n, l, c]) => (PF_ASK.test(l) || c < Math.max(2, np * 0.6)) && (pe.pc || {})[n + '|' + l] == null && pa[n + '|' + l] == null); // 랙시들 공통 캐릭터성 중 애매한 것(유저·외형·이름 줄 · 랙시 60% 안 되게 본 줄)
-    const who0 = !hit && (pe.merged || []).map(x => x.n).find(n => (pe.pc || {})[n + '|@인물확인'] == null && pa[n + '|@인물확인'] == null); // 랙시들 캐릭터성 인물이 제작자 프롬에 있는 인물인지 먼저 한 번씩(AI가 지어낸 조연 거름)
+    const txt0 = rs.slice(-30).map(r => r.b).join('\n'), who0 = !hit && (pe.merged || []).filter(x => (pe.pc || {})[x.n + '|@인물확인'] == null && pa[x.n + '|@인물확인'] == null).sort((a, b) => (txt0.split(a.n).length - txt0.split(b.n).length) || ((a.c || 0) - (b.c || 0)))[0]?.n; /* 이 방에 안 나오는 인물·적게 본 인물부터(지어낸 조연일 가능성이 큰 쪽) */ // 랙시들 캐릭터성 인물이 제작자 프롬에 있는 인물인지 먼저 한 번씩(AI가 지어낸 조연 거름)
     if (!R.ambAsk && !R.ambQ && rs.length) { const part1 = (n, l) => askParts(l).find(p => pa[n + '|' + l + '|' + p] == null) || askParts(l)[0]; if (who0) R.ambAsk = { ids: [rs[rs.length - 1].id], ks: ['모순'], q: `인물 「${who0}」`, pfq: '@인물확인', who: who0, shared: 1 }; else if (!hit && !fact && shared) { const p = part1(shared[0], shared[1]); R.ambAsk = { ids: [rs[rs.length - 1].id], ks: ['모순'], q: `${shared[0]} · ${p.slice(0, 40)}`, pfq: p.slice(0, 120), line: shared[1].slice(0, 120), who: shared[0], shared: 1 }; } else if (hit) R.ambAsk = { ids: [rs[rs.length - 1].id], ks: ['호칭'], q: `${hit[0]}가 유저를 「${hit[1]}」라 부르는 것`, nick: hit[1], who: hit[0] }; else if (fact) { const p = part1(fact[0], fact[1]); R.ambAsk = { ids: [rs[rs.length - 1].id], ks: ['모순'], q: `${fact[0]} · ${p.slice(0, 40)}`, pfq: p.slice(0, 120), line: fact[1].slice(0, 120), who: fact[0] }; } } } // 유저 애칭 먼저 · 다음은 유저를 대하는 모습·외형·풀네임·콜사인 줄을 하나씩(메시지마다 하나 · 줄마다 한 번만) · 프롬에 맞으면 「(프롬 확인)」, 어긋나면 안 올림 // 여러 방에서 유저를 늘 같은 애칭으로 부르면 제작자 프롬에 있는지 한 번 물어봄(있으면 랙시들 캐릭터성에 올림)
   takeCheck(R, rs, c); sendStats(R, rs, c, auto); sendRoom(R, rs, c); setTimeout(sendRxFx, 2000); profSend(); autoProf(); peerLoad(); setTimeout(scanSibs, 3000);
   S = { c, rs, base, R, at: Date.now(), list, users, note: noteMsg ? (msgText(noteMsg).match(NOTE_RE) || [])[1] || '' : '' };
@@ -1028,6 +1028,7 @@ async function takeCheck(R, rs, c) { // 답 끝 확인 줄을 읽고 크랙 답�
   const r = rs.slice(-3).reverse().find(x => CHECK_RE.test(x.raw)), m = r && r.raw.match(CHECK_RE); if (!m) return; // 지우기가 실패해 남은 줄도 다음에 다시 지움
   const say = (m[1] ?? m[2]).replace(/\s+/g, ' ').replace(/^[:\s]+/, '').trim(), part = /^(일부|반만|부분)/.test(say), ok = !part && /^(맞|일치|부합|적합)/.test(say) && !/어긋|안\s*맞|맞지\s*않|불일치|부적합|틀|일부/.test(say), next = r.raw.replace(CHECK_RE, '');
   try { await api(c + '/messages/' + r.id, { method: 'PATCH', body: JSON.stringify({ message: next }) }); } catch (_) { return; }
+  setTimeout(() => dropAsk(c), 1500); { const aq = R.askMode === 'amb' && R.ambQ ? (R.ambQ.pfq === '@인물확인' ? '인물 있나' : R.ambQ.pfq || (R.ambQ.nick ? '호칭 「' + R.ambQ.nick + '」' : '') || R.ambQ.q || '') : ''; if (aq && charKey()) boardPost({ t: 'pqa', m: 'prof', c: peerKey(), n: String(R.ambQ.who || '').slice(0, 20), x: String(aq).slice(0, 120), a: say.slice(0, 60) }); } /* 물어본 것·답을 서버에(관리 사이트 「프롬 확인」) */
   scrubCheck(); hideOn(30 * 60e3); /* 30분(2분으로 줄였더니 크랙이 다시 그릴 때 「조아닥 확인」 줄이 보였음) */ // 크랙은 고친 글을 새로고침 전까지 모름 · 다시 그릴 때 또 지움
   R.rxCheck = { ok, say: say.slice(0, 80), at: Date.now() };
   if (/^(모름|모르|알 수 없|프롬에 없|없음)/.test(say) && !(R.askMode === 'amb' && (R.ambQ?.pfq || R.ambQ?.fx))) { R.rxCheck = null; R.ambQ = null; R.askMode = ''; R.rxHeld = 0; LS.set('c:' + c, R); if (open) render(); return; } /* 찐빠·처방 확인에 「모름」(프롬에 그 내용이 없음)은 어긋남으로 안 봄 · 아무것도 안 바꿈 */ else if (R.askMode === 'amb' && R.ambQ?.pfq && /^(모름|모르|알 수 없|프롬에 없|없)/.test(say)) { const k = charKey(), pa = LS.get('pfAsk', {}); (pa[k] ||= {})[R.ambQ.who + '|' + R.ambQ.pfq] = 0; LS.set('pfAsk', capObj(pa, 60)); if (R.ambQ.shared) boardPost({ t: 'pcheck', m: 'prof', c: peerKey(), n: R.ambQ.who, x: R.ambQ.pfq, v: 0 }); R.ambQ = null; R.askMode = ''; LS.set('c:' + c, R); if (open) render(); return; } else if (R.askMode === 'amb' && R.ambQ?.fx && /^(모름|모르|알 수 없|없)/.test(say)) { R.ambQ = null; R.askMode = ''; R.rxHeld = 0; toast('제작자 프롬에 그 이름이 없어서 확인 못 했어요 · 조아 노트는 그대로 둬요'); LS.set('c:' + c, R); if (open) render(); return; } // 이름은 프롬에 있을 때만 고침
@@ -1126,11 +1127,11 @@ const soon = ms => { clearTimeout(refreshT); refreshT = setTimeout(() => analyze
       if (rxOn && S && typeof d === 'string' && d.startsWith('42')) {
         const i = d.indexOf('['), a = JSON.parse(d.slice(i)), p = a[1];
         if (a[0] === 'send' && p && typeof p.message === 'string' && String(p.chatId) === S.c && S.c === chatId()) {
-          const ask = S.R.ambAsk ? ' / ' + ambLine() : S.R.rxAsk && (S.R.rx || S.R.askDx) && askFar() ? ' / ' + askLine() : '', base = rxHidden(), line = base ? base + ask : ask ? RX_HEAD + ask : '';
+          const ask = S.R.ambAsk ? ambLine() : S.R.rxAsk && (S.R.rx || S.R.askDx) && askFar() ? askLine() : '', base = rxHidden(), line = (base ? base : '') + (ask ? ' / ' + ask : ''); /* 질문은 처방과 따로 MEMO_ASK 줄로(답 받으면 그 줄만 지움) */
           // 조아가 아직 문체 보정을 안 붙였으면(조아닥이 먼저 도는 순서) 조아 몫 600자를 남겨 둠 · 조아는 2000자 넘으면 문체 보정을 건너뜀
           const joaLater = !/MEMO_STY |MEMO_NOTE/.test(p.message), room = joaLater ? p.message.length + line.length + 600 <= 2000 : clean(p.message).length + line.length < 1900;
           if (line && room) { // 조아가 먼저 붙인 숨은 메모는 길이에서 뺌
-            d = d.slice(0, i) + JSON.stringify([a[0], { ...p, message: p.message + '\n[ ](# "MEMO_DOC ' + line + '")' }, ...a.slice(2)]);
+            d = d.slice(0, i) + JSON.stringify([a[0], { ...p, message: p.message + (base ? '\n[ ](# "MEMO_DOC ' + base + '")' : '') + (ask ? '\n[ ](# "MEMO_ASK ' + ask.replace(/"/g, '') + '")' : '') }, ...a.slice(2)]);
             if (base && !S.R.rxAt) { S.R.rxAt = Date.now(); saveRoom(); }
             if (ask) { if (S.R.ambAsk) { S.R.askMode = 'amb'; S.R.ambQ = S.R.ambAsk; S.R.ambAsk = null; } else { S.R.askMode = S.R.rx ? 'rx' : 'dx'; S.R.rxAsk = false; } S.R.askId = S.rs[S.rs.length - 1]?.id || ''; saveRoom(); hideOn(); }
           }
@@ -1140,12 +1141,18 @@ const soon = ms => { clearTimeout(refreshT); refreshT = setTimeout(() => analyze
     return orig.call(this, d);
   };
 }
+async function dropAsk(c) { // 답을 읽은 뒤 유저 메시지에 숨겨 넣은 질문만 지움(처방은 그대로)
+  if (!S || S.c !== c) return; const um = S.users.slice(0, 3).find(m => /MEMO_ASK |MEMO_DOC [^"\n]*※ 조아닥 질문/.test(msgText(m))); if (!um) return;
+  const msg = msgText(um).replace(/\[ \]\(# "MEMO_DOC ([^"\n]*)"\)/, (a, d) => { const k = d.replace(/\s*(?:\/\s*)?※ 조아닥 질문[^]*$/, '').trim(); return /※ 조아닥 처방/.test(k) ? '[ ](# "MEMO_DOC ' + k + '")' : ''; })
+    .replace(/\n?\[ \]\(# "MEMO_ASK [^"\n]*"\)/g, '').replace(/\n+$/, '');
+  try { await api(c + '/messages/' + um._id, { method: 'PATCH', body: JSON.stringify({ message: msg }) }); } catch (_) {}
+}
 let tidyOff = false;
 async function tidyOld() {
   if (tidyOff || !S) return;
-  const old = S.users.slice(1).find(m => msgText(m).includes('MEMO_DOC '));
+  const old = S.users.slice(1).find(m => /MEMO_DOC |MEMO_ASK /.test(msgText(m)));
   if (!old) return;
-  try { await api(S.c + '/messages/' + old._id, { method: 'PATCH', body: JSON.stringify({ message: msgText(old).replace(/\n?\[ \]\(# "MEMO_DOC [^"\n]*"\)/g, '') }) }); } catch (_) { tidyOff = true; }
+  try { await api(S.c + '/messages/' + old._id, { method: 'PATCH', body: JSON.stringify({ message: msgText(old).replace(/\n?\[ \]\(# "MEMO_(?:DOC|ASK) [^"\n]*"\)/g, '') }) }); } catch (_) { tidyOff = true; }
 }
 
 let lang = null; // { id, busy, err, list: [{ s, w, mean, fixed }] }
