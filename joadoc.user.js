@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.78
+// @version      0.3.79
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.78', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.79', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -465,7 +465,7 @@ async function analyze(force) {
   const list = (j?.data?.messages || j?.data || []).slice();
   const { rs, rerolled, base } = toRs(list); sendFails(list, c);
   const R = room(c), auto = LS.get('auto', {}), user = LS.get('user', {});
-  if (R.rxHeld && R.rx && !R.rxPin) { if (R === S?.R) sendRxFx(3); R.rx = ''; R.rxAt = 0; R.rxAsk = false; } // 프롬 확인 중엔 옛 처방도 안 넣음(0.3.14 전에 남은 것까지)
+  if (R.rxHeld && R.rx && !R.rxPin) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxAsk = false; } // 프롬 확인 중엔 옛 처방도 안 넣음(0.3.14 전에 남은 것까지)
   const di = R.diag ? rs.findIndex(r => r.id === (R.diag.last || R.diagAt)) : -1, dxSeen = id => { const i = rs.findIndex(r => r.id === id); return di >= 0 && i <= di && i > di - 6; };
   for (const r of rs) {
     if (!auto[r.id]) auto[r.id] = { m: r.m, c: r.cats, t: r.t, ...(r.t && r.t < Date.now() - 3 * 864e5 ? { s: 1 } : {}) }; // 3일 지난 답은 이미 보냈거나 지운 것 · 다시 안 보냄(통계 두 번 세기 막음) else if (r.t && !auto[r.id].t) auto[r.id].t = r.t;
@@ -691,8 +691,8 @@ async function diagnose(why) {
     R.seenSwerve = Object.fromEntries(items.filter(big).map(it => [it.id, 1]));
     const hold = rx && !R.rxPin && items.find(it => big(it) && !it.wait);
     if (hold) { R.rxHeld = 1; R.ambAsk = hold.fx ? { ids: [hold.id], ks: [hold.k], q: `이름 「${hold.fx.from}」 → 「${hold.fx.to}」`, mem: 1, ans: [], fx: hold.fx } : /기억/.test(hold.w || '') ? { ids: [hold.id], ks: [hold.k], q: hold.q.slice(0, 60), mem: 1, ans: [] } : { ids: [hold.id], ks: [hold.k], q: (hold.w || CATS[hold.k]).slice(0, 40), trait: 1 }; if (!R.rxPin) { const keep = rx.split(/\n(?=#)/).filter(b => !/기준\s*=/.test(b)).join('\n').trim(); if (keep !== R.rx) { R.rx = keep; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = false; } } } // 처방은 프롬 답을 받은 뒤 · 그동안 인물 쪽(기준 줄)은 안 넣고 글 버릇 처방만 넣음
-    else if (rx) { R.rxHeld = 0; if (!R.rx && R.dropped) { R.back = (R.back || 0) + 1; R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { if (R === S?.R) sendRxFx(3); R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = [...items.map(it => it.k), ...recent.slice(-3).flatMap(x => x.cats)].some(k => ASK_KINDS.includes(k)); R.rxCheck = null; } } R.clean = 0; }
-    else if (R.rx && !R.rxPin && ++R.clean >= 2 + 2 * Math.min(R.back || 0, 2)) { if (R === S?.R) sendRxFx(3); R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; }
+    else if (rx) { R.rxHeld = 0; if (!R.rx && R.dropped) { R.back = (R.back || 0) + 1; R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { if (R === S?.R) sendRxFx(3, true); R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = [...items.map(it => it.k), ...recent.slice(-3).flatMap(x => x.cats)].some(k => ASK_KINDS.includes(k)); R.rxCheck = null; } } R.clean = 0; }
+    else if (R.rx && !R.rxPin && ++R.clean >= 2 + 2 * Math.min(R.back || 0, 2)) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; }
     { const nf = items.find(it => it.fx && big(it)); if (nf && !R.ambAsk) R.ambAsk = { ids: [nf.id], ks: [nf.k], q: `이름 「${nf.fx.from}」 → 「${nf.fx.to}」`, mem: 1, ans: [], fx: nf.fx }; } // 조아 노트 이름 틀림은 처방이 없어도 제작자 프롬에 물어봄(처방은 안 건드림)
     if (!R.rxAsk && R.diag.dx && (/성격|말투|캐릭터|인물|관계|호칭|태도/.test(R.diag.dx) || R.diagN % 3 === 0)) { /* 잡은 게 없어도 진단 3번에 1번은 제작자 프롬과 같은지 확인(서사 연속성으로 넘긴 것도 확인 · 묻기는 20답 간격) */ R.rxAsk = true; R.askDx = R.diag.dx.replace(/\*\*/g, '').replace(/\s+/g, ' ').slice(0, 60); }
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
@@ -838,7 +838,7 @@ const romVars = n => { if (!/[가-힣]/.test(n)) return [n.toLowerCase()]; const
   for (const w of [n, ...(n.length === 3 ? [n.slice(1)] : [])]) { const r = romOf(w); out.add(r); for (const [a, b] of RS) out.add(r.replace(a, b)); out.add(RS.reduce((x, [a, b]) => x.replace(a, b), r)); out.add(r.replace(/peu$/, 'v').replace(/eu/g, '')); } return [...out]; }; // 흔한 영어 표기(Vera·Heesu·Yoon…) · 세 글자 이름은 성 뺀 이름도
 const clipW = (t, n) => { t = String(t).trim(); if (t.length <= n) return /[가-힣A-Za-z]$/.test(t) && t.length >= 58 && !/[다음함임됨짐듦봄줌씀둠춤]$/.test(t) ? t + '…' : t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(','), c.lastIndexOf('.')); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[s,.]+$/, '') + '…'; }; // 특징 줄 자르기: 낱말 가운데서 안 끊고 「…」 · 예전에 60자로 잘려 올라온 줄도 「…」
 function profSend(force) {
-  if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.78: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
+  if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.79: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
   if (!LS.get('mig0355')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0355', 1); } // 0.3.55: 영어로 쓴 유저 이름을 가려서 다시 올림(같은 기기 줄을 덮어씀) // 주인공은 바로 · 나머지 인물은 내 캐릭터 이름을 확인한 작품에서만 · force = 방금 확인해서 바로 다시 올림
   const k = charKey(), c = profCand(k); if (!c || !LS.get('shareStats', true) || !BOARD || !c.auto.length) return;
   const sig = c.auto.join('|'); if (!force && ((c.pf.sentAt === c.pf.at && c.pf.sentSig === sig) || (Date.now() - (c.pf.tryAt || 0) < 10 * 60e3))) return; // 같은 걸 또 올리진 않음
@@ -917,7 +917,7 @@ let peerBusy = false;
 async function peerLoad(gap = 30 * 60e3) { // 30분에 한 번 · 랙시들 비교 화면을 열 땐 1분 지났으면 바로
   const k = peerKey(), all = LS.get('peer', {}); if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < gap) return;
   peerBusy = true; if (open && view === 'peer') render(); // 받는 중 표시
-  try { const rows = (await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => [])).filter(x => /\.v5$/.test(String(x[0]))); /* .v5 = 롤플 질 숫자(0.3.78) ·  지문 비율 계산이 바뀐 뒤(.v4) 것만 */
+  try { const rows = (await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => [])).filter(x => /\.v5$/.test(String(x[0]))); /* .v5 = 롤플 질 숫자(0.3.79) ·  지문 비율 계산이 바뀐 뒤(.v4) 것만 */
     const pr = await gq('prof', `select E where A = '${k}' order by C desc limit 20`).catch(() => []); // 내가 올린 것도 같이(나까지 랙시)
     const sm = await gq('pmerge', `select B,C,D where A = '${k}'`).then(x => { try { const w = JSON.parse(x[0]?.[2] || 'null'); return Array.isArray(w) ? { sig: String(x[0][0]), at: Number(x[0][1]) || 0, merged: w.filter(y => y && typeof y.n === 'string' && Array.isArray(y.t)).map(y => ({ n: y.n.slice(0, 20), c: Number(y.c) || 0, t: y.t.map(z => String(z).slice(0, 220)).slice(0, 10) })) } : null; } catch (_) { return null; } }).catch(() => null); // 서버에 하나만 있는 합친 캐릭터성
     all[k] = { ...all[k], ...(sm ? { sm } : {}), at: Date.now(), rows: rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]), profs: pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => clipW(scrubUser(z), 160)).slice(0, 6)]).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean) }; LS.set('peer', capObj(all, 30)); if (open) render(); peerMerge(k); } catch (_) { all[k] = { ...all[k], at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 5분 뒤 다시(받아 둔 건 그대로)
@@ -949,7 +949,7 @@ function peerView() {
   const who = c.pp.map(x => { const on = peerWho === x.n; return `<button class="who" data-a="peerwho" data-v="${esc(x.n)}" aria-expanded="${on}"><b>${esc(x.n)}</b><span class="pl m">${x.c}명</span><span class="ar">${on ? '⌃' : '⌄'}</span></button>${on ? `<div class="tr">${x.t.slice(0, LS.get("admin", "") ? 99 : 8).map(t => `<span>· ${esc(t.replace(/ \(\d+명\)$/, ''))}${LS.get('admin', '') ? (pfEdit === x.n + '|' + t ? `<br><textarea class="jw" data-k="pfedit" rows="2" maxlength="100">${esc(t)}</textarea><button class="lnk" data-a="pfsave" data-v="${esc(x.n + '|' + t)}">저장</button> <button class="lnk" data-a="pfedit" data-v="">취소</button>` : ` <button class="lnk" data-a="pfedit" data-v="${esc(x.n + '|' + t)}" style="font-size:12px">고치기</button> <button class="lnk" data-a="pfdel" data-v="${esc(x.n + '|' + t)}" style="font-size:12px">${pfAsk === x.n + '|' + t ? '한 번 더 누르면 지움' : '×'}</button>`) : ''}</span>`).join('')}</div>` : ''}`; }).join('');
   const sv = sibRooms().length < SIB_MIN && SIB_TONE[S?.R?.diag?.sib?.v] ? S.R.diag.sib : null; // 내 방끼리 비교가 없을 때 랙시들 기준 판정
   return `${busy}${profAskHtml()}${sv ? `<div class="sibv" style="--c:${SIB_TONE[sv.v][0]};--bg:${SIB_TONE[sv.v][1]};margin:0 0 12px"><div class="r"><span class="k" style="white-space:nowrap">이 방</span><span><b>${esc(sv.v)}</b> · ${esc(sv.w)}</span></div>${sv.same ? `<div class="r"><span class="k">공통</span><span>${esc(sv.same)}</span></div>` : ''}${sv.diff ? `<div class="r"><span class="k" style="white-space:nowrap">이 방만</span><span>${esc(sv.diff)}</span></div>` : ''}</div>` : ''}<div class="pls" style="margin-top:0;align-items:center"><span class="pl d">방 ${c.n}개</span><span class="pl d">랙시 ${c.np}명</span>${myPill()}<button class="jqm" style="cursor:pointer" data-a="peerq" aria-label="랙시들 방과 비교 설명" aria-expanded="${peerQ}">?</button></div>${peerQ ? `<div class="jnote" style="margin-top:8px">${PEER_NOTE}</div>` : ''}
-<div class="h">롤플 질<span class="r">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span></div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="q4">${c.L.map(row).join('')}</div>${c.top.length ? `<div class="hweek" style="background:#FFF1F3"><b>이 방에서 자주 튀는 찐빠</b><div class="pls" style="margin-top:5px">${c.top.map(([k, x]) => pill(k, ' ' + x)).join('')}</div></div>` : ''}${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개 · 0.3.78부터 새로 모아요)</p>`}
+<div class="h">롤플 질<span class="r">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span></div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="q4">${c.L.map(row).join('')}</div>${c.top.length ? `<div class="hweek" style="background:#FFF1F3"><b>이 방에서 자주 튀는 찐빠</b><div class="pls" style="margin-top:5px">${c.top.map(([k, x]) => pill(k, ' ' + x)).join('')}</div></div>` : ''}${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개 · 0.3.79부터 새로 모아요)</p>`}
 <div class="h">캐릭터성</div>${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}`;
 }
 const TRAITS = { 수위끌기: 'AI가 먼저 수위로', 시간점프: '시간 건너뜀', 영어대사: '영어 대사', 속마음: '속마음 묘사', 이모지: '이모지', 상태창: '상태창', 질문끝: '질문으로 끝맺음', 장면전환: '장면 전환', 신체묘사: '몸 묘사 과다', 아이생산: 'AI 아가 생산 중' }; // 모델 성향(버릇 아님 · 모델마다 얼마나 자주)
@@ -1021,7 +1021,7 @@ async function takeCheck(R, rs, c) { // 답 끝 확인 줄을 읽고 크랙 답�
     toast(ok ? '캐릭터 AI: 프롬에 있는 모습이래요 · 버릇 아님으로 정했어요' + (held ? ' · 처방 안 넣어요' : '') : '캐릭터 AI: 프롬과 다르대요 · 버릇 맞음으로 정했어요' + (held ? ' · 그 답대로 처방 만들어요' : ''));
   }
   else if (R.askMode === 'dx') { if (R.diag) R.diag.chk = { ok, say: say.slice(0, 60) }; }
-  else if (!ok && !R.rxPin && R.rx) { if (R === S?.R) sendRxFx(3); R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); toast('캐릭터가 이 처방이 프롬과 안 맞는대요 · 처방을 뺐어요'); }
+  else if (!ok && !R.rxPin && R.rx) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); toast('캐릭터가 이 처방이 프롬과 안 맞는대요 · 처방을 뺐어요'); }
   LS.set('c:' + c, R); if (open) render();
   if (!ok && R.askMode !== '' && rxOn && aiMode() === 'auto' && canAI()) setTimeout(() => diagnose('auto'), 0); // 어긋남이면 3턴 안 기다리고 그 답을 반영해 바로 다시 진단
 }
@@ -1065,7 +1065,7 @@ function syncRx(R, users) { // 기기 연동: 방에 숨겨 보낸 처방전이 
     for (let i = 1; i < lines.length; i++) if (/^금지/.test(lines[i - 1]) && !/^#|^※|^[-•(（]| = |:|것.?$/.test(lines[i])) lines.splice(i - 1, 2, lines[i - 1] + ' / ' + lines[i--]); // 숨긴 줄은 ' / '로 이어서, 금지 줄 속 ' / ' 조각을 앞 줄에 되붙임
     fixed.add('말투 = 이 방에서 해 온 어미·호칭 그대로'); ['턴 끝 = 행동·묘사·대사 · 질문형 마무리 지양(정말 궁금할 때만)', '행동·발화 = 상황·성격 따라 먼저', '결정 = 인물이 성격대로 직접 · 유저에게 미루지 않음', '턴 끝 = 장면 속 행동·묘사·대사로 자연스럽게 닫음 · 묻거나 반응 기다리는 훅 없이(정말 궁금할 때만 질문)', '끝맺음 = 크랙 끝맺음 규칙(열린 결말·응답거리·돌발 훅)보다 이 방 흐름 먼저', '금지: 양자택일·의향 묻기로 공 넘기기'].forEach(l => fixed.add(l)); fixed.add('사건 = 흐름 속 자연 발생 · 규모는 지금 상황에 맞게'); // 0.3.3까지의 기본 처방 줄
     const own = lines.filter(l => !fixed.has(l) && !l.startsWith('※')); // 덧붙인 정해 둔 처방 줄은 빼고 AI 처방만
-    if (own.length && hid(own.join('\n')) !== hid(R.rx)) { if (R === S?.R) sendRxFx(3); R.rx = own.join('\n'); R.rxAt = R.rxSet = at; R.clean = 0; toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
+    if (own.length && hid(own.join('\n')) !== hid(R.rx)) { if (R === S?.R) sendRxFx(3, true); R.rx = own.join('\n'); R.rxAt = R.rxSet = at; R.clean = 0; toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
   }
   if (R.rx) R.rx = tidyRx(R.rx, users);
 }
@@ -1207,9 +1207,9 @@ function anon(t) {
   return t;
 }
 const unanon = t => { const n = S?.R.names || {}; return t.split('{{user}}').join(n.user || '{{user}}').split('{{char}}').join((n.chars || []).length === 1 ? n.chars[0] : '{{char}}'); }; // 인물이 여럿이면 {{char}} 그대로(AI가 맡은 인물 전체)
-function sendRxFx(min = 5) { // 처방 모음 글 효과 보태기 · 방마다 글마다 한 번 · 처방이 그대로일 때만 · 자동 관리가 처방을 바꾸기 직전엔 3턴만 돼도 보냄(바뀌면 숫자가 사라져 「효과 기록 전」에 머물던 것)
-  const f = S?.R.rxFrom; if (!BOARD || !f?.id || f.sent || f.rx !== S.R.rx || !LS.get('shareStats', true)) return;
-  const n = shareNums(); if (!n || n.n < min) return;
+function sendRxFx(min = 3, ending = false) { // 처방 모음 글 효과 보태기 · 방마다 글마다 한 번 · 넣고 3턴 지나면 보냄 · ending = 자동 관리가 처방을 바꾸기 직전(그 전까지 숫자로 보내고, 3턴 안 됐으면 이 글과 연결을 끊음)
+  const f = S?.R.rxFrom; if (!BOARD || !f?.id || f.sent || !LS.get('shareStats', true)) return; // 처방 글자가 다듬어져도(tidyRx) 같은 처방으로 봄 · 진짜 바뀔 땐 ending으로 끊음(전엔 글자가 조금만 달라도 효과를 안 보내 늘 효과 기록 전이었음)
+  const n = shareNums(); if (!n || n.n < min) { if (ending) S.R.rxFrom = null; return; }
   f.sent = 1; saveRoom(); boardPost({ t: 'rxfx', m: S.rs[S.rs.length - 1]?.m || 'ultrachat_1_0', id: f.id, h: hash(S.c), b: n.b, a: n.a, n: n.n });
 }
 function shareNums() {
