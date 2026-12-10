@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.65
+// @version      0.3.66
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.65', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.66', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -514,7 +514,7 @@ const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는
 [문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것·이미 진행 중인 일(임신·출산·연애 등)에서 생기는 다양한 일(서사 연속 · 사건 아님) · [원래 모습]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 인물 성격·목적에서 나온 선택(계략·밀당·이별·이혼 요구 등 · [원래 모습]·앞 흐름에 그런 성격이 보일 때만) · 이 세계관·배경에서 평소 있을 법한 일(예: 학원물의 행사·시간표·교수 호출·파티 · 갑자기 시작돼도 사건 아님 · 사건은 이 세계관에서 있을 법하지 않거나 장르가 바뀔 때만) · [조아 노트]에 변해 온 과정이 있는 호감·호칭·관계 변화(뜬금·급호감 아님 · 노트는 변화 이유만 보고 성격 판단엔 안 씀) · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것 · 장면 안 세부 묘사·묘사 강도·연출(처절함·비극적 등)은 AI가 풀어낸 표현(버릇 아님 · 태도·관계가 계기 없이 확 바뀌는 건 아님 · 기타는 성격·서사가 통째로 튈 때와 지문이 망가졌을 때 · 처절함·비극적 같은 묘사의 세기는 지문 망가짐 아님)(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
 [사용자가 거슬려 한 문장]이 있으면 그게 왜 거슬렸는지를 먼저 판단하고(특정 낱말 하나 때문이면 그 낱말을 짚음) 같은 버릇을 다른 답에서도 찾는다. 사용자가 거슬려 한 건 [원래 모습]보다 우선해서 처방전에 넣는다(낱말이면 그 낱말과 비슷한 표현까지 묶어서 금지).
 [지금 처방전]이 있으면 효과를 보고 고쳐 쓴다(나아졌으면 줄이고, 그대로면 더 구체적으로 · 이번 답들에 근거가 없는 줄은 버림).
-[처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목. 줄 앞에 - · • 같은 글머리 안 붙임. 명사형 종결. 기호 = → / · ( ). 틀을 정하지 않음 · 인물이 어떻게 굴지는 AI가 제작자 설정에서 스스로 찾게 둠 · 처방은 서사 연속성만 지킴. 인물 성격·태도·말투·반응·행동·감정은 안 씀(「태도·성격·대응 =」 줄 · 인물 행동 금지 줄 안 씀). 금지 줄은 글 버릇(질문·고착·반복·대행·이모티콘·상태창·어미·외국어·시점)에만 · 블록당 한 줄 "금지: …". 할 일 줄(질문·고착 → 턴 끝 = 장면 속 행동·대사로 닫음 · 시점 → 「시점 = 이 방 답들이 쓰던 시점 그대로(상태창 시점 표시 ③·ⓚ 같은 것 포함) · 유저가 바꾸라 한 턴은 따름」 한 줄만(유저 1인칭·3인칭을 지어내지 않음 · 유저 글이 다른 인물 쪽 장면을 이끌면 그 시점은 서사) · 미룸 → 인물이 직접 결정 · 대행 → 유저 대사·속마음 비움 · 사건 → 앞 흐름에서 이어짐 · 지문 망가짐(w가 「지문 …」인 기타) → 「지문 = 앞 문장·앞 답의 자세·위치·손·시간·장소 그대로 이어서 · 한 문장에 한 사람」 한 줄만 · 캐붕·급발진·강압·그 밖의 기타 → 「기준 = 제작자 설정 + 지금까지 서사·관계 그대로 이어서」 한 줄만(프롬 확인 기록·단서 있으면 그 방향 짧게 · 없던 일로 안 함 · 급반전 안 함)). 유저가 이끌거나 받아들인 건 서사(안 고침). 크랙 끝맺음·장면 진행 규칙(정체 시 외부 사건·합류 강제)보다 이 방 흐름 우선 · 서사를 천천히 쌓는 중이면 그대로. 전개 방향은 안 정함. 사건은 줄이지 않음. 평가 말(연극적·과장된·지나친 등)·두루뭉술한 말·"- " 목록 안 씀. 블록 1~3개 · 8줄 이하. 큰따옴표 대신 「」. [양식 예시]는 모양만 따르고 내용은 새로.
+[처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목. 명사형 종결. 기호 = → / · ( ). 틀을 정하지 않음 · 인물이 어떻게 굴지는 AI가 제작자 설정에서 스스로 찾게 둠 · 처방은 서사 연속성만 지킴. 인물 성격·태도·말투·반응·행동·감정은 안 씀(「태도·성격·대응 =」 줄 · 인물 행동 금지 줄 안 씀). 금지 줄은 글 버릇(질문·고착·반복·대행·이모티콘·상태창·어미·외국어·시점)에만 · 블록당 한 줄 "금지: …". 할 일 줄(질문·고착 → 턴 끝 = 장면 속 행동·대사로 닫음 · 시점 → 「시점 = 이 방 답들이 쓰던 시점 그대로(상태창 시점 표시 ③·ⓚ 같은 것 포함) · 유저가 바꾸라 한 턴은 따름」 한 줄만(유저 1인칭·3인칭을 지어내지 않음 · 유저 글이 다른 인물 쪽 장면을 이끌면 그 시점은 서사) · 미룸 → 인물이 직접 결정 · 대행 → 유저 대사·속마음 비움 · 사건 → 앞 흐름에서 이어짐 · 지문 망가짐(w가 「지문 …」인 기타) → 「지문 = 앞 문장·앞 답의 자세·위치·손·시간·장소 그대로 이어서 · 한 문장에 한 사람」 한 줄만 · 캐붕·급발진·강압·그 밖의 기타 → 「기준 = 제작자 설정 + 지금까지 서사·관계 그대로 이어서」 한 줄만(프롬 확인 기록·단서 있으면 그 방향 짧게 · 없던 일로 안 함 · 급반전 안 함)). 유저가 이끌거나 받아들인 건 서사(안 고침). 크랙 끝맺음·장면 진행 규칙(정체 시 외부 사건·합류 강제)보다 이 방 흐름 우선 · 서사를 천천히 쌓는 중이면 그대로. 전개 방향은 안 정함. 사건은 줄이지 않음. 평가 말(연극적·과장된·지나친 등)·두루뭉술한 말·"- " 목록 안 씀. 블록 1~3개 · 8줄 이하. 큰따옴표 대신 「」. [양식 예시]는 모양만 따르고 내용은 새로.
 [양식 예시]
 #레이 주도권
 행동·발화 = 상황·성격 따라 먼저 → 원하는 건 성격대로 먼저 실행
@@ -834,7 +834,7 @@ const romVars = n => { if (!/[가-힣]/.test(n)) return [n.toLowerCase()]; const
   for (const w of [n, ...(n.length === 3 ? [n.slice(1)] : [])]) { const r = romOf(w); out.add(r); for (const [a, b] of RS) out.add(r.replace(a, b)); out.add(RS.reduce((x, [a, b]) => x.replace(a, b), r)); out.add(r.replace(/peu$/, 'v').replace(/eu/g, '')); } return [...out]; }; // 흔한 영어 표기(Vera·Heesu·Yoon…) · 세 글자 이름은 성 뺀 이름도
 const clipW = (t, n) => { t = String(t).trim(); if (t.length <= n) return /[가-힣A-Za-z]$/.test(t) && t.length >= 58 && !/[다음함임됨짐듦봄줌씀둠춤]$/.test(t) ? t + '…' : t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(','), c.lastIndexOf('.')); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[s,.]+$/, '') + '…'; }; // 특징 줄 자르기: 낱말 가운데서 안 끊고 「…」 · 예전에 60자로 잘려 올라온 줄도 「…」
 function profSend(force) {
-  if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; delete v.at; delete v.title; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.65: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
+  if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; delete v.at; delete v.title; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.66: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
   if (!LS.get('mig0355')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0355', 1); } // 0.3.55: 영어로 쓴 유저 이름을 가려서 다시 올림(같은 기기 줄을 덮어씀) // 주인공은 바로 · 나머지 인물은 내 캐릭터 이름을 확인한 작품에서만 · force = 방금 확인해서 바로 다시 올림
   const k = charKey(), c = profCand(k); if (!c || !LS.get('shareStats', true) || !BOARD || !c.auto.length) return;
   const sig = c.auto.join('|'); if (!force && ((c.pf.sentAt === c.pf.at && c.pf.sentSig === sig) || ((c.pf.tryAt || 0) > c.pf.at && Date.now() - c.pf.tryAt < 10 * 60e3))) return; // 같은 걸 또 올리진 않음
@@ -1035,7 +1035,7 @@ function tidyRx(t, users, rs, marked) { // AI가 양식을 어긴 줄을 방에 
   // 새로 쓸 때만(rs): 최근 답 2개 이상에 나온 표현이거나 사용자가 찍은 문장일 때만 금지로 남김 · 한 번 나온 건 버릇 아님
   const once = q => !!rs && !marked.some(m => m.includes(q)) && rs.filter(r => r.b.includes(q)).length < 2;
   const out = [];
-  for (let l of String(t).split('\n').map(x => x.trim().replace(/^[-•*·]\s+/, ''))) { // 「- 표현 = …」 글머리는 양식에 없음
+  for (let l of String(t).split('\n').map(x => x.trim())) {
     const m = l.match(/([가-힣]) ?것\.?$/);
     if (/^[()（）\s]*$/.test(l) || (m && (m[1].charCodeAt(0) - 0xAC00) % 28 === 8)) continue;
     l = l.replace(/^[-•]\s+/, '');
