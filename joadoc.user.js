@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.121
+// @version      0.3.122
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.121', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.122', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -901,12 +901,13 @@ function profAskHtml() { // 랙시들 비교 화면 맨 위 · 유저 PC 이름 
 const MERGE_SYS = `[조아닥] 같은 캐릭터를 롤플한 여러 랙시(기기)가 각자 올린 인물 특징 줄을 하나로 합친다. 이야기를 이어 쓰지 않는다.
 입력 = 인물마다 기기 번호별 특징 줄.
 표현이 달라도 같은 뜻인 줄끼리 넓게 묶어 한 줄로 다시 쓰고(다혈질·충동적·분을 못 참음 = 같은 뜻 · 거친 말투·욕설·빈정거림 = 같은 뜻 · 장난기·능글맞음·놀림 = 같은 뜻), 그 뜻이 들어간 기기 번호를 d에 하나도 빠짐없이 적음(입력에 그 뜻의 줄이 실제로 있는 기기만) · 인물마다 2대 넘게 겹치는 특징을 빠짐없이 다 찾음(성격·말투·습관·외형 각각) · 남기는 건 그 캐릭터 자체의 성격·성향·습관·말버릇·외형(유저를 대하는 태도·성향 = 집착·보호·무심 같은 것도 성격이라 남김) · 유저를 부르는 애칭·호칭은 기기 절반 넘게(3대 이상) 같은 말이면 제작자 프롬에 있는 것이라 남기고(햇살아·sunshine처럼 같은 뜻 다른 말도 같은 것) 그보다 적으면 버림, 한 서사에서만 생긴 관계 변화·사건, 유저 이름·별명이 섞였거나 「유저」가 인물 이름 자리에 들어간 줄은 버림 · 한 기기에만 있는 특징은 버림 · 유저와 사이에서 생긴 아이·배우자·가족과 그 관계는 여러 기기에 있어도(이름이 겹쳐도) 버림 · 그 인물 자체가 유저와 사이의 아이·가족이면 인물째 버림 · 한 랙시 서사에만 있는 사건·장면은 버림 · 서로 반대인 특징은 더 많은 기기 쪽만. · 유저 캐릭터는 이름·애칭 없이 늘 「유저」로만 씀.
+다시 쓸 때 두 기기 넘게 겹친 구체적인 내용(외모·머리색·눈색·직업·소속·포지션·별명·버릇 같은 것)은 깎지 말고 다 넣음(예: 기기1 「푸른 눈의 미식축구부 쿼터백」 + 기기2 「금발에 청안인 쿼터백이자 회장」 → 「금발에 푸른 눈의 미식축구부 쿼터백이다」 · 「푸른 눈을 지녔다」처럼 공통분모만 남기지 않음) · 한 기기에만 있는 세부(회장·31번 등)는 넣지 않음 · 외모 줄과 직업·역할 줄은 따로 묶어도 됨.
 「(제작자 프롬)」이 붙은 줄은 그 랙시가 제작자 프롬에 물어 맞다고 확인한 것이라 한 기기만 있어도 남기고 그 표시를 그대로 붙임 · 특징 줄은 80자 안쪽 온전한 문장으로 끝까지 씀(…로 자르지 않음 · 입력 줄이 …로 잘려 있으면 뜻을 이어 완성).
 [출력] JSON 하나만: {"who":[{"n":"인물","t":[{"x":"특징 한 줄","d":[기기 번호]}]}]}`;
-const profSig = ps => 'v6' + ps.length.toString(36) + 'z' + hash('m5' + JSON.stringify(ps)); // 앞 = 합치기 판 + 랙시 수(새 랙시가 오거나 합치는 법이 바뀌면 다시 합침) // 앞 = 랙시 수(새 랙시가 오면 다시 합침) // m2: 기기 번호를 코드가 다시 세는 합치기(옛 합친 것은 한 번 다시 합침)
+const profSig = ps => 'v7' + ps.length.toString(36) + 'z' + hash('m5' + JSON.stringify(ps)); // 앞 = 합치기 판 + 랙시 수(새 랙시가 오거나 합치는 법이 바뀌면 다시 합침) // 앞 = 랙시 수(새 랙시가 오면 다시 합침) // m2: 기기 번호를 코드가 다시 세는 합치기(옛 합친 것은 한 번 다시 합침)
 async function peerMerge(k) { // 2명 넘게 같은 뜻으로 본 특징만 남김(한 명만 본 건 평균 아님) · AI 한 번 · 올라온 줄이 바뀔 때만
   const all = LS.get('peer', {}), pe = all[k], ps = pe?.profs || []; if (ps.length < PROF_MIN || pe.mSig === profSig(ps) || peerMerge.on) return;
-  if (Array.isArray(pe.sm?.merged) && (pe.sm.sig === profSig(ps) || (String(pe.sm.sig).split('z')[0] === 'v6' + ps.length.toString(36) && Date.now() - (pe.sm.at || 0) < 3 * 864e5))) { pe.merged = pe.sm.merged; pe.mSig = profSig(ps); LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; } // 서버에 합친 게 있으면 그걸 그대로(다 같은 화면 · AI 안 부름) · 새 랙시가 와서 랙시 수가 바뀌면 바로 다시 합침 · 같은 랙시들이 줄만 고쳐 올린 건 3일에 한 번만 다시 합침(한 사람만 계속 돈 내지 않게)
+  if (Array.isArray(pe.sm?.merged) && (pe.sm.sig === profSig(ps) || (String(pe.sm.sig).split('z')[0] === 'v7' + ps.length.toString(36) && Date.now() - (pe.sm.at || 0) < 3 * 864e5))) { pe.merged = pe.sm.merged; pe.mSig = profSig(ps); LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; } // 서버에 합친 게 있으면 그걸 그대로(다 같은 화면 · AI 안 부름) · 새 랙시가 와서 랙시 수가 바뀌면 바로 다시 합침 · 같은 랙시들이 줄만 고쳐 올린 건 3일에 한 번만 다시 합침(한 사람만 계속 돈 내지 않게)
   if (!canAI()) { if (Array.isArray(pe.sm?.merged) && !pe.merged) { pe.merged = pe.sm.merged; LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); } return; } // AI 없는 기기는 서버에 있는 합친 것(조금 옛것이어도)을 씀
   const nd = {}; for (const who of ps) for (const n of new Set(who.map(w => w[0]))) nd[n] = (nd[n] || 0) + 1;
   const names = Object.keys(nd).filter(n => nd[n] >= 2 && !NOT_CHAR.test(n.trim())); if (!names.length) return;
