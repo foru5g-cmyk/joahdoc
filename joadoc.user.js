@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.55
+// @version      0.3.56
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.55', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.56', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -264,6 +264,7 @@ async function readRoom(id) { // 방 전체 글(최신부터 60개씩 넘김 · 
 async function scanSibs(again) { // 보관함의 내 방 전체에서 이 캐릭터 방을 찾아 30턴 넘은 방을 모음 · 캐릭터마다 6시간에 한 번(다시 읽기는 바로)
   const k = charKey(); if (!k || sibBusy) return;
   const st = LS.get('sibScan4', {}); if (!LS.get('mig0320')) { const all = LS.get(SIBK, {}); for (const x of Object.values(all)) for (const v of Object.values(x)) v.at = 0; LS.set(SIBK, all); LS.set('mig0320', 1); again = true; } // 0.3.20: 숨은 줄 한자를 외국어로 센 요약을 한 번 다시 읽음
+  if (!LS.get('mig0356j')) { const all = LS.get('sibJudge', {}); for (const x of Object.values(all)) for (const d of Object.values(x || {})) if (d) d.at = 0; LS.set('sibJudge', all); LS.set('sibTried', {}); LS.set('mig0356j', 1); } // 0.3.56: 예전 판정은 지문 앞뒤만 보고 한 거라 · 다음 판정 때 방마다 지문 통째로 다시 읽음
   if (!LS.get('mig0353')) { const all = LS.get('sibJudge', {}); for (const x of Object.values(all)) for (const d of Object.values(x || {})) if (d && (d.j || []).some(y => y.k === '양식')) d.at = 0; LS.set('sibJudge', all); LS.set('mig0353', 1); } // 0.3.53: ` 글자를 지워 양식 깨짐으로 잘못 본 방은 다음 판정 때 다시 봄
   if (!again && Date.now() - (st[k] || 0) < 6 * 3600e3) return;
   sibBusy = true; if (open && view === 'sib') render();
