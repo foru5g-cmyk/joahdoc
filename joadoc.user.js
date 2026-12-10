@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.122
+// @version      0.3.123
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.122', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.123', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1068,7 +1068,7 @@ function tidyRx(t, users, rs, marked) { // AI가 양식을 어긴 줄을 방에 
   for (let l of String(t).split('\n').map(x => x.trim())) {
     const m = l.match(/([가-힣]) ?것\.?$/);
     if (/^[()（）\s]*$/.test(l) || (m && (m[1].charCodeAt(0) - 0xAC00) % 28 === 8)) continue;
-    l = l.replace(/^[-•]\s+/, '');
+    l = l.replace(/^•\s+/, '- ');
     if (/^금지\s*:/.test(l) && l.includes('「')) { l = l.replace(/「([^」]*)」/g, (a, q) => mine(q) || once(q) ? '' : a); if (!l.includes('「')) continue; }
     out.push(l);
   }
@@ -1253,7 +1253,7 @@ function modelStats(only) {
 }
 
 /* ---------- 화면 ---------- */
-const COL = { 양식: '#C0569A', 급호감: '#D9668F', 강압: '#B5476B', 되묻기: '#5E9E6E', 상태창: '#B9873A', 이모티콘: '#D99A2B', 사건: '#E5675A', 질문: '#E0883A', 어미: '#5B8DEF', 반복: '#9A6B4F', 음침: '#6E6A7C', 외국어: '#2BA39B', 시점: '#3F5F8A', 문체: '#3E8FA8', 검열: '#6B6B6B', 표독: '#D2546E', 호칭: '#4C9BC9', 대행: '#D07A3A', 모순: '#B8862E', 고착: '#6B7F99', 어휘: '#C0507A', 급전개: '#E0564A', 캐붕: '#C2416A', 사칭: '#B04A4A', 이름: '#3A86B8', 외형: '#A0782C', 서사: '#5A7A3A', 끊김: '#7C8A99', 기타: '#A9A4B5' };
+const COL = { 양식: '#C0569A', 급호감: '#D9668F', 강압: '#B5476B', 되묻기: '#5E9E6E', 상태창: '#B9873A', 이모티콘: '#D99A2B', 사건: '#E5675A', 질문: '#E0883A', 어미: '#5B8DEF', 반복: '#9A6B4F', 음침: '#6E6A7C', 외국어: '#2BA39B', 시점: '#3F5F8A', 문체: '#3E8FA8', 검열: '#4F4F4F', 표독: '#D2546E', 호칭: '#4C9BC9', 대행: '#D07A3A', 모순: '#9C8B1E', 고착: '#6B7F99', 어휘: '#C0507A', 급전개: '#E0564A', 캐붕: '#A8324F', 사칭: '#B04A4A', 이름: '#3A86B8', 외형: '#A0782C', 서사: '#5A7A3A', 끊김: '#7C8A99', 기타: '#A9A4B5' };
 const JCAT = { 급전개: '급전개', 캐붕: '캐붕', 강압: '강압', 사칭: '사칭', 이름: '이름', 외형: '외형', 설정: '모순', '깨진 글': '외국어', '서사 무시': '서사', 문체: '문체', 양식: '양식', '빈 답': '외국어', 외국어: '외국어', 말투: '어미' }; // 방 전체 판정 종류 → 버릇 칸(색·통계)
 const col = k => COL[k] || '#A9A4B5';
 const pill = (k, extra = '') => `<span class="pl" style="--c:${col(k)}">${esc(CATS[k] || k)}${extra}</span>`;
@@ -1545,7 +1545,7 @@ function boardTimeHtml(cur) { // 처방 모음 · 조아닥 쓰는 랙시들 기
   const [m, t] = ms.find(([x]) => x === hourM) || ms[0];
   const head = `<button class="hsum" data-a="hopen" aria-expanded="${hourOpen}"><b>시간대</b>${hourOpen ? '' : `<span class="small">${esc(modelName(m))} · 지금 ${t.h}시</span>`}${hourOpen ? '' : t.top || '<span class="small">기록 적음</span>'}<span class="small" style="margin-left:auto">${hourOpen ? '▴' : '▾'}</span></button>`;
   if (!hourOpen) return `<div class="jcard">${head}</div>`;
-  return `<div class="jcard">${head}<div class="hpick">${ms.length > 1 ? `<select data-k="hmodel" aria-label="모델">${ms.map(([x]) => `<option value="${esc(x)}"${x === m ? ' selected' : ''}>${esc(modelName(x))}</option>`).join('')}</select>` : `<span class="small">${esc(modelName(m))}</span>`}<select data-k="hday" aria-label="날짜">${Array.from({ length: 7 }, (_, i) => { const d = String(dayOf(i)); return `<option value="${i}"${i === hourDay ? ' selected' : ''}>${i === 0 ? '오늘' : i === 1 ? '어제' : +d.slice(4, 6) + '/' + +d.slice(6)}</option>`; }).join('')}</select></div>${t.bars}${(fs => { const hk = Math.floor(dayOf(hourDay) * 100) + t.hh, sum = (f, k) => fs.filter(x => x.k === k && f(x)).reduce((a, x) => a + x.c, 0), atH = x => x.dh === hk, inD = x => Math.floor(x.dh / 100) === dayOf(hourDay), cH = sum(atH, '검열'), cD = sum(inD, '검열'), dH = sum(atH, '_n') - cH, dD = sum(inD, '_n') - cD; return (dD ? `<div class="small" style="margin:4px 0 0"><b style="color:#B07A2A">생성 지연</b> ${t.hh}시 ${dH}번 · 이날 ${dD}번</div>` : '') + ((cD || dD) ? `<div class="small" style="margin:2px 0 0"><b style="color:#6B6B6B">검열</b> ${t.hh}시 ${cH}번 · 이날 ${cD}번</div>` : '') /* 지연이 뜨는 날은 검열 0번도 보여 줌(없는 건지 안 세는 건지 헷갈리지 않게) */; })((B?.hr || []).filter(x => x.m === m + '.e3'))}${t.lines.map(l => `<div class="small" style="margin:4px 0 0">${l}</div>`).join('')}${t.weekTop}</div>`;
+  return `<div class="jcard">${head}<div class="hpick">${ms.length > 1 ? `<select data-k="hmodel" aria-label="모델">${ms.map(([x]) => `<option value="${esc(x)}"${x === m ? ' selected' : ''}>${esc(modelName(x))}</option>`).join('')}</select>` : `<span class="small">${esc(modelName(m))}</span>`}<select data-k="hday" aria-label="날짜">${Array.from({ length: 7 }, (_, i) => { const d = String(dayOf(i)); return `<option value="${i}"${i === hourDay ? ' selected' : ''}>${i === 0 ? '오늘' : i === 1 ? '어제' : +d.slice(4, 6) + '/' + +d.slice(6)}</option>`; }).join('')}</select></div>${t.bars}${(fs => { const hk = Math.floor(dayOf(hourDay) * 100) + t.hh, sum = (f, k) => fs.filter(x => x.k === k && f(x)).reduce((a, x) => a + x.c, 0), atH = x => x.dh === hk, inD = x => Math.floor(x.dh / 100) === dayOf(hourDay), cH = sum(atH, '검열'), cD = sum(inD, '검열'), dH = sum(atH, '_n') - cH, dD = sum(inD, '_n') - cD; return (dD ? `<div class="small" style="margin:4px 0 0"><b style="color:#B07A2A">생성 지연</b> ${t.hh}시 ${dH}번 · 이날 ${dD}번</div>` : '') + ((cD || dD) ? `<div class="small" style="margin:2px 0 0"><b style="color:#4F4F4F">검열</b> ${t.hh}시 ${cH}번 · 이날 ${cD}번</div>` : '') /* 지연이 뜨는 날은 검열 0번도 보여 줌(없는 건지 안 세는 건지 헷갈리지 않게) */; })((B?.hr || []).filter(x => x.m === m + '.e3'))}${t.lines.map(l => `<div class="small" style="margin:4px 0 0">${l}</div>`).join('')}${t.weekTop}</div>`;
 }
 const fold = h => { const a = '<div class="jcard"><div class="tp">', i = h.indexOf('</div>', a.length); if (!h.startsWith(a) || i < 0 || !h.endsWith('</div>')) return h; return '<details class="jcard"><summary class="tp" style="cursor:pointer;list-style:none">' + h.slice(a.length, i) + '<span class="small" style="margin-left:auto">▾</span></summary>' + h.slice(i + 6, -6) + '</details>'; }; // 통계 탭 아래 접는 카드
 function traitTop() { // 모델마다 눈에 띄는 롤플 성향 → { 모델: [[종류, 비율]] }
