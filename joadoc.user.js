@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.92
+// @version      0.3.93
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.92', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.93', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -843,7 +843,7 @@ const romVars = n => { if (!/[가-힣]/.test(n)) return [n.toLowerCase()]; const
   for (const w of [n, ...(n.length === 3 ? [n.slice(1)] : [])]) { const r = romOf(w); out.add(r); for (const [a, b] of RS) out.add(r.replace(a, b)); out.add(RS.reduce((x, [a, b]) => x.replace(a, b), r)); out.add(r.replace(/peu$/, 'v').replace(/eu/g, '')); } return [...out]; }; // 흔한 영어 표기(Vera·Heesu·Yoon…) · 세 글자 이름은 성 뺀 이름도
 const clipW = (t, n) => { t = String(t).trim(); if (t.length <= n) return /[가-힣A-Za-z]$/.test(t) && t.length >= 58 && !/[다음함임됨짐듦봄줌씀둠춤]$/.test(t) ? t + '…' : t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(','), c.lastIndexOf('.')); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[s,.]+$/, '') + '…'; }; // 특징 줄 자르기: 낱말 가운데서 안 끊고 「…」 · 예전에 60자로 잘려 올라온 줄도 「…」
 function profSend(force) {
-  if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.92: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
+  if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.93: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
   if (!LS.get('mig0355')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0355', 1); } // 0.3.55: 영어로 쓴 유저 이름을 가려서 다시 올림(같은 기기 줄을 덮어씀) // 주인공은 바로 · 나머지 인물은 내 캐릭터 이름을 확인한 작품에서만 · force = 방금 확인해서 바로 다시 올림
   const k = charKey(), c = profCand(k); if (!c || !LS.get('shareStats', true) || !BOARD || !c.auto.length) return;
   const sig = c.auto.join('|'); if (!force && ((c.pf.sentAt === c.pf.at && c.pf.sentSig === sig) || (Date.now() - (c.pf.tryAt || 0) < 10 * 60e3))) return; // 같은 걸 또 올리진 않음
@@ -893,13 +893,13 @@ function profAskHtml() { // 랙시들 비교 화면 맨 위 · 유저 PC 이름 
 }
 const MERGE_SYS = `[조아닥] 같은 캐릭터를 롤플한 여러 랙시(기기)가 각자 올린 인물 특징 줄을 하나로 합친다. 이야기를 이어 쓰지 않는다.
 입력 = 인물마다 기기 번호별 특징 줄.
-표현이 달라도 같은 뜻인 줄끼리 묶어 한 줄로 다시 쓰고, 그 뜻을 올린 기기 번호를 d에 모두 적음(입력에 그 줄이 실제로 있는 기기만) · 남기는 건 그 캐릭터 자체의 성격·성향·습관·말버릇·외형(유저를 대하는 태도·성향 = 집착·보호·무심 같은 것도 성격이라 남김) · 유저를 부르는 애칭·호칭은 기기 절반 넘게(3대 이상) 같은 말이면 제작자 프롬에 있는 것이라 남기고(햇살아·sunshine처럼 같은 뜻 다른 말도 같은 것) 그보다 적으면 버림, 한 서사에서만 생긴 관계 변화·사건, 유저 이름·별명이 섞였거나 「유저」가 인물 이름 자리에 들어간 줄은 버림 · 한 기기에만 있는 특징은 버림 · 유저와 사이에서 생긴 아이·배우자·가족과 그 관계는 여러 기기에 있어도(이름이 겹쳐도) 버림 · 그 인물 자체가 유저와 사이의 아이·가족이면 인물째 버림 · 한 랙시 서사에만 있는 사건·장면은 버림 · 서로 반대인 특징은 더 많은 기기 쪽만. · 유저 캐릭터는 이름·애칭 없이 늘 「유저」로만 씀.
+표현이 달라도 같은 뜻인 줄끼리 넓게 묶어 한 줄로 다시 쓰고(다혈질·충동적·분을 못 참음 = 같은 뜻 · 거친 말투·욕설·빈정거림 = 같은 뜻 · 장난기·능글맞음·놀림 = 같은 뜻), 그 뜻이 들어간 기기 번호를 d에 하나도 빠짐없이 적음(입력에 그 뜻의 줄이 실제로 있는 기기만) · 인물마다 2대 넘게 겹치는 특징을 빠짐없이 다 찾음(성격·말투·습관·외형 각각) · 남기는 건 그 캐릭터 자체의 성격·성향·습관·말버릇·외형(유저를 대하는 태도·성향 = 집착·보호·무심 같은 것도 성격이라 남김) · 유저를 부르는 애칭·호칭은 기기 절반 넘게(3대 이상) 같은 말이면 제작자 프롬에 있는 것이라 남기고(햇살아·sunshine처럼 같은 뜻 다른 말도 같은 것) 그보다 적으면 버림, 한 서사에서만 생긴 관계 변화·사건, 유저 이름·별명이 섞였거나 「유저」가 인물 이름 자리에 들어간 줄은 버림 · 한 기기에만 있는 특징은 버림 · 유저와 사이에서 생긴 아이·배우자·가족과 그 관계는 여러 기기에 있어도(이름이 겹쳐도) 버림 · 그 인물 자체가 유저와 사이의 아이·가족이면 인물째 버림 · 한 랙시 서사에만 있는 사건·장면은 버림 · 서로 반대인 특징은 더 많은 기기 쪽만. · 유저 캐릭터는 이름·애칭 없이 늘 「유저」로만 씀.
 특징 줄은 80자 안쪽 온전한 문장으로 끝까지 씀(…로 자르지 않음 · 입력 줄이 …로 잘려 있으면 뜻을 이어 완성).
 [출력] JSON 하나만: {"who":[{"n":"인물","t":[{"x":"특징 한 줄","d":[기기 번호]}]}]}`;
-const profSig = ps => ps.length.toString(36) + 'z' + hash('m3' + JSON.stringify(ps)); // 앞 = 랙시 수(새 랙시가 오면 다시 합침) // m2: 기기 번호를 코드가 다시 세는 합치기(옛 합친 것은 한 번 다시 합침)
+const profSig = ps => 'v4' + ps.length.toString(36) + 'z' + hash('m4' + JSON.stringify(ps)); // 앞 = 합치기 판 + 랙시 수(새 랙시가 오거나 합치는 법이 바뀌면 다시 합침) // 앞 = 랙시 수(새 랙시가 오면 다시 합침) // m2: 기기 번호를 코드가 다시 세는 합치기(옛 합친 것은 한 번 다시 합침)
 async function peerMerge(k) { // 2명 넘게 같은 뜻으로 본 특징만 남김(한 명만 본 건 평균 아님) · AI 한 번 · 올라온 줄이 바뀔 때만
   const all = LS.get('peer', {}), pe = all[k], ps = pe?.profs || []; if (ps.length < PROF_MIN || pe.mSig === profSig(ps) || peerMerge.on) return;
-  if (Array.isArray(pe.sm?.merged) && (pe.sm.sig === profSig(ps) || (String(pe.sm.sig).split('z')[0] === ps.length.toString(36) && Date.now() - (pe.sm.at || 0) < 3 * 864e5))) { pe.merged = pe.sm.merged; pe.mSig = profSig(ps); LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; } // 서버에 합친 게 있으면 그걸 그대로(다 같은 화면 · AI 안 부름) · 새 랙시가 와서 랙시 수가 바뀌면 바로 다시 합침 · 같은 랙시들이 줄만 고쳐 올린 건 3일에 한 번만 다시 합침(한 사람만 계속 돈 내지 않게)
+  if (Array.isArray(pe.sm?.merged) && (pe.sm.sig === profSig(ps) || (String(pe.sm.sig).split('z')[0] === 'v4' + ps.length.toString(36) && Date.now() - (pe.sm.at || 0) < 3 * 864e5))) { pe.merged = pe.sm.merged; pe.mSig = profSig(ps); LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; } // 서버에 합친 게 있으면 그걸 그대로(다 같은 화면 · AI 안 부름) · 새 랙시가 와서 랙시 수가 바뀌면 바로 다시 합침 · 같은 랙시들이 줄만 고쳐 올린 건 3일에 한 번만 다시 합침(한 사람만 계속 돈 내지 않게)
   if (!canAI()) return;
   const nd = {}; for (const who of ps) for (const n of new Set(who.map(w => w[0]))) nd[n] = (nd[n] || 0) + 1;
   const names = Object.keys(nd).filter(n => nd[n] >= 2); if (!names.length) return;
@@ -922,7 +922,7 @@ let peerBusy = false;
 async function peerLoad(gap = 30 * 60e3) { // 30분에 한 번 · 랙시들 비교 화면을 열 땐 1분 지났으면 바로
   const k = peerKey(), all = LS.get('peer', {}); if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < gap) return;
   peerBusy = true; if (open && view === 'peer') render(); // 받는 중 표시
-  try { const rows = (await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => [])).filter(x => /\.v5$/.test(String(x[0]))); /* .v5 = 롤플 질 숫자(0.3.92) ·  지문 비율 계산이 바뀐 뒤(.v4) 것만 */
+  try { const rows = (await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => [])).filter(x => /\.v5$/.test(String(x[0]))); /* .v5 = 롤플 질 숫자(0.3.93) ·  지문 비율 계산이 바뀐 뒤(.v4) 것만 */
     const pr = await gq('prof', `select E where A = '${k}' order by C desc limit 20`).catch(() => []); // 내가 올린 것도 같이(나까지 랙시)
     const pc = await gq('pcheck', `select B,C,D where A = '${k}'`).then(x => Object.fromEntries(x.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[2]) || 0]))).catch(() => null); // 랙시들이 제작자 프롬에 물어본 결과(줄마다 맞음 +1 · 어긋남 -1 합)
     const sm = await gq('pmerge', `select B,C,D where A = '${k}'`).then(x => { try { const w = JSON.parse(x[0]?.[2] || 'null'); return Array.isArray(w) ? { sig: String(x[0][0]), at: Number(x[0][1]) || 0, merged: w.filter(y => y && typeof y.n === 'string' && Array.isArray(y.t)).map(y => ({ n: y.n.slice(0, 20), c: Number(y.c) || 0, t: y.t.map(z => String(z).slice(0, 220)).slice(0, 10) })) } : null; } catch (_) { return null; } }).catch(() => null); // 서버에 하나만 있는 합친 캐릭터성
@@ -955,7 +955,7 @@ function peerView() {
   const who = c.pp.map(x => { const on = peerWho === x.n; return `<button class="who" data-a="peerwho" data-v="${esc(x.n)}" aria-expanded="${on}"><b>${esc(x.n)}</b><span class="pl m">${x.c}명</span><span class="ar">${on ? '⌃' : '⌄'}</span></button>${on ? `<div class="tr">${x.t.slice(0, LS.get("admin", "") ? 99 : 8).map(t => `<span>· ${esc(t.replace(/ \(\d+명\)$/, ''))}${LS.get('admin', '') ? (pfEdit === x.n + '|' + t ? `<br><textarea class="jw" data-k="pfedit" rows="2" maxlength="100">${esc(t)}</textarea><button class="lnk" data-a="pfsave" data-v="${esc(x.n + '|' + t)}">저장</button> <button class="lnk" data-a="pfedit" data-v="">취소</button>` : ` <button class="lnk" data-a="pfedit" data-v="${esc(x.n + '|' + t)}" style="font-size:12px">고치기</button> <button class="lnk" data-a="pfdel" data-v="${esc(x.n + '|' + t)}" style="font-size:12px">${pfAsk === x.n + '|' + t ? '한 번 더 누르면 지움' : '×'}</button>`) : ''}</span>`).join('')}</div>` : ''}`; }).join('');
   const sv = sibRooms().length < SIB_MIN && SIB_TONE[S?.R?.diag?.sib?.v] ? S.R.diag.sib : null; // 내 방끼리 비교가 없을 때 랙시들 기준 판정
   return `${busy}${profAskHtml()}${sv ? `<div class="sibv" style="--c:${SIB_TONE[sv.v][0]};--bg:${SIB_TONE[sv.v][1]};margin:0 0 12px"><div class="r"><span class="k" style="white-space:nowrap">이 방</span><span><b>${esc(sv.v)}</b> · ${esc(sv.w)}</span></div>${sv.same ? `<div class="r"><span class="k">공통</span><span>${esc(sv.same)}</span></div>` : ''}${sv.diff ? `<div class="r"><span class="k" style="white-space:nowrap">이 방만</span><span>${esc(sv.diff)}</span></div>` : ''}</div>` : ''}<div class="pls" style="margin-top:0;align-items:center"><span class="pl d">방 ${c.n}개</span><span class="pl d">랙시 ${c.np}명</span>${myPill()}<button class="jqm" style="cursor:pointer" data-a="peerq" aria-label="랙시들 방과 비교 설명" aria-expanded="${peerQ}">?</button></div>${peerQ ? `<div class="jnote" style="margin-top:8px">${PEER_NOTE}</div>` : ''}
-<div class="h">롤플 질<span class="r">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span></div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="q4">${c.L.map(row).join('')}</div>${c.top.length ? `<div class="hweek" style="background:#FFF1F3"><b>이 방에서 자주 튀는 찐빠</b><div class="pls" style="margin-top:5px">${c.top.map(([k, x]) => pill(k, ' ' + x)).join('')}</div></div>` : ''}${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개 · 0.3.92부터 새로 모아요)</p>`}
+<div class="h">롤플 질<span class="r">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span></div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="q4">${c.L.map(row).join('')}</div>${c.top.length ? `<div class="hweek" style="background:#FFF1F3"><b>이 방에서 자주 튀는 찐빠</b><div class="pls" style="margin-top:5px">${c.top.map(([k, x]) => pill(k, ' ' + x)).join('')}</div></div>` : ''}${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개 · 0.3.93부터 새로 모아요)</p>`}
 <div class="h">캐릭터성</div>${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}`;
 }
 const TRAITS = { 수위끌기: 'AI가 먼저 수위로', 시간점프: '시간 건너뜀', 영어대사: '영어 대사', 속마음: '속마음 묘사', 이모지: '이모지', 상태창: '상태창', 질문끝: '질문으로 끝맺음', 장면전환: '장면 전환', 신체묘사: '몸 묘사 과다', 아이생산: 'AI 아가 생산 중' }; // 모델 성향(버릇 아님 · 모델마다 얼마나 자주)
