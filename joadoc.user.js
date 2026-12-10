@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.136
+// @version      0.3.137
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.136', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.137', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1048,9 +1048,9 @@ async function takeCheck(R, rs, c) { // 답 끝 확인 줄을 읽고 크랙 답�
   else if (R.askMode === 'amb' && R.ambQ) { if (R.ambQ.pfq) { const k = charKey(), pa = LS.get('pfAsk', {}); (pa[k] ||= {})[R.ambQ.who + '|' + R.ambQ.pfq] = ok ? 1 : part ? 0 : -1; LS.set('pfAsk', capObj(pa, 60)); if (R.ambQ.shared && !part) boardPost({ t: 'pcheck', m: 'prof', c: peerKey(), n: R.ambQ.who, x: R.ambQ.pfq, v: ok ? 1 : -1 }); /* 랙시들 공통 줄이면 결과를 서버에 올려 다 같이 봄 */ const ps = LS.get('sibProf', {}); if (ps[k]) { delete ps[k].sentAt; delete ps[k].sentSig; LS.set('sibProf', ps); } } /* 캐릭터성 줄: 맞으면 (프롬 확인) · 어긋나면 안 올림 */ if (R.ambQ.nick) { const k = charKey(), na = LS.get('nickAsk', {}); (na[k] ||= {})[R.ambQ.nick] = ok ? 1 : -1; LS.set('nickAsk', capObj(na, 60)); if (ok) { const ps = LS.get('sibProf', {}); if (ps[k]) { delete ps[k].sentAt; delete ps[k].sentSig; LS.set('sibProf', ps); } } } /* 애칭: 프롬에 있으면 다음에 캐릭터성 올릴 때 같이 감 */ if (R.ambQ.crude) { const k = charKey(), ca = LS.get('crudeAsk', {}); (ca[k] ||= {})[R.ambQ.crude] = ok ? 1 : -1; LS.set('crudeAsk', capObj(ca, 60)); } // 낱말: 프롬에 있으면 이 캐릭터는 앞으로 안 셈 // 애매 답: 프롬에 있는 모습이면 버릇 아님(통계에서도 빠진 채) · 다르면 버릇 맞음(다시 셈)
     const { ids = [], ks = [] } = R.ambQ, auto = LS.get('auto', {}), nok = R.nok || (R.nok = {}), okc = R.okc || (R.okc = {});
     for (const id of ids) { if (R.amb?.[id]) R.amb[id] = R.amb[id].filter(k => !ks.includes(k)); if (ok) nok[id] = [...new Set([...(nok[id] || []), ...ks])]; else { okc[id] = 1; if (auto[id] && !auto[id].s) auto[id].c = [...new Set([...auto[id].c, ...ks])]; } }
-    LS.set('auto', auto); R.ambQ = null; R.askMode = ''; const held = R.rxHeld; R.rxHeld = 0;
+    LS.set('auto', auto); const q0 = String(R.ambQ?.q || '').slice(0, 40), why0 = say.replace(/^(어긋남|일부만?|맞음)\s*·?\s*/, '').trim().slice(0, 40); R.ambQ = null; R.askMode = ''; const held = R.rxHeld; R.rxHeld = 0;
     if (held && !ok && rxOn && aiMode() === 'auto' && canAI()) setTimeout(() => diagnose('auto'), 0); // 프롬과 다름 → 그 답을 방향 삼아 처방
-    toast(ok ? '캐릭터 AI: 프롬에 있는 모습이래요 · 버릇 아님으로 정했어요' + (held ? ' · 처방 안 넣어요' : '') : '캐릭터 AI: 프롬과 다르대요 · 버릇 맞음으로 정했어요' + (held ? ' · 그 답대로 처방 만들어요' : ''));
+    toast(ok ? `캐릭터 AI: 「${q0}」 프롬에 있는 모습이래요 · 버릇 아님으로 정했어요` + (held ? ' · 처방 안 넣어요' : '') : `캐릭터 AI: 「${q0}」 프롬과 다르대요${why0 && !/^(어긋남|다름|다르)/.test(why0) ? ' · 프롬엔 「' + why0 + '」' : ''} · 버릇 맞음으로 정했어요` + (held ? ' · 그 답대로 처방 만들어요' : ''));
   }
   else if (R.askMode === 'dx') { if (R.diag) R.diag.chk = { ok, say: say.slice(0, 60) }; }
   else if (!ok && !R.rxPin && R.rx) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); toast('캐릭터가 이 처방이 프롬과 안 맞는대요 · 처방을 뺐어요'); }
@@ -1342,7 +1342,7 @@ let open = false, tab = 'dx', view = 'main', mark = null, wipeAsk = false, reset
 function toast(t) {
   document.getElementById('jd-toast')?.remove();
   const d = document.createElement('div'); d.id = 'jd-toast'; d.textContent = t; document.body.appendChild(d);
-  setTimeout(() => d.remove(), 3200);
+  setTimeout(() => d.remove(), Math.max(3200, String(t).length * 110)); // 긴 알림은 오래
 }
 function flashBtn() { btn.classList.remove('jd-flash'); void btn.offsetWidth; btn.classList.add('jd-flash'); setTimeout(() => btn.classList.remove('jd-flash'), 2500); }
 function paintBtn() { // 빨간 점 대신: 처방전이 새로 생기거나 바뀌면 한 번(두 번 반짝) 번쩍
