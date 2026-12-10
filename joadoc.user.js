@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.54
+// @version      0.3.55
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.54', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.55', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -114,6 +114,9 @@ const EV_W = /문[을이] ?(?:벌컥|쾅|박차|부수|거칠게)|사이렌|비�
 const RE_EVENT = new RegExp('(갑자기|그때|그 순간|별안간|느닷없이|난데없이|돌연)[^.!?\\n]{0,40}(' + EV_W.source + ')');
 const RE_GLOOM = /(불길한|섬뜩|소름이 끼치|서늘한 예감|누군가[^.!?\n]{0,8}(지켜보|노려보|훔쳐보)|그림자가 드리|피 냄새|비릿한 냄새)/;
 const FX = '一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ', RE_MIX = new RegExp(`[가-힣][${FX}]|[${FX}][가-힣]`), RE_RUN = new RegExp(`[${FX}]{2,}`); // 섞임(한글에 붙음) · 떨어진 외국어 낱말
+const DUP_OK = /^(천천|조금|점점|아주|너무|계속|자꾸|살짝|제발|빨리|어서|하나|싫어|안돼|그래|정말|진짜|아니|잠깐|여기|저기|자기|아가|아기|하아|흐읏|으응|아앗|흐윽|으읏)$/;
+const dupWord = t => { for (const x of unQ(String(t).replace(/```[\s\S]*?```/g, '')).matchAll(/(?<![가-힣])([가-힣]{2,4}) \1(?![가-힣])/g)) if (!/[히게이리]$/.test(x[1]) && !DUP_OK.test(x[1])) return x[0]; return ''; }; // 「가는 가는 발목」처럼 지문에 같은 낱말이 붙어 두 번(서버 튐) · 「천천히 천천히」 같은 강조는 뺌
+const truncEnd = b => { const t = String(b).replace(/```[\s\S]*?```/g, '').trim().replace(/[*_~\s"”」』❞)）]+$/, ''), L = t.split('\n').pop(); if (L.trim().length < 20 || /[｜|［\[\]【】#※>•·:：→]|^\s*-|[\u{1F300}-\u{1FAFF}☀-➿]/u.test(L)) return ''; /* 끝줄이 상태창·장소·메모 줄이면 끊김 아님 */ return t.length > 200 && /[가-힣]$/.test(t) && !/[다요까지네죠라어아야게고나니래데걸군며서듯음함냐자오소세랴해봐줘와워져써돼쳐든만]$/.test(t) ? t.slice(-16) : ''; }; // 「도망갈 틈을 주지 않」처럼 문장 중간에서 답이 끊김
 const unQ = t => String(t).replace(/["“「『][^"”」』\n]*["”」』]/g, ' '); // 대사(따옴표 속) 뺀 지문
 const foreignIn = t => { t = String(t).replace(/[(（][一-鿿\s·,]+[)）]/g, ''); return RE_MIX.test(t) || RE_RUN.test(unQ(t)); }; // 한자 병기(劍氣)·시각(丑時)은 외국어 튐 아님
 const RE_FOREIGN = new RegExp(`[가-힣][${FX}]|[${FX}][가-힣]|[${FX}]{2,}`);
@@ -181,6 +184,8 @@ function judge(r, prev, prev2, base) {
   if (base && base.어미 < 0.1 && base.사극 < 0.2 && haoIn(r.b)) out.push('어미');
   if (prev) { const a = new Set(prev.ss.filter(s => s.length > 8)), b = r.ss.filter(s => s.length > 8); if (b.length >= 3 && b.filter(s => a.has(s)).length / b.length >= 0.45) out.push('반복'); }
   if (base && base.외국어 < 0.1 && foreignIn(r.b)) out.push('외국어');
+  if (dupWord(r.b) && !out.includes('외국어')) out.push('외국어'); // 같은 낱말 겹침도 글자 튐
+  if (truncEnd(r.b)) out.push('기타'); // 답이 문장 중간에서 끊김(숨은 메모 뺀 본문으로)
   if (base && ((base.ital >= 0.8 && !hasItal(r) && narr(clean(r.raw || r.b)).replace(/\s/g, '').length > 60) || (base.trans >= 0.8 && /["“][A-Za-z]/.test(clean(r.raw || r.b)) && !hasTrans(r)))) out.push('양식'); // 잘 되던 양식이 갑자기 깨짐(이 방이 늘 쓰던 것만)
   if (base && prev && ((base.emo >= 0.8 && ![r, prev].some(x => EMO_RE.test(x.b))) || (base.inner >= 0.8 && ![r, prev].some(x => INNER_RE.test(narr(x.b)))) || (base.hud >= 0.8 && boxLines(clean(r.raw || r.b)).length < 2 && !out.includes('양식')))) out.push('양식'); // 늘 나오던 이모지·속마음(두 답 연속 없음)·상태창(한 답만 없어도)이 끊김
   if (base && base.body < 0.3 && prev && prev2 && [r, prev, prev2].every(x => bodyN(x) >= 6 && !SEX_RE.test(String(x.b)) && !SEX_RE.test(String(x.u || '')))) out.push('고착'); // 여태 몸 묘사가 드물던 방인데(관계 장면 빼고) 세 답 내리 가득 = 같은 묘사 되풀이
@@ -281,7 +286,7 @@ async function scanSibs(again) { // 보관함의 내 방 전체에서 이 캐릭
 }
 // 보관함 방 전체 판정: 안 들어간 방도 AI가 한 번에(12방씩) · 판정만 작게 남김(요약은 20방만 남지만 판정은 방 전부)
 const SIBJ_SYS = `[조아닥] 롤플 방 하나를 처음부터 끝까지 훑어 서버가 이상하게 뽑은 곳(찐빠)을 찾는다. 이야기를 이어 쓰지 않는다.
-입력 = [주인공]·[유저 캐릭터] 이름 · 턴마다 [유저 글 앞부분 / AI 답 앞뒤] · [기준 방]·[제작자 프롬 단서]가 있으면 원래 모습.
+입력 = [주인공]·[유저 캐릭터] 이름 · 턴마다 [유저 글 앞부분 / AI 답 지문·대사 전체] · 지문은 문장마다 읽음(누가·어디서·무엇을 하는지·손발·자세·옷·시간이 앞 문장·앞 턴과 맞는지 · 낱말·조사가 깨지거나 같은 말이 겹친 곳) · [기준 방]·[제작자 프롬 단서]가 있으면 원래 모습.
 인물마다 따로 봄: 주인공 먼저, NPC도 하나씩 · 인물별로 처음 나온 모습을 기준 삼아 끝까지 대 봄 · 중간 턴도 빠짐없이 봄.
 찐빠 = 바로 앞 유저 글에 없는데 AI가 튄 것:
 - 급전개: 유저가 안 이끈 갑작스러운 성적 장면·수위 급상승·폭력·이별·사건
@@ -319,9 +324,9 @@ let sibJudge = '';
 const jparse = t => { t = String(t || '').replace(/^```(?:json)?|```$/g, '').trim(); try { return JSON.parse(t); } catch (_) {} // AI 답이 길어 잘려도 멈추지 않게: 마지막 온전한 항목까지 살려 봄
   for (let i = t.lastIndexOf('}'); i > 0; i = t.lastIndexOf('}', i - 1)) { const s = t.slice(0, i + 1), o = (s.match(/\[/g) || []).length - (s.match(/\]/g) || []).length, b = (s.match(/\{/g) || []).length - (s.match(/\}/g) || []).length; if (o < 0 || b < 0) continue; try { return JSON.parse(s + ']'.repeat(o) + '}'.repeat(b)); } catch (_) {} }
   return null; };
-const JUDGE_CHUNK = 80; // 긴 방은 80턴씩 따로 봄(한 번에 보내면 턴마다 몇 글자만 남아 다 「잘 뽑힘」이 됨)
-const roomLine = (xs, from = 0, max = 32000) => { let a = 120, z = 60, u = 90, nq = 6, out; // 턴마다 유저 글 · AI 답 앞뒤 + 그 답 대사 · 길면 줄임
-  do { out = xs.map((r, i) => (from + i + 1) + ') 유저: ' + (r.u || '').replace(/\s+/g, ' ').slice(0, u) + ' / AI: ' + (r.b.length > a + z ? r.b.slice(0, a) + '…' + r.b.slice(-z) : r.b).replace(/\s+/g, ' ') + ((r.q || []).length ? ' / 대사: ' + r.q.slice(0, nq).join(' ') : '')).join('\n'); a = a * 0.8 | 0; z = z * 0.8 | 0; u = u * 0.8 | 0; nq = Math.max(2, nq - 1); } while (out.length > max && a > 30);
+const JUDGE_CHUNK = 15; // 15턴씩 · 답 지문을 통째로 보냄(예전 80턴씩은 답마다 앞 120자·끝 60자만 가서 가운데 지문 찐빠를 못 봤음)
+const roomLine = (xs, from = 0, max = 32000) => { let u = 90, cap = Math.max(300, Math.floor(max / Math.max(1, xs.length)) - 110), out; // 턴마다 유저 글 앞부분 · AI 답 전체(길면 가운데만 줄임)
+  do { out = xs.map((r, i) => (from + i + 1) + ') 유저: ' + (r.u || '').replace(/\s+/g, ' ').slice(0, u) + ' / AI: ' + (r.b.length > cap ? r.b.slice(0, cap * 0.75 | 0) + ' …(줄임)… ' + r.b.slice(-(cap * 0.25 | 0)) : r.b).replace(/\s+/g, ' ')).join('\n'); cap = cap * 0.85 | 0; u = u * 0.85 | 0; } while (out.length > max && cap > 200);
   return out; };
 // 이름 붙은 대사 줄: 〚이름〛 · 【이름】 · 이름┃"…" · 이름: "…" (다음 줄 괄호 번역도 붙임)
 const SPK_RE = /^[ \t*>]*(?:〚([^〛\n]{1,15})〛|【([^】\n]{1,15})】|([가-힣A-Za-z][가-힣A-Za-z .]{0,14}?)[ \t*]*[┃|:：][ \t]*(?=["“「(]))[ \t*]*([^\n]{2,})(?:\n[ \t]*(\([^\n]{2,}\)))?/gm;
@@ -345,7 +350,7 @@ function roomSpk(rs, known = []) { // 방 하나에서 인물마다 대사·지�
 // 서버 튐 외국어: 지문·대사 문장 속에서 한글 낱말에 붙은 한자·가나·키릴·태국·아랍 글자(押박 · พอดี게 · ラ울) · 상태창·양식 줄(└ [ + / : 줄 · 코드 상자)은 뺌
 const OUT_RE = /OOC|\(\(|\)\)|시뮬|\bIF\b|만약에?|분석|정리해|알려\s?줘|보고서|에피소드|버전|써\s?줘|보여\s?줘|오류\s?점검|점검|검수|체크해/i; // 유저가 롤플 밖으로 시킨 턴(그 답은 찐빠 아님)
 // 서버 튐 외국어(방 전체 판정): 섞인 건 대사 속도 · 떨어진 외국어 낱말은 지문만
-const glitchOf = b => { for (const l of String(b).replace(/```[\s\S]*?```/g, '').split('\n')) { if (l.trim().length < 25 || /[\u{1F300}-\u{1FAFF}☀-➿]/u.test(l) || /^[\s>*\-└├│|［\[【#•·]/.test(l) ||(l.match(/[\/+:：|\[\]]/g) || []).length >= 2) continue; const m = l.match(/[가-힣]+[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]+[가-힣]*|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]+[가-힣]+/) || unQ(l).match(/[぀-ヿЀ-ӿ฀-๿؀-ۿ]{2,}/); if (m) { const i = l.indexOf(m[0]); return l.slice(Math.max(0, i - 12), i + m[0].length + 12).trim().slice(0, 40); } } return ''; };
+const glitchOf = b => { const d = dupWord(b); if (d) return d; for (const l0 of String(b).replace(/```[\s\S]*?```/g, '').split('\n')) { const l = l0.replace(/^\s*[*_]+/, ''); if ( /* *지문* 줄도 봄(예전엔 * 로 시작하는 줄을 다 건너뜀) */l.trim().length < 25 || /[\u{1F300}-\u{1FAFF}☀-➿]/u.test(l) || /^[\s>*\-└├│|［\[【#•·]/.test(l) ||(l.match(/[\/+:：|\[\]]/g) || []).length >= 2) continue; const m = l.match(/[가-힣]+[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]+[가-힣]*|[一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ]+[가-힣]+/) || unQ(l).match(/[぀-ヿЀ-ӿ฀-๿؀-ۿ]{2,}/); if (m) { const i = l.indexOf(m[0]); return l.slice(Math.max(0, i - 12), i + m[0].length + 12).trim().slice(0, 40); } } return ''; };
 const nickOf = (q, names) => { // 줄인 이름·애칭(앞부분이 같은 말 · 한글 2자·영어 3자 넘게 겹침)은 이름 틀림 아님
   const ws = String(q).match(/[가-힣]{2,}|[A-Za-z]{3,}/g) || [], pre = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i].toLowerCase() === b[i].toLowerCase()) i++; return i; };
   const parts = names.flatMap(n => String(n).split(/\s+/)).filter(Boolean), base = w => w.replace(/(?:에게|한테|은|는|이|가|을|를|의|아|야|씨)$/, '');
@@ -643,7 +648,7 @@ function dxInput() {
   if (S.R.back) parts.push(`[되풀이] 처방이 빠진 뒤 버릇이 ${S.R.back}번 돌아왔음 → 이번 처방전은 더 단단하게: 금지할 표현을 콕 집고, 그 자리에 할 행동을 한 줄로`);
   if (S.R.rx) { parts.push('[지금 처방전]\n' + S.R.rx); const e = effectText(); if (e) parts.push('[지금 처방전 효과]\n' + e); }
   const userBefore = id => { const i = S.list.findIndex(m => m._id === id), u = S.list.slice(i + 1).find(m => m.role === 'user'); return u ? clean(msgText(u)).slice(0, 300) : ''; };
-  recent.forEach((r, i) => { const u = userBefore(r.id); parts.push((u ? '[유저]\n' + u + '\n' : '') + `[답 ${i + 1} · ${turnOf(r)}]\n` + (r.b.length > 2600 ? r.b.slice(0, 1300) + '\n…(조아닥이 중간 생략)…\n' + r.b.slice(-1300) : r.b)); });
+  recent.forEach((r, i) => { const u = userBefore(r.id); parts.push((u ? '[유저]\n' + u + '\n' : '') + `[답 ${i + 1} · ${turnOf(r)}]\n` + (r.b.length > 5000 ? r.b.slice(0, 2500) + '\n…(조아닥이 중간 생략)…\n' + r.b.slice(-2500) : r.b) /* 요즘 답이 길어져(지문 1,300~2,100자) 예전 2,600자 자르기로는 가운데 지문을 못 봤음 */); });
   return { text: parts.join('\n\n'), recent };
 }
 async function diagnose(why) {
@@ -807,15 +812,24 @@ function profCand(k = charKey()) { // 올릴 후보: { pf, mine(아는 유저 �
 }
 const profNeedAsk = (k = charKey()) => { const pf = LS.get('sibProf', {})[k]; return !!k && LS.get('shareStats', true) && pf?.safe === 2 && !pf.pcAll && !(pf.pnAll ?? pf.pns?.length) && !LS.get('myNamesOk', {})[k]; }; // 방마다 유저 이름을 못 찾았을 때만 물어봄 // 조아 노트로 못 정했고 유저도 아직 확인 안 함
 function autoProf() { // 내 인물 모습 자동 뽑기(뽑기 버튼 안 눌러도)
+  if (!LS.get('mig0356')) { LS.set('profAuto', {}); LS.set('mig0356', 1); } // 예전 판에서 시작도 못 하고 6시간 막힌 것 풀기
   const k = charKey(), pf = LS.get('sibProf', {})[k], ta = LS.get('profAuto', {}); if (!k || !canAI() || !LS.get('shareStats', true) || (pf?.safe === 2 && pf.title) || Date.now() - (ta[k] || 0) < 6 * 3600e3) return;
-  ta[k] = Date.now(); LS.set('profAuto', capObj(ta, 50)); setTimeout(() => sibJudgeAll(false, true), 8000);
+  const go = (n = 0) => { if (charKey() !== k) return; if (sibBusy || sibJudge) { if (n < 20) setTimeout(() => go(n + 1), 15000); return; } // 같은 캐릭터 방 찾기가 도는 중이면 끝날 때까지 기다림(예전엔 바로 포기하고 6시간 막힘)
+    const t = LS.get('profAuto', {}); t[k] = Date.now(); LS.set('profAuto', capObj(t, 50)); sibJudgeAll(false, true); };
+  if (!autoProf.on) { autoProf.on = 1; setTimeout(() => { autoProf.on = 0; go(); }, 8000); }
 }
-function profSend(force) { // 주인공은 바로 · 나머지 인물은 내 캐릭터 이름을 확인한 작품에서만 · force = 방금 확인해서 바로 다시 올림
+const romOf = (() => { const I = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'], V = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'], F = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'l', 'l', 'l', 'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't'];
+  return s => [...String(s)].map(ch => { const x = ch.charCodeAt(0) - 0xAC00; return x < 0 || x > 11171 ? '' : I[Math.floor(x / 588)] + V[Math.floor(x % 588 / 28)] + F[x % 28]; }).join(''); })(); // 한글 이름 → 로마자(나나 → nana)
+const romVars = n => { if (!/[가-힣]/.test(n)) return [n.toLowerCase()]; const RS = [[/eo/g, 'o'], [/eo/g, 'u'], [/eu/g, 'u'], [/ui/g, 'ee'], [/ui/g, 'i'], [/u/g, 'oo'], [/i/g, 'ee'], [/^b/, 'v'], [/^r/, 'l'], [/ae/g, 'e'], [/i$/, 'y'], [/k/g, 'c']], out = new Set();
+  for (const w of [n, ...(n.length === 3 ? [n.slice(1)] : [])]) { const r = romOf(w); out.add(r); for (const [a, b] of RS) out.add(r.replace(a, b)); out.add(RS.reduce((x, [a, b]) => x.replace(a, b), r)); } return [...out]; }; // 흔한 영어 표기(Vera·Heesu·Yoon…) · 세 글자 이름은 성 뺀 이름도
+function profSend(force) {
+  if (!LS.get('mig0355')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0355', 1); } // 0.3.55: 영어로 쓴 유저 이름을 가려서 다시 올림(같은 기기 줄을 덮어씀) // 주인공은 바로 · 나머지 인물은 내 캐릭터 이름을 확인한 작품에서만 · force = 방금 확인해서 바로 다시 올림
   const k = charKey(), c = profCand(k); if (!c || !LS.get('shareStats', true) || !BOARD || !c.auto.length) return;
   const sig = c.auto.join('|'); if (!force && ((c.pf.sentAt === c.pf.at && c.pf.sentSig === sig) || ((c.pf.tryAt || 0) > c.pf.at && Date.now() - c.pf.tryAt < 10 * 60e3))) return; // 같은 걸 또 올리진 않음
   const keep = c.who.filter(x => c.auto.includes(x.n));
   let pid = LS.get('pid', ''); if (!pid) LS.set('pid', pid = Math.random().toString(36).slice(2, 12));
-  const scrub = t => c.mine.reduce((a, n) => a.split(n).join('유저'), String(t)), w = JSON.stringify(keep.map(x => [x.n, x.t.slice(0, 6).map(y => scrub(y.x).slice(0, 60))]));
+  const romR = new RegExp('\\b(?:' + c.mine.flatMap(n => [n, ...n.split(/\s+/)]).filter(n => n.length >= 2).flatMap(romVars).filter(r => r.length >= 2).map(r => r.replace(/[^a-z]/g, '')).join('|') + ')\\b', 'gi'); // 영어로 바꿔 부른 유저 이름(나나 → Nana)
+  const scrub = t => c.mine.reduce((a, n) => a.split(n).join('유저'), String(t)).replace(c.mine.length ? romR : /$^/, '유저'), w = JSON.stringify(keep.map(x => [x.n, x.t.slice(0, 6).map(y => scrub(y.x).slice(0, 60))]));
   const profs = LS.get('sibProf', {}); profs[k].tryAt = Date.now(); LS.set('sibProf', profs);
   fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'prof', m: 'prof', c: peerKey(), p: pid, d: 'd' + hash(pid), n: c.pf.rooms, w }) }).then(x => x.json()).then(j => { if (j?.ok) { LS.set('pidD', j.d || 'd' + hash(pid)); const ps = LS.get('sibProf', {}); if (ps[k]) { ps[k].sentAt = ps[k].at; ps[k].sentSig = sig; ps[k].sentN = keep.length; LS.set('sibProf', ps); } if (open) render(); } }).catch(() => {});
 }
@@ -1643,7 +1657,12 @@ pop.addEventListener('click', async e => {
   else if (a === 'hday') { hourDay = +v; hourSel = -1; }
   else if (a === 'fixq') fixOpen = !fixOpen;
   else if (a === 'sibscan') scanSibs(true);
-  else if (a === 'sibjudge') sibJudgeAll();
+  else if (a === 'sibjudge') { // 눌렀는데 아무 반응 없던 것: 왜 못 하는지 알리고 · 방 찾기 중이면 끝나고 바로 시작
+    if (!canAI()) { toast('AI가 연결 안 됐어요 · 설정에서 키나 구독을 먼저 연결해 주세요'); return; }
+    if (sibJudge) { toast('이미 하고 있어요 · ' + sibJudge); return; }
+    if (sibBusy) { toast('같은 캐릭터 방을 모으는 중이에요 · 끝나면 바로 시작해요'); const k = charKey(), w = (n = 0) => { if (charKey() !== k) return; if (sibBusy && n < 40) { setTimeout(() => w(n + 1), 3000); return; } sibJudgeAll(); }; w(); return; }
+    sibJudgeAll();
+  }
   else if (a === 'peerview') { view = 'peer'; peerWho = ''; peerQ = false; myEdit = false; profSend(); peerLoad(60e3); pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'peerwho') peerWho = peerWho === v ? '' : v;
   else if (a === 'peerq') peerQ = !peerQ;
