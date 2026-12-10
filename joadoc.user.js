@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.128
+// @version      0.3.129
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.128', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.129', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -411,7 +411,8 @@ async function sibJudgeAll(every = false, profOnly = false, force = false) { // 
     const profs = LS.get('sibProf', {}); let pf = profs[k];
     if ((rooms.length >= 5 || ((!pf || pf.safe !== 2 || !pf.title) && rooms.length >= 1)) && !(pf?.v === 3 && pf.safe === 2 && pf.title && Date.now() - pf.at < 6 * 3600e3)) { /* 옛 판에서 뽑은 평균 모습(pns 없음)은 랙시들 통계에 못 올리니 방 2개만 새로 봐도 다시 뽑음 */ /* 6시간 안에 뽑은 평균 모습은 다시 안 뽑음(오래 걸림) */ const pi = profInput(rooms); if (pi.who.length) { say(`인물별 평균 모습 뽑는 중… 방 ${rooms.length}개 · 인물 ${pi.who.length}명`);
       const heroes = Object.entries(profs).filter(([kk, p]) => kk !== k && p.hero && p.series && p.series === seriesOf(todo[0]) &&pi.who.some(([n]) => n === p.hero)).map(([, p]) => (h => h && `▸${p.hero} · ` + h.t.map(y => y.x).join(' · '))(p.who.find(x => x.n === p.hero))).filter(Boolean); // 그 인물이 주인공인 다른 작품의 평균 모습
-      const o = jparse(await askAI(PROF_SYS, (heroes.length ? '[주인공일 때 모습 · 그 인물이 주인공인 다른 작품 방들에서 뽑은 것]\n' + heroes.join('\n') + '\n\n' : '') + (clues.length ? '[제작자 프롬 단서]\n' + clues.join('\n') + '\n\n' : '') + `[방 ${rooms.length}개]\n` + pi.text).catch(() => 'null'));
+      const cards = (() => { const by = {}, pcs = new Set([...rooms.flatMap(rm => [...notePcs(rm.note), rm.pn, ...(rm.pns || []), ...(rm.pcs || [])]), ...LS.get('myNames', [])].filter(Boolean).flatMap(n => [n, String(n).split(/\s+/)[0]])); /* 성은 같을 수 있어 이름 앞부분만 */ for (const rm of rooms) { const sec = (String(rm.note || '').match(/■\s*인물[^\n]*\n([\s\S]*?)(?=\n\s*■|$)/) || [])[1] || ''; for (const b of sec.split('【').slice(1)) { const nm = b.split('】')[0].replace(/\s*[(（].*$/, '').trim(); if (!nm || pcs.has(nm) || pcs.has(nm.split(/\s+/)[0]) || /유저|사용자|\bpc\b/i.test((b.match(/프로필\s*[:：][^\n]*/) || [''])[0])) continue; const ls = b.split('\n').slice(1).map(l => l.trim().replace(/^[-·•]\s*/, '')).flatMap(l => /^[^:：]{1,8}[:：]/.test(l) && !/^(성격|말투|외모|버릇|습관|특징|취향)\s*[:：]/.test(l) ? [] : l.split(/\s*·\s*/)).filter(l => l.length > 3 && l.length < 90 && !/\(변화|\(자각|변화\s*[:：]|→|프로필\s*[:：]|\d{4}\.\d{1,2}|\d+살|\d+cm|\d+세/.test(l)).map(l => l.slice(0, 120)); const o = by[nm] || (by[nm] = new Set()); for (const l of ls.slice(0, 10)) if (o.size < 10) o.add(l); } } return Object.entries(by).filter(([, ls]) => ls.size).slice(0, 14).map(([n, ls]) => '▸' + n + ' · ' + [...ls].join(' · ')).join('\n').slice(0, 2500); })(); /* 조아 노트 인물 카드(유저 카드 빼고)도 인물 뽑기에 참고 */
+      const o = jparse(await askAI(PROF_SYS, (heroes.length ? '[주인공일 때 모습 · 그 인물이 주인공인 다른 작품 방들에서 뽑은 것]\n' + heroes.join('\n') + '\n\n' : '') + (clues.length ? '[제작자 프롬 단서]\n' + clues.join('\n') + '\n\n' : '') + (cards ? '[조아 노트 인물 카드 · 방마다 조아메모리가 요약한 것 · 성격·말투·버릇 참고(그 방 서사로 바뀐 건 평균 아님)]\n' + cards + '\n\n' : '') + `[방 ${rooms.length}개]\n` + pi.text).catch(() => 'null'));
       const seen = Object.fromEntries(pi.who), who = (Array.isArray(o?.who) ? o.who : []).filter(x => x?.n).slice(0, 16).map(x => ({ n: String(x.n).slice(0, 20), r: seen[x.n] || 0, t: (Array.isArray(x.t) ? x.t : []).filter(y => y?.x).slice(0, 6).map(y => ({ x: String(y.x).slice(0, 80), r: Array.isArray(y.rs) ? new Set(y.rs.map(Number).filter(n => n >= 1 && n <= rooms.length)).size : 0 })).sort((a, b) => b.r - a.r) /* 방 번호를 받아 코드가 셈(AI가 쓴 숫자는 믿지 않음) */, odd: String(x.odd || '').slice(0, 160) }));
       { const early = rooms.map(rm => rm.xs.slice(0, 10).map(r => r.b).join('\n')), FAM = /아들|딸|아이|아기|조카|손주|자식|남편|아내|엄마|아빠|태어|임신|출산|가족/, late = who.map(x => x.n).filter(n => !early.some(t => t.includes(n)) && who.some(x => x.t.some(y => FAM.test(y.x) && (x.n === n || y.x.includes(n))))); // 어느 방에서도 첫 10턴에 안 나오고 + 아이·가족으로 그려진 인물만(유저가 만든 아이 등) · 나중에 나오는 제작자 NPC는 그대로 둠
         for (const rm of rooms) for (const b of String(rm.note || '').split('【').slice(1)) { const nm = b.split('】')[0].replace(/\s*[(（].*$/, '').trim(), body = b.split(/\n\s*【|\n\s*■/)[0]; if (nm.length >= 2 && /유저|\{\{user\}\}|ⓤ|PC/i.test(body) && /딸|아들|자녀|자식|아이|아기|출산|출생|태어|낳/.test(body) && !late.includes(nm) && !early.some(t => t.includes(nm))) late.push(nm); } // 조아 노트에 유저의 딸·아들·자녀·출생으로 적혔고 방 시작엔 없던 인물도 뺌(제작자가 처음부터 둔 아이는 둠)
