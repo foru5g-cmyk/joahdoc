@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.118
+// @version      0.3.119
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.118', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.119', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -390,7 +390,7 @@ async function sibJudgeAll(every = false, profOnly = false) { // profOnly = 내 
       sendRoom(LS.get('c:' + ch._id, {}), g.rs, ch._id, 3650); { const rr = LS.get('rmRead', {}); rr[ch._id] = at; LS.set('rmRead', capObj(rr, 800)); } /* 보관함 방도 서술 숫자 보탬 · 방마다 한 번(서버가 같은 방은 안 셈) */
       if (!needProf && !todo.includes(ch)) return null; // 모델 숫자만 올리려고 읽은 옛 방은 판정·인물 뽑기에 안 넣음(AI 안 씀)
       const ok = g.rs.filter(r => !r.ooc && !r.pro); return { old: !todo.includes(ch), ch, at, n: g.rs.length, pn: g.pn, pns: g.pns || [], pm: g.pm || [], pcs: g.pcs || [], us: g.us, note: g.note, u: startOf(g.rs).slice(0, 40), sp: (sp => { for (const x of [g.pn, ...(g.pns || [])]) delete sp[x]; return sp; })(roomSpk(ok, [...new Set([...known, ...narrNames(ok, [g.pn, ...(g.pns || [])])])].filter(n => n !== g.pn))) /* 유저 캐릭터는 평균에서 뺌 */, fx: [...(fs => fs.length > ok.length * 0.15 ? [] : fs)(ok.map((r, i) => (q => q && { t: i + 1, k: '외국어', q })(glitchOf(r.b))).filter(Boolean)).slice(0, 5) /* 여러 답에 자주 나오면 그 방 양식이라 뺌 */, ...ok.map((r, i) => r.cats?.includes('어미') && { t: i + 1, k: '말투', q: (quotes(r.b).find(q => RE_HAO.test(q)) || '').slice(0, 40) }).filter(Boolean).slice(0, 5), ...ok.map((r, i) => r.cats?.includes('양식') && { t: i + 1, k: '양식', q: (t => { const en = (t.match(/["“][A-Za-z][^"”\n]{2,}["”]/) || [])[0]; if (en && !hasTrans(r)) return '영어 대사 번역 없음 · ' + en.slice(0, 30); const nl = t.split('\n').map(l => l.trim()).find(l => l.length > 20 && !/^[[【〚(*"“「『❝]/.test(l)); return !hasItal(r) ? '지문 * 없음' + (nl ? ' · ' + nl.slice(0, 30) : '') : '이모지·속마음·상태창 끊김'; })(clean(r.raw || r.b)).trim() } /* 근거: 첫 줄(상태 머리줄) 말고 뭐가 빠졌는지 */).filter(Boolean).slice(0, 5), ...ok.map((r, i) => String(r.raw || r.b || '').replace(/\s/g, '').length < 15 && { t: i + 1, k: '빈 답', q: '' }).filter(Boolean).slice(0, 5)] /* 글자로 확실히 잡히는 것: 외국어 튐 · 갑자기 하오체(이 방 평소엔 안 씀) · 텅 빈 답 */, xs: ok.map(r => ({ id: r.id, m: r.m, t: r.t, c: r.cats || [], u: (r.u || '').slice(0, 400), b: r.b.length > 600 ? r.b.slice(0, 400) + '…' + r.b.slice(-200) : r.b, q: (t => t.length ? t : quotes(r.b).map(q => '「' + q.slice(0, 80) + '」'))(spkOf(r.b).map(([n, q]) => n + ':「' + q.slice(0, 80) + '」')).slice(0, 6) })) }; }; // q = 그 답의 대사(이름 붙은 것 먼저) · 인물이 튀는 건 대사에서 드러남 // 판정엔 답 앞뒤만 씀 · 긴 글은 안 남김
-    const pf0 = LS.get('sibProf', {})[k], needProf = !(pf0?.safe === 2 && pf0.title), rmRead = LS.get('rmRead', {}), unsent = mine.filter(ch => !todo.includes(ch) && !peek('c:' + ch._id, {}).rmSent5 && rmRead[ch._id] !== (Date.parse(ch.messagedAt || ch.updatedAt) || 0)).slice(0, 12), toRead = needProf ? [...todo, ...mine.filter(ch => !todo.includes(ch))].slice(0, 40) : [...todo, ...unsent]; /* 아직 방 숫자(모델)를 안 올린 옛 방도 읽어서 올림(AI 안 씀 · 새 대화 없으면 다시 안 읽음) */ // 인물 모습을 새로 뽑아야 하면 판정 끝난 방도 읽음
+    const pf0 = LS.get('sibProf', {})[k], needProf = !(pf0?.safe === 2 && pf0.title), rmRead = LS.get('rmRead', {}), unsent = mine.filter(ch => !todo.includes(ch) && rmRead[ch._id] !== (Date.parse(ch.messagedAt || ch.updatedAt) || 0)).slice(0, 12), toRead = needProf ? [...todo, ...mine.filter(ch => !todo.includes(ch))].slice(0, 40) : [...todo, ...unsent]; /* 아직 방 숫자(모델)를 안 올린 옛 방도 읽어서 올림(AI 안 씀 · 새 대화 없으면 다시 안 읽음) */ // 인물 모습을 새로 뽑아야 하면 판정 끝난 방도 읽음
     for (let i = 0; i < toRead.length; i += 2) { if (charKey() !== k) return; rooms.push(...(await Promise.all(toRead.slice(i, i + 2).map(readOne))).filter(Boolean)); /* 2방씩(4방씩은 아이폰 메모리가 확 오름) */ await new Promise(res => setTimeout(res, 0)); }
     if (rooms.filter(rm => Object.keys(rm.sp || {}).length).length < rooms.length / 2) { // 이름 카드 없는 작품: 여러 방 지문에 「○○는/○○가」로 자주 나오는 이름을 인물로 삼아 다시 모음
       const pns = new Set(rooms.map(rm => rm.pn).filter(Boolean)), byRoom = {};
@@ -810,11 +810,12 @@ function roomNums(rs) { // 롤플 질 [답 길이 · 찐빠%(판정이 잡은 �
   const sn = r => (r.ss || []).filter(t => t.length > 8 && !/["“「『]/.test(t)), rep = xs.slice(2).map((r, i) => { const a = sn(r), old = new Set([...sn(xs[i]), ...sn(xs[i + 1])]); return a.length ? a.filter(t => old.has(t)).length / a.length : 0; });
   return [Math.min(5000, Math.round(xs.reduce((a, r) => a + r.b.length, 0) / xs.length)), pc(r => ks(r).some(k => JJIN.includes(k) && k !== '기타')), Math.round(100 - 100 * rep.reduce((a, x) => a + x, 0) / Math.max(1, rep.length)), pc(r => ks(r).some(k => k === '대행' || k === '사칭')), pc(r => ks(r).some(k => k === '반복' || k === '고착'))];
 }
-function sendRoom(R, rs, c, days = 3) { // days = 며칠 안에 대화한 방까지(보관함 방 읽을 땐 30일) // 방마다 한 번 · 서버는 캐릭터·모델마다 한 줄에 더해만 둠(방이 늘어도 용량 그대로)
-  if (!LS.get('shareStats', true) || !BOARD || R.rmSent5 || !charKey() || Date.now() - (R.rmTry || 0) < 6 * 3600e3) return;
-  const m = rs[rs.length - 1]?.m, v = m && roomNums(rs.filter(r => r.m === m)); if (!v || !m || !(rs[rs.length - 1].t > Date.now() - days * 864e5)) return; // 최근 3일 안에 대화한 방만(옛날 방 열어 본 건 안 올림) // 지금 모델로 쓴 답만
-  R.rmTry = Date.now();
-  fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'room', m: m + '.v5', c: peerKey(), h: hash(c) + '5', v }) }).then(x => x.json()).then(j => { if (j?.ok) { const R2 = LS.get('c:' + c, null); if (R2) { R2.rmSent5 = 1; LS.set('c:' + c, R2); } if (S?.c === c) S.R.rmSent5 = 1; } }).catch(() => {});
+function sendRoom(R, rs, c, days = 3) { // 방마다 · 한 방에서 20답 넘게 쓴 모델은 모델마다 따로 한 번씩(모델 바꿔 가며 쓰는 방도 다 셈) · 서버는 캐릭터·모델마다 한 줄에 더해만 둠
+  if (!LS.get('shareStats', true) || !BOARD || !charKey() || Date.now() - (R.rmTry || 0) < 6 * 3600e3) return;
+  if (!(rs[rs.length - 1]?.t > Date.now() - days * 864e5)) return; // 최근에 대화한 방만(보관함 방 읽을 땐 넉넉히)
+  const last = rs[rs.length - 1]?.m, sent = R.rmSentM || (R.rmSent5 && last ? [last] : []), ms = [...new Set(rs.map(r => r.m).filter(Boolean))].filter(m => !sent.includes(m)).map(m => [m, roomNums(rs.filter(r => r.m === m))]).filter(([, v]) => v);
+  if (!ms.length) return; R.rmTry = Date.now();
+  for (const [m, v] of ms) fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'room', m: m + '.v5', c: peerKey(), h: hash(c) + '5' + (m === last && !R.rmSentM && !R.rmSent5 ? '' : hash(m)), v }) }).then(x => x.json()).then(j => { if (j?.ok) { const R2 = LS.get('c:' + c, null) || R, done = [...new Set([...(R2.rmSentM || sent), m])]; R2.rmSentM = done; R2.rmSent5 = 1; LS.set('c:' + c, R2); if (S?.c === c) { S.R.rmSentM = done; S.R.rmSent5 = 1; } } }).catch(() => {});
 }
 const PROF_MIN = 3; // 랙시들 평균 모습은 3명 넘게 모여야 씀
 // 캐릭터성 올리기 = 유저 캐릭터 이름이 절대 안 나가게: ① 조아닥이 아는 유저 이름과 겹치는 인물은 뺌 ② 방마다 조아 노트에 유저(PC)가 적혀 있으면(조아와 연동됨) 그 이름만 빼고 알아서 올림 ③ 아니면 「맞아요」 한 번 누르기 전엔 주인공(작품 제목에 있는 이름)만 올림
@@ -959,7 +960,7 @@ function peerModels() { // 이 작품을 랙시들이 어느 모델로 많이 �
   const pe = peek('peer', {})[peerKey()] || {}, by = { ...(pe.ms || (pe.rows || []).reduce((o, x) => { const mm = String(x[0]).replace(/\.v\d+\s*$/, ''); if (mm) o[mm] = (o[mm] || 0) + (Number(x[1]) || 0); return o; }, {})) };
   const MC = ['#B7A8EE', '#9FD8DF', '#F6C59E', '#F2B3CF', '#C3CCDC'], a = Object.entries(by).filter(([, n]) => n > 0).sort((p, q) => q[1] - p[1]).slice(0, 5), t = a.reduce((s, [, n]) => s + n, 0), top = a[0]?.[1] || 1; if (!t) return '';
   const on = !!peerModels.on, rows = a.map(([m, n], i) => `<div style="margin:0 0 9px"><div style="display:flex;align-items:baseline;gap:6px;margin:0 0 4px"><b style="font-size:13px;color:#221E2E">${esc(modelName(m))}</b><span style="margin-left:auto;font-size:13px;font-weight:700;color:#4A4458">${Math.round(n / t * 100)}%</span><span style="font-size:11px;color:#A9A4B5">${n}방</span></div><div style="height:6px;border-radius:3px;background:#F4F2F8"><div style="height:100%;width:${Math.max(4, Math.round(n / top * 100))}%;border-radius:3px;background:${MC[i]}"></div></div></div>`).join('');
-  return `<button class="hsum h" data-a="pmtog" aria-expanded="${on}" style="margin-top:16px"><b>많이 쓴 모델</b><span class="small">${esc(modelName(a[0][0]))} ${Math.round(a[0][1] / t * 100)}% · 랙시들 방 ${t}개 ${on ? '⌃' : '⌄'}</span></button>${on ? `<div class="jcard" style="margin-top:6px">${rows}</div>` : ''}`;
+  return `<button class="hsum h" data-a="pmtog" aria-expanded="${on}" style="margin-top:16px"><b>많이 쓴 모델</b><span class="small">${esc(modelName(a[0][0]))} ${Math.round(a[0][1] / t * 100)}% · 랙시들 방 ${t}개 ${on ? '⌃' : '⌄'}</span></button>${on ? `<div class="jcard" style="margin-top:6px">${rows}<p class="small" style="margin:4px 0 0;color:#A9A4B5">한 방에서 모델을 바꿔 썼으면 20답 넘게 쓴 모델마다 따로 세요</p></div>` : ''}`;
 }
 function peerView() {
   const c = peerCalc(), busy = peerBusy ? `<div class="jbusy" role="status" style="margin:0 0 12px"><i></i><span>랙시들 통계 받는 중…</span></div>` : '';
