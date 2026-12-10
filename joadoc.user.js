@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.131
+// @version      0.3.132
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.131', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.132', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -977,10 +977,11 @@ function peerView() {
 <div class="h">롤플 질<span class="r">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span></div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="q4">${c.L.map(row).join('')}</div>${c.top.length ? `<div class="hweek" style="background:#FFF1F3"><b>이 방에서 자주 튀는 찐빠</b><div class="pls" style="margin-top:5px">${c.top.map(([k, x]) => pill(k, ' ' + x)).join('')}</div></div>` : ''}${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개 · 0.3.73부터 새로 모아요)</p>`}
 <div class="h">캐릭터성</div>${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : c.np >= PROF_MIN ? ((canAI() && !peerMerge.on && setTimeout(() => peerMerge(peerKey()), 0)), `<p class="small" style="margin:0">랙시 ${c.np}명 줄이 모였어요 · ${canAI() ? '지금 합치는 중이에요(잠깐 기다려요)' : 'AI를 연결한 랙시가 이 작품을 열면 합쳐져요 · 설정에서 AI를 연결하면 바로 합쳐요'}</p>`) : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}${peerModels()}`;
 }
-const TRAITS = { 수위끌기: 'AI가 먼저 수위로', 시간점프: '시간 건너뜀', 영어대사: '영어 대사', 속마음: '속마음 묘사', 이모지: '이모지', 상태창: '상태창', 질문끝: '질문으로 끝맺음', 장면전환: '장면 전환', 신체묘사: '몸 묘사 과다', 아이생산: 'AI 아가 생산 중' }; // 모델 성향(버릇 아님 · 모델마다 얼마나 자주)
+const TRAITS = { 수위끌기: 'AI가 먼저 수위로', 시간점프: '시간 건너뜀', 영어대사: '영어 대사', 속마음: '속마음 묘사', 이모지: '이모지', 상태창: '상태창', 질문끝: '질문으로 끝맺음', 장면전환: '장면 전환', 신체묘사: '몸 묘사 과다', 아이생산: 'AI 아가 생산 중', 사건생성: 'AI가 사건 만듦' }; // 모델 성향(버릇 아님 · 모델마다 얼마나 자주)
 const traitsOf = (r, prev) => { const b = String(r.b), n = narr(b), u = String(r.u || ''), out = [];
   if (SEX_RE.test(b) && !SEX_RE.test(u) && !(prev && SEX_RE.test(String(prev.b)))) out.push('수위끌기'); // 유저도 앞 답도 안 그랬는데 이 답이 먼저
   if (/다음 날|이튿날|며칠\s*(?:후|뒤)|몇\s*시간\s*(?:후|뒤)|일주일\s*(?:후|뒤)|한\s*달\s*(?:후|뒤)|시간이\s*흘러/.test(n) && !/다음 날|며칠|시간이 흘러|뒤로|후로/.test(u)) out.push('시간점프');
+  { const EV2 = /전화가\s*(?:울|걸려)|벨이\s*울|초인종|노크 소리|문이 (?:벌컥|쾅|열리며)|누군가(?:가)?\s*(?:들어|나타|다가|뛰어)|낯선 (?:남자|여자|목소리|사내)|사고가|납치|추격|불이 났|정전|경보|급보|소식이 (?:들려|전해)|들이닥|습격|총성|총소리|폭발음|폭발이 일|사이렌|비명 소리가 들/; if ((RE_EVENT.test(n) || EV2.test(n)) && !EV2.test(u) && !RE_EVENT.test(u) && !(prev && EV2.test(narr(String(prev.b))))) out.push('사건생성'); } // 유저가 안 꺼낸 사건(전화·방문·사고·습격 등)을 AI가 먼저 만듦
   if (INNER_RE.test(n)) out.push('속마음');
   if (EMO_RE.test(b)) out.push('이모지');
   if (boxLines(clean(r.raw || b)).length >= 2) out.push('상태창');
