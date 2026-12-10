@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.31
+// @version      0.3.32
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.31', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.32', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -767,7 +767,7 @@ function profSend(force) { // 주인공은 바로 · 나머지 인물은 내 캐
   let pid = LS.get('pid', ''); if (!pid) LS.set('pid', pid = Math.random().toString(36).slice(2, 12));
   const scrub = t => c.mine.reduce((a, n) => a.split(n).join('유저'), String(t)), w = JSON.stringify(keep.map(x => [x.n, x.t.slice(0, 6).map(y => scrub(y.x).slice(0, 60))]));
   const profs = LS.get('sibProf', {}); profs[k].tryAt = Date.now(); LS.set('sibProf', profs);
-  fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'prof', m: 'prof', c: peerKey(), d: 'd' + hash(pid), n: c.pf.rooms, w }) }).then(x => x.json()).then(j => { if (j?.ok) { const ps = LS.get('sibProf', {}); if (ps[k]) { ps[k].sentAt = ps[k].at; ps[k].sentSig = sig; ps[k].sentN = keep.length; LS.set('sibProf', ps); } if (open) render(); } }).catch(() => {});
+  fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'prof', m: 'prof', c: peerKey(), p: pid, d: 'd' + hash(pid), n: c.pf.rooms, w }) }).then(x => x.json()).then(j => { if (j?.ok) { LS.set('pidD', j.d || 'd' + hash(pid)); const ps = LS.get('sibProf', {}); if (ps[k]) { ps[k].sentAt = ps[k].at; ps[k].sentSig = sig; ps[k].sentN = keep.length; LS.set('sibProf', ps); } if (open) render(); } }).catch(() => {});
 }
 function mySave(text) { // 「내 캐릭터 이름」 칸 확인: 적은 이름은 막고 · 미리 채워 준 것 중 지운 이름은 「내 이름 아님」으로 기억
   const k = charKey(), pf = LS.get('sibProf', {})[k], typed = [...new Set(String(text || '').split(/[,，、\/·\n]+/).map(x => x.trim().slice(0, 20)).filter(x => x.length >= 2))].slice(0, 12), was = myNamesHere(pf);
@@ -777,11 +777,15 @@ function mySave(text) { // 「내 캐릭터 이름」 칸 확인: 적은 이름�
   profSend(true); toast(typed.length ? `「${typed.join(', ')}」은 통계에 안 올려요` : '내 캐릭터 이름 없이 확인했어요');
 }
 let myEdit = false; // 이름 고치는 중
+function profDel() { const pid = LS.get('pid', ''); if (!pid) return toast('이 기기에서 올린 캐릭터성이 없어요');
+  fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'prof', m: 'prof', p: pid, del: 1 }) }).then(x => x.json()).then(j => { if (!j?.ok) return toast('아직 못 지웠어요 · 잠시 뒤 다시');
+    const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.sentN; v.tryAt = Date.now(); } LS.set('sibProf', ps); // 바로 다시 올리지 않게(6시간 뒤 · 고친 이름으로)
+    toast(j.n ? `내가 올린 캐릭터성 ${j.n}줄을 지웠어요` : '서버에 내가 올린 캐릭터성이 없어요'); if (open) render(); }).catch(() => toast('아직 못 지웠어요 · 잠시 뒤 다시')); }
 function profAskHtml() { // 랙시들 비교 화면 맨 위 · 유저 PC 이름 알약(틀릴 때만 고침)
   const k = charKey(); if (!k || !LS.get('shareStats', true)) return '';
   const pf = LS.get('sibProf', {})[k], here = myNamesHere(pf), nm = here.length ? esc(here.join(', ')) : '';
   const pills = `<span class="pl" style="--c:#C0569A">유저 PC</span>${here.length ? here.map(n => `<span class="pl" style="--c:#D9668F">♡ ${esc(n)}</span>`).join('') : '<span class="pl m">이름 못 찾음</span>'}`;
-  if (myEdit) return `<div class="jcard" style="margin:0 0 12px"><div class="pls" style="margin-top:0"><span class="pl" style="--c:#C0569A">유저 PC</span></div><div class="jkey" style="margin-top:8px"><input data-k="myname" value="${nm}" placeholder="예: 하윤, 서하윤" autocomplete="off" spellcheck="false" aria-label="유저 PC 이름"><button data-a="mynameok">확인</button></div><p class="small" style="margin:8px 0 0">여기 적힌 이름은 통계에 절대 안 올려요 · 여러 개면 쉼표로</p></div>`;
+  if (myEdit) return `<div class="jcard" style="margin:0 0 12px"><div class="pls" style="margin-top:0"><span class="pl" style="--c:#C0569A">유저 PC</span></div><div class="jkey" style="margin-top:8px"><input data-k="myname" value="${nm}" placeholder="예: 하윤, 서하윤" autocomplete="off" spellcheck="false" aria-label="유저 PC 이름"><button data-a="mynameok">확인</button></div><p class="small" style="margin:8px 0 0">여기 적힌 이름은 통계에 절대 안 올려요 · 여러 개면 쉼표로 · 이미 잘못 올라갔으면 <button class="lnk" data-a="profdel">내가 올린 캐릭터성 지우기</button></p></div>`;
   if (profNeedAsk(k)) return `<div class="jcard" style="margin:0 0 12px"><div class="pls" style="margin-top:0;align-items:center">${pills}</div><p class="small" style="margin:8px 0 0">유저 PC 이름은 조아닥이 알아서 걸러서 통계에 안 올려요 · 혹시 모르니 <b style="color:#221E2E">맞는지 한 번만</b> 봐 주세요</p><div class="acts"><button class="b on" data-a="myyes">${here.length ? '맞아요' : '이름 없이 해요'}</button><button class="b" data-a="myedit">${here.length ? '아니에요' : '적을게요'}</button></div></div>`;
   return `<div class="pls" style="margin:0 0 12px;align-items:center">${pills}<span class="small">${pf?.pcAll && !LS.get('myNamesOk', {})[k] ? '조아 노트에서 읽었어요 · ' : ''}통계에 안 올려요</span><button class="lnk" data-a="myedit" style="font-size:12.5px">고치기</button></div>`;
 }
@@ -794,12 +798,12 @@ let peerBusy = false;
 async function peerLoad(gap = 30 * 60e3) { // 30분에 한 번 · 랙시들 비교 화면을 열 땐 1분 지났으면 바로
   const k = peerKey(), all = LS.get('peer', {}); if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < gap) return;
   peerBusy = true;
-  try { const rows = await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => []); const pr = await gq('prof', `select E where A = '${k}' and B != 'd${hash(LS.get('pid', '-'))}' order by C desc limit 20`).catch(() => []); // 내가 올린 건 빼고
+  try { const rows = await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => []); const pr = await gq('prof', `select E where A = '${k}' and B != '${String(LS.get('pidD', '') || 'd' + hash(LS.get('pid', '-'))).replace(/[^0-9a-z]/g, '')}' order by C desc limit 20`).catch(() => []); // 내가 올린 건 빼고
     all[k] = { at: Date.now(), rows: rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]), profs: pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => String(z).slice(0, 60)).slice(0, 6)]).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean) }; LS.set('peer', capObj(all, 30)); if (open) render(); } catch (_) { all[k] = { at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 5분 뒤 다시(받아 둔 건 그대로)
   peerBusy = false;
 }
 let peerWho = '', peerQ = false; // 랙시들 비교 화면에서 펼친 인물 · ? 설명
-const PEER_NOTE = '<b>같은 작품끼리만</b> 모아요 · 크랙 스토리(캐릭터) 하나가 한 묶음 · 이름이 비슷해도 다른 작품이면 따로예요<br><b>방</b> = 20답 넘은 방마다 한 번 · <b>랙시</b> = 기기 수(방이 몇 개든 1명 · 내 건 안 셈)<br><b>통계로만 써요</b> · 올라가는 건 서술 숫자 · 모델 · 인물 특징 줄뿐 · <b>유저 캐릭터 이름은 안 올려요</b>(조아 노트의 유저(PC)·프로필·유저노트 이름은 알아서 빼고, 조아와 연동된 방은 그대로 믿고, 아니면 화면 맨 위에서 내 캐릭터 이름을 한 번 확인받아요 · 그 전엔 주인공 모습만 보태요)<br><b>제작자 프롬·대사·지문·유저노트는 아예 안 올라가요</b> · 서버에 없어서 조아닥 관리자도 볼 수 없어요 · 누가 올렸는지도 안 남아요(기기 표시는 무작위 글자)<br>유저노트로 세계관을 바꾼 방이 많으면 내 캐릭터성은 안 올려요 · 설정 「통계에 보태기」를 끄면 아무것도 안 올라가요';
+const PEER_NOTE = '<b>같은 작품끼리만</b> 모아요 · 크랙 스토리(캐릭터) 하나가 한 묶음 · 이름이 비슷해도 다른 작품이면 따로예요<br><b>방</b> = 20답 넘은 방마다 한 번 · <b>랙시</b> = 기기 수(방이 몇 개든 1명 · 내 건 안 셈)<br><b>통계로만 써요</b> · 올라가는 건 서술 숫자 · 모델 · 인물 특징 줄뿐 · <b>유저 캐릭터 이름은 안 올려요</b>(조아 노트의 유저(PC)·프로필·유저노트 이름은 알아서 빼고, 조아와 연동된 방은 그대로 믿고, 아니면 화면 맨 위에서 내 캐릭터 이름을 한 번 확인받아요 · 그 전엔 주인공 모습만 보태요)<br><b>제작자 프롬·대사·지문·유저노트는 아예 안 올라가요</b> · 서버에 없어서 조아닥 관리자도 볼 수 없어요 · 누가 올렸는지도 안 남아요(기기 표시는 무작위 글자)<br>유저노트로 세계관을 바꾼 방이 많으면 내 캐릭터성은 안 올려요 · 설정 「통계에 보태기」를 끄면 아무것도 안 올라가요 · 내가 올린 캐릭터성은 유저 PC 「고치기」에서 지울 수 있어요';
 const PEER_L = [['지문 비율', '%', '지문 많음', '대사 많음', 1], ['지문 한 문장', '자', '긺', '짧음', 2], ['낱말 다양함', '%', '풍부', '버석', 3], ['답 길이', '자', '긺', '짧음', 0], ['어긋난 답', '%', '많음', '적음', 4]];
 function peerCalc() { // 서술 숫자: 이 방과 랙시들 평균 · 줄마다 [이름, 단위, 이 방, 평균, 말(비슷·버석…), 나쁜 쪽인지]
   const pe = peek('peer', {})[peerKey()] || {}, rows = pe.rows || [], n = rows.reduce((a, x) => a + x[1], 0), me = S && roomNums(S.rs), np = (pe.profs || []).length;
@@ -1335,12 +1339,14 @@ function hourLines(bk, sel = -1, day = 0) { // bk = { 날짜시: { n 답 수, b 
   const now = Date.now(), dk = dayOf(day), nowH = new Date(now).getHours(), h = sel >= 0 ? sel : day ? 23 : nowH, pc = x => Math.round(x * 100) + '%';
   const sum = f => { const o = { n: 0, b: 0, k: {} }; for (const [dh, v] of Object.entries(bk)) { if (!f(+dh)) continue; o.n += v.n; o.b += v.b; for (const [c, x] of Object.entries(v.k)) o.k[c] = (o.k[c] || 0) + x; } return o; };
   const inDay = dh => Math.floor(dh / 100) === dk, week = sum(dh => Math.floor(dh / 100) >= dayOf(6)); if (week.n < 5) return null; // 적어도 보여 줌(적으면 아래 줄에서 「기록 적음」)
-  const all = sum(inDay), atH = sum(dh => inDay(dh) && dh % 100 === h), lines = [];
-  const t3 = Object.entries(atH.k).filter(([c]) => c !== '모순').sort((x, y) => y[1] - x[1]).slice(0, 3);
-  lines.push(atH.n < 10 ? `${h}시는 기록이 적어요` : t3.length ? `<b>${!day && h === nowH ? '지금 ' : ''}${h}시 가장 많은 찐빠</b><div class="pls" style="margin-top:6px">${t3.map(([c, x]) => pill(c, ' ' + pc(x / atH.n))).join('')}</div>` : `${h}시엔 찐빠가 거의 없어요 👍`);
+  let hh = h; if (sel < 0 && !day) for (let i = h; i >= 0; i--) if (sum(dh => inDay(dh) && dh % 100 === i).n >= 5) { hh = i; break; } // 고르지 않았으면 오늘 가장 최근에 모인 시간
+  const all = sum(inDay), atH = sum(dh => inDay(dh) && dh % 100 === hh), lines = [];
+  const t3 = Object.entries(atH.k).filter(([c, x]) => c !== '모순' && x >= 2 && x / Math.max(1, atH.n) >= 0.1).sort((x, y) => y[1] - x[1]).slice(0, 3); // 한 번 나온 건 내세우지 않음(막대는 낮은데 글만 「많다」가 됨)
+  if (hh !== h) lines.push(`지금 ${h}시 기록은 조금 뒤에 올라와요 · 가장 최근 ${hh}시를 보여 줘요`);
+  lines.push(atH.n < 5 ? `${hh}시는 기록이 적어요(답 ${atH.n}개)` : t3.length ? `<b>${!day && hh === nowH ? '지금 ' : ''}${hh}시 가장 많은 찐빠</b><span class="small"> · 답 ${atH.n}개</span><div class="pls" style="margin-top:6px">${t3.map(([c, x]) => pill(c, ' ' + pc(x / atH.n))).join('')}</div>` : `${hh}시엔 찐빠가 거의 없어요 👍<span class="small"> · 답 ${atH.n}개 중 ${atH.b}개</span>`);
   const rec = sum(dh => dh >= dhOf(now - 3 * 36e5)), hot = day || h !== nowH || rec.n < 5 || all.n < 20 ? [] : Object.entries(rec.k).filter(([c]) => c !== '모순').map(([c, x]) => [c, x / rec.n, (all.k[c] || 0) / all.n]).filter(([, x, y]) => x >= 0.2 && x >= y * 1.5).sort((x, y) => y[1] - x[1]).slice(0, 2);
   if (hot.length) lines.push(`<b style="color:#D2546E">최근 3시간 오늘 평소보다 많이 튀어요</b> · ${hot.map(([c, x, y]) => `${CATS[c]} ${pc(x)}(오늘 ${pc(y)})`).join(' · ')}`);
-  const bars = Array.from({ length: 24 }, (_, i) => { const o = sum(dh => inDay(dh) && dh % 100 === i); return `<button class="${i === h ? 'now' : ''}" data-a="hsel" data-v="${i}" style="height:${o.n >= 5 ? Math.max(8, Math.round(100 * o.b / o.n)) : 3}%" aria-label="${i}시 ${o.n >= 5 ? '찐빠 ' + pc(o.b / o.n) : '기록 적음'}"></button>`; }).join('');
+  const bars = Array.from({ length: 24 }, (_, i) => { const o = sum(dh => inDay(dh) && dh % 100 === i); return `<button class="${i === hh ? 'now' : ''}" data-a="hsel" data-v="${i}" style="height:${o.n >= 5 ? Math.max(8, Math.round(100 * o.b / o.n)) : 3}%" aria-label="${i}시 ${o.n >= 5 ? '찐빠 ' + pc(o.b / o.n) : '기록 적음'}"></button>`; }).join('');
   const nowT = sum(dh => Math.floor(dh / 100) === dayOf(0) && dh % 100 === nowH), n3 = Object.entries(nowT.k).filter(([c]) => c !== '모순').sort((x, y) => y[1] - x[1])[0];
   const w5 = Object.entries(week.k).filter(([c]) => c !== '모순').sort((x, y) => y[1] - x[1]).slice(0, 3), weekTop = w5.length ? `<div class="hweek"><b>최근 7일 제일 많은 찐빠</b><div class="pls" style="margin-top:5px">${w5.map(([c, x]) => pill(c, ' ' + pc(x / week.n))).join('')}</div></div>` : '';
   return { weekTop, top: nowT.n >= 10 && n3 ? pill(n3[0], ' ' + pc(n3[1] / nowT.n)) : '', h: nowH, lines, n: week.n, bars: `<div class="hbar" aria-label="시간대별 찐빠 비율 · 누르면 그 시간">${bars}</div><div class="hax"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>23시</span></div>` };
@@ -1533,6 +1539,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'peerq') peerQ = !peerQ;
   else if (a === 'myyes') { mySave(myNamesHere(LS.get('sibProf', {})[charKey()]).join(', ')); myEdit = false; }
   else if (a === 'myedit') myEdit = true;
+  else if (a === 'profdel') profDel();
   else if (a === 'mynameok') { mySave(pop.querySelector('input[data-k="myname"]')?.value || ''); myEdit = false; }
   else if (a === 'sibview') { view = 'sib'; sibQ = false; pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'fdel' && t.dataset.k) { // 묶은 줄의 ×: 그 답들에서 이 버릇만 뺌
