@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.51
+// @version      0.3.52
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.51', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.52', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -90,7 +90,7 @@ const HIDDEN = [
   /\n*<!--[\s\S]*?-->/g, /\[[^\]\n]*\]\(#\s*(?:"[^"\n]*"|'[^'\n]*')\)/g, /\n*\[조아닥 확인[^\]]{0,400}\]/g, /^[ \t]*\[\/\/\]:[ \t]*(?:#|<>).*$/gm, // 마크다운 숨은 줄(#( 붙여 쓴 것도) · 화면에 안 보여 외국어 튐으로 세면 안 됨
 ];
 const clean = t => HIDDEN.reduce((s, re) => s.replace(re, ''), String(t)).replace(/\n{3,}/g, '\n\n').trim();
-const body = t => t.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '').replace(/^\s*\*\*\[[^\n]*\]\*\*\s*$/gm, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+const body = t => t.replace(/```[\s\S]*?```/g, '').replace(/`([^`\n]*)`/g, '$1') /* 문장 속 `강조`는 글자는 남기고 기호만 뺌 */.replace(/^\s*\*\*\[[^\n]*\]\*\*\s*$/gm, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '');
 const sents = t => t.split('\n').flatMap(l => l.split(/(?<=[.!?…~。]["”」』)]?)\s+/)).map(s => s.trim()).filter(s => s.length > 1);
 const latin = s => (s.match(/[A-Za-z]/g) || []).length > (s.match(/[가-힣]/g) || []).length;
 function segs(t) {
@@ -187,7 +187,7 @@ function judge(r, prev, prev2, base) {
   if (prev && echoQ(r) && (echoQ(prev) || (prev2 && echoQ(prev2)))) out.push('되묻기');
   { const e = engRate(r.b); if ((r.b.replace(/s/g, '').length > 80 && e > 0.8 && (!base || e > base.eng + 0.25)) || (r.b.length < 600 && REFUSE_RE.test(r.b) && (!base || base.eng < 0.5))) out.push('검열'); } // 한글로 쓰던 방의 답이 통째로 갑자기 영어 · 거절 문구
   { const cw = crudeOf(r); if (cw.length && cw.some(w => crudeOf(prev).includes(w) || crudeOf(prev2).includes(w))) out.push('어휘'); } // 같은 저속한 낱말이 답 3개 중 2개 넘게
-  if (prev && prev2 && r.kao.some(k => !((base?.kao?.[k] || 0) >= 0.5) && prev.kao.includes(k) && prev2.kao.includes(k))) out.push('이모티콘'); // 예전부터 답 절반 넘게 붙던 이모티콘은 봇 양식이라 버릇 아님
+  if (prev && prev2 && r.kao.some(k => !((base?.kao?.[k] || 0) >= 0.25) && prev.kao.includes(k) && prev2.kao.includes(k))) out.push('이모티콘'); // 앞 답 4분의 1 넘게 붙던 이모티콘은 이 방 양식이라 버릇 아님
   if (base && prev && prev2 && Object.entries(r.box).some(([k, v]) => (base.box[k] || 0) >= 0.8 && v.length >= 6 && prev.box[k] === v && prev2.box[k] === v)) out.push('상태창'); // 거의 매번 바뀌던 칸의 긴 글(나레이션)이 세 답 똑같을 때만 · 짧은 상태(장소·기분)는 같은 장면이면 그대로인 게 정상
   { const nl = x => narr(x.b).replace(/\s/g, '').length; if (base && base.nlen >= 200 && prev && prev2 && [r, prev, prev2].every(x => nl(x) < base.nlen * 0.4)) out.push('문체'); } // 지문이 평소의 4할 아래로 세 답 연속
   return out;
@@ -1454,7 +1454,7 @@ function traitTop() { // 모델마다 눈에 띄는 롤플 성향 → { 모델: 
   const by = {}; for (const x of (B?.st || []).filter(x => /\.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else if (!/^낱/.test(x.k)) o.k[x.k] = (o.k[x.k] || 0) + x.c; }
   const ms = Object.keys(by).filter(m => by[m].n >= 10), BOT = ['상태창', '장면전환', '이모지', '영어대사']; // 봇 양식은 제작자 몫이라 뺌
   const others = m => { const o = { n: 0, k: {} }; for (const x of ms) if (x !== m) { o.n += by[x].n; for (const [k, c] of Object.entries(by[x].k)) o.k[k] = (o.k[k] || 0) + c; } return o; }; // 자기 자신은 빼고 다른 모델끼리 평균(답이 많은 모델이 평균을 끌어올려 자기 색깔이 안 보이던 것)
-  return Object.fromEntries(ms.map(m => { const o = others(m); return [m, Object.entries(by[m].k).filter(([k]) => !BOT.includes(k)).map(([k, c]) => [k, c / by[m].n, o.n ? (o.k[k] || 0) / o.n : 0]).filter(([, x, a]) => x >= 0.1 && (o.n < 100 || x >= a * 1.3)).sort((a, b) => b[1] - a[1]).slice(0, 3)]; })); // 다른 모델보다 1.3배 넘게 많은 것만 · 다른 모델 답이 100개 안 되면 견주지 않고 보여 줌(적은 답끼리 견주면 출렁여서)
+  return Object.fromEntries(ms.map(m => { const o = others(m); return [m, Object.entries(by[m].k).filter(([k]) => !BOT.includes(k)).map(([k, c]) => [k, c / by[m].n, o.n ? (o.k[k] || 0) / o.n : 0]).filter(([, x]) => x >= 0.1) /* 10% 넘으면 다 보여 줌 · 다른 모델과 견주면 들락날락해서 뺌 */.sort((a, b) => b[1] - a[1]).slice(0, 3)]; })); // 다른 모델보다 1.3배 넘게 많은 것만 · 다른 모델 답이 100개 안 되면 견주지 않고 보여 줌(적은 답끼리 견주면 출렁여서)
 }
 function traitHtml(cur) { // 모델별 롤플 성향(랙시들 답 · 버릇 아님)
   const by = {}; for (const x of (B?.st || []).filter(x => /\.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {}, w: {} }); if (x.k === '_n') o.n += x.c; else if (/^낱/.test(x.k)) o.w[x.k.slice(1)] = (o.w[x.k.slice(1)] || 0) + x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
