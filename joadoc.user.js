@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.111
+// @version      0.3.112
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.111', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.112', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -846,6 +846,7 @@ const romVars = n => { if (!/[가-힣]/.test(n)) return [n.toLowerCase()]; const
   for (const w of [n, ...(n.length === 3 ? [n.slice(1)] : [])]) { const r = romOf(w); out.add(r); for (const [a, b] of RS) out.add(r.replace(a, b)); out.add(RS.reduce((x, [a, b]) => x.replace(a, b), r)); out.add(r.replace(/peu$/, 'v').replace(/eu/g, '')); } return [...out]; }; // 흔한 영어 표기(Vera·Heesu·Yoon…) · 세 글자 이름은 성 뺀 이름도
 const clipW = (t, n) => { t = String(t).trim(); if (t.length <= n) return /[가-힣A-Za-z]$/.test(t) && t.length >= 58 && !/[다음함임됨짐듦봄줌씀둠춤]$/.test(t) ? t + '…' : t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(','), c.lastIndexOf('.')); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[s,.]+$/, '') + '…'; }; // 특징 줄 자르기: 낱말 가운데서 안 끊고 「…」 · 예전에 60자로 잘려 올라온 줄도 「…」
 function profSend(force) {
+  if (!LS.get('mig0412')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object' && (!Array.isArray(v.who) || v.who.filter(x => !NOT_CHAR.test(String(x?.n || '').trim())).length <= 2)) { delete v.safe; delete v.title; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0412', 1); LS.set('sibScan4', {}); } // 「이름 ─」 이름표를 못 읽어 주인공이 빠졌을 수 있는 것(인물 2명 이하)만 다음 방 판정 때 다시 뽑음
   if (!LS.get('mig0409')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (Array.isArray(v?.who)) { const w = v.who.filter(x => !NOT_CHAR.test(String(x?.n || '').trim())); if (w.length !== v.who.length) { v.who = w; delete v.sentAt; delete v.sentSig; } } LS.set('sibProf', ps); LS.set('mig0409', 1); } // 고개·손가락 같은 몸 낱말을 인물로 뽑은 것 빼고 다시 올림(AI 안 씀)
   if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.107: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
   if (!LS.get('mig0355')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0355', 1); } // 0.3.55: 영어로 쓴 유저 이름을 가려서 다시 올림(같은 기기 줄을 덮어씀) // 주인공은 바로 · 나머지 인물은 내 캐릭터 이름을 확인한 작품에서만 · force = 방금 확인해서 바로 다시 올림
@@ -945,7 +946,7 @@ function peerCalc() { // 롤플 질: 이 방과 랙시들 평균 · 줄마다 [�
   const odd = L.filter(x => x[4] && x[4] !== '비슷' && x[5]).map(x => x[0] === '찐빠' ? '찐빠 ' + x[4] : x[0] === '유저 대신 씀' ? '대신 씀 많음' : x[4]); // 나쁜 쪽만 한 줄에
   const au = peek('auto', {}), cnt = {}; for (const r of (S?.rs || []).filter(r => !r.ooc && !r.pro).slice(-60)) for (const k of new Set(au[r.id]?.c || r.cats || [])) if (JJIN.includes(k) && k !== '기타') cnt[k] = (cnt[k] || 0) + 1;
   const top = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 3); // 이 방에서 자주 튀는 찐빠
-  return { rows, n, np, me, ok, L, odd, top, pp: (pp => { { const txt = (S?.rs || []).slice(-40).map(r => r.b).join('\n'), nd = {}; for (const who of (pe.profs || [])) for (const [n, t] of who) { const k = String(n).trim(); if (!k || NOT_CHAR.test(k) || !nameLike(k)) continue; (nd[k] ||= []).push(t); } const solo = Object.entries(nd).filter(([n, ts]) => ts.length === 1 && txt.includes(n) && !pp.some(p => p.n.includes(n) || n.includes(p.n))).slice(0, 4).map(([n, ts]) => ({ n, c: 1, t: ts[0].filter(Boolean).slice(0, 6) })).filter(x => x.t.length); pp = [...pp, ...solo]; } /* 랙시 1명만 올린 인물도 이 방 글에 나오면 보여 줌(남의 서사 아이 등은 이 방에 안 나와서 안 뜸) */ const pf = peek('sibProf', {})[charKey()]; if (!Array.isArray(pf?.who)) return pp; const mine = pf.who.filter(x => x?.n && !NOT_CHAR.test(String(x.n).trim()) && !pp.some(p => p.n.includes(x.n) || x.n.includes(p.n))).slice(0, 4).map(x => ({ n: x.n, c: 1, mine: 1, t: (x.t || []).map(y => String(y?.x || y || '')).filter(Boolean).slice(0, 6) })).filter(x => x.t.length); return [...pp, ...mine]; })(peerProf()) /* 랙시들이 아직 2명 안 겹친 인물도 내 방에서 뽑은 건 「내 방」으로 보여 줌(통계엔 안 섞음) */, sameM: sn >= PEER_MIN ? cm : '' };
+  return { rows, n, np, me, ok, L, odd, top, pp: (pp => { const pf = peek('sibProf', {})[charKey()]; if (!Array.isArray(pf?.who)) return pp; const mine = pf.who.filter(x => x?.n && !NOT_CHAR.test(String(x.n).trim()) && !pp.some(p => p.n.includes(x.n) || x.n.includes(p.n))).slice(0, 4).map(x => ({ n: x.n, c: 1, mine: 1, t: (x.t || []).map(y => String(y?.x || y || '')).filter(Boolean).slice(0, 6) })).filter(x => x.t.length); return [...pp, ...mine]; })(peerProf()) /* 랙시들이 아직 2명 안 겹친 인물도 내 방에서 뽑은 건 「내 방」으로 보여 줌(통계엔 안 섞음) */, sameM: sn >= PEER_MIN ? cm : '' };
 }
 function peerRow() { // 진단 탭·같은 캐릭터 방에 한 줄 · 눌러서 들어감
   if (!charKey()) return ''; const c = peerCalc(), has = c.ok || c.pp.length;
