@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.109
+// @version      0.3.110
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.109', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.110', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -49,7 +49,7 @@ function sibMake(rs, R, full, path, at, us) { // 방 요약 · 첫 답(제작자
   const bad = rs.filter(r => !r.ooc).slice(0, 20).filter(r => r.cats?.some(k => JJIN.includes(k))).length / Math.max(1, Math.min(20, rs.length)); // 초반부터 버릇이 많거나 거슬린 문장을 찍은 방(찐빠)
   const bk = {}; for (const r of rs.filter(r => !r.ooc).slice(0, 20)) for (const k of (r.cats || []).filter(k => JJIN.includes(k))) bk[k] = (bk[k] || 0) + 1;
   const gk = {}, late = rs.filter(r => !r.ooc).slice(-20); let gn = 0; for (const r of late) { const ks = (r.cats || []).filter(k => !JJIN.includes(k)); if (ks.length) gn++; for (const k of ks) gk[k] = (gk[k] || 0) + 1; }
-  return { p: path, f: sibFp(rs), n: rs.length, full, gud: gn / Math.max(1, late.length) >= SIB_BAD ? `최근 ${late.length}답 중 ${gn}답(${Object.entries(gk).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => (CATS[k] || k) + ' ' + n).join(' · ')})` : '', bk: Object.entries(bk).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => (CATS[k] || k) + ' ' + n).join(' · '), us: us || '', u: full ? startOf(rs) : '', e: sibPart(rs.slice(1, 1 + SIB_PART)), l: rs.length > SIB_PART * 2 ? sibPart(rs.slice(-SIB_PART)) : null, bad: Math.round(bad * 10) / 10, at };
+  return { p: path, f: sibFp(rs), n: rs.length, m: String(rs.filter(r => r.m).pop()?.m || '').slice(0, 40), full, gud: gn / Math.max(1, late.length) >= SIB_BAD ? `최근 ${late.length}답 중 ${gn}답(${Object.entries(gk).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => (CATS[k] || k) + ' ' + n).join(' · ')})` : '', bk: Object.entries(bk).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, n]) => (CATS[k] || k) + ' ' + n).join(' · '), us: us || '', u: full ? startOf(rs) : '', e: sibPart(rs.slice(1, 1 + SIB_PART)), l: rs.length > SIB_PART * 2 ? sibPart(rs.slice(-SIB_PART)) : null, bad: Math.round(bad * 10) / 10, at };
 }
 let meMemo = null;
 const sibMe = () => { if (!S) return null; const v = (peek(SIBK, {})[charKey()] || {})[S.c]; if (v) return v; if (meMemo?.rs !== S.rs) meMemo = { rs: S.rs, v: sibMake(S.rs, S.R, S.rs.length < SIB_TURNS, location.pathname, Date.now()) }; return meMemo.v; }; // 아직 안 모인 이 방은 받아 온 글로
@@ -279,6 +279,7 @@ async function scanSibs(again) { // 보관함의 내 방 전체에서 이 캐릭
   try {
     const mine = []; let cur = '', n = 0;
     do { const u = '?limit=40' + (cur ? '&cursor=' + encodeURIComponent(cur) : ''), j = await api(u).catch(() => new Promise(r => setTimeout(r, 1500)).then(() => api(u))).catch(() => null); if (!j) break; /* 목록 한 쪽이 끊겨도(Failed to fetch) 판정 전체를 멈추지 않고 받은 만큼으로 이어 감 */ for (const ch of j?.data?.chats || []) if (ch.story?._id === k || ch.character?._id === k) mine.push(ch); cur = j?.data?.nextCursor; } while (cur && ++n < 80 && charKey() === k);
+    { const all = LS.get(SIBK, {}), x = all[k]; let ch2 = 0; if (x) for (const ch of mine) { const v = x[ch._id]; if (v && !v.m && ch.crackerModel) { v.m = String(ch.crackerModel).slice(0, 40); ch2 = 1; } } if (ch2) LS.set(SIBK, all); } // 옛 방 기록에 모델 채움(목록에 이미 있음 · 따로 안 받음)
     const tried = LS.get('sibTried', {});
     for (const ch of mine) {
       if (charKey() !== k) break;
@@ -944,7 +945,7 @@ function peerCalc() { // 롤플 질: 이 방과 랙시들 평균 · 줄마다 [�
   const odd = L.filter(x => x[4] && x[4] !== '비슷' && x[5]).map(x => x[0] === '찐빠' ? '찐빠 ' + x[4] : x[0] === '유저 대신 씀' ? '대신 씀 많음' : x[4]); // 나쁜 쪽만 한 줄에
   const au = peek('auto', {}), cnt = {}; for (const r of (S?.rs || []).filter(r => !r.ooc && !r.pro).slice(-60)) for (const k of new Set(au[r.id]?.c || r.cats || [])) if (JJIN.includes(k) && k !== '기타') cnt[k] = (cnt[k] || 0) + 1;
   const top = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 3); // 이 방에서 자주 튀는 찐빠
-  return { rows, n, np, me, ok, L, odd, top, pp: peerProf(), sameM: sn >= PEER_MIN ? cm : '' };
+  return { rows, n, np, me, ok, L, odd, top, pp: (pp => { const pf = peek('sibProf', {})[charKey()]; if (!Array.isArray(pf?.who)) return pp; const mine = pf.who.filter(x => x?.n && !NOT_CHAR.test(String(x.n).trim()) && !pp.some(p => p.n.includes(x.n) || x.n.includes(p.n))).slice(0, 4).map(x => ({ n: x.n, c: 1, mine: 1, t: (x.t || []).map(y => String(y?.x || y || '')).filter(Boolean).slice(0, 6) })).filter(x => x.t.length); return [...pp, ...mine]; })(peerProf()) /* 랙시들이 아직 2명 안 겹친 인물도 내 방에서 뽑은 건 「내 방」으로 보여 줌(통계엔 안 섞음) */, sameM: sn >= PEER_MIN ? cm : '' };
 }
 function peerRow() { // 진단 탭·같은 캐릭터 방에 한 줄 · 눌러서 들어감
   if (!charKey()) return ''; const c = peerCalc(), has = c.ok || c.pp.length;
@@ -954,14 +955,16 @@ function peerRow() { // 진단 탭·같은 캐릭터 방에 한 줄 · 눌러서
 }
 function peerModels() { // 이 작품을 랙시들이 어느 모델로 많이 했는지(방 수)
   const pe = peek('peer', {})[peerKey()] || {}, by = { ...(pe.ms || (pe.rows || []).reduce((o, x) => { const mm = String(x[0]).replace(/\.v\d+\s*$/, ''); if (mm) o[mm] = (o[mm] || 0) + (Number(x[1]) || 0); return o; }, {})) }; /* 옛 판 방까지 다(롤플 질 숫자는 새 판만이지만 모델은 그대로) */
-  const a = Object.entries(by).filter(([, n]) => n > 0).sort((p, q) => q[1] - p[1]), t = a.reduce((s, [, n]) => s + n, 0); if (!t) return '';
-  return `<div class="h">많이 쓴 모델<span class="r">랙시들 방 ${t}개</span></div><div class="jcard" style="margin-top:0"><div class="pls">${a.slice(0, 5).map(([m, n], i) => `<span class="pl${i ? ' m' : ''}" style="--c:#221E2E">${esc(modelName(m))} ${Math.round(n / t * 100)}%</span>`).join('')}</div></div>`;
+  const mine = {}; for (const v of Object.values(peek(SIBK, {})[charKey()] || {})) if (v?.m) mine[v.m] = (mine[v.m] || 0) + 1; if (S?.c && S.rs?.length) { const cm = S.rs.filter(r => r.m).pop()?.m; if (cm && !Object.values(peek(SIBK, {})[charKey()] || {}).some(v => v?.p?.endsWith(S.c))) mine[cm] = (mine[cm] || 0) + 1; } /* 내 방들 모델(방 판정 때 저장) */
+  const pills = o => { const a = Object.entries(o).filter(([, n]) => n > 0).sort((p, q) => q[1] - p[1]), t = a.reduce((s, [, n]) => s + n, 0); return [t, a.slice(0, 5).map(([m, n], i) => `<span class="pl${i ? ' m' : ''}" style="--c:#221E2E">${esc(modelName(m))} ${Math.round(n / t * 100)}%</span>`).join('')]; };
+  const [t, p1] = pills(by), [t2, p2] = pills(mine); if (!t && !t2) return '';
+  return `<div class="h">많이 쓴 모델</div><div class="jcard" style="margin-top:0">${t ? `<p class="small" style="margin:0 0 6px">랙시들 방 ${t}개</p><div class="pls">${p1}</div>` : ''}${t2 ? `<p class="small" style="margin:${t ? 10 : 0}px 0 6px">내 방 ${t2}개</p><div class="pls">${p2}</div>` : ''}</div>`;
 }
 function peerView() {
   const c = peerCalc(), busy = peerBusy ? `<div class="jbusy" role="status" style="margin:0 0 12px"><i></i><span>랙시들 통계 받는 중…</span></div>` : '';
   if (!c.ok && !c.pp.length) return `${busy}${profAskHtml()}${peerModels()}<div class="jcard" style="margin-top:0"><div class="tp"><b>${peerBusy ? '받는 중이에요' : '아직 통계가 없어요'}</b></div><p class="small" style="margin:6px 0 0">이 캐릭터로 롤플한 방 ${PEER_MIN}개 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요</p><div class="pls" style="align-items:center"><span class="pl m">지금 방 ${c.n}개</span><span class="pl m">${c.np}명</span>${myPill()}</div></div><div class="jnote">${PEER_NOTE}</div>`;
   const row = ([t, w, b, a, d, bad]) => `<div class="qr"><div><b>${t}</b><small>${w}</small></div><span class="num">${b == null ? '' : `<b>${b}%</b> `}<i>${b == null ? '' : '/ '}${a}%</i></span>${d ? `<span class="pl" style="--c:${d === '비슷' ? '#8C869C' : bad ? '#D2546E' : '#3F6FC0'}">${d}</span>` : '<span></span>'}</div>`;
-  const who = c.pp.map(x => { const on = peerWho === x.n; return `<button class="who" data-a="peerwho" data-v="${esc(x.n)}" aria-expanded="${on}"><b>${esc(x.n)}</b><span class="pl m">${x.c}명</span><span class="ar">${on ? '⌃' : '⌄'}</span></button>${on ? `<div class="tr">${x.t.slice(0, LS.get("admin", "") ? 99 : 8).map(t => `<span>· ${esc(t.replace(/ \(\d+명\)$/, ''))}${LS.get('admin', '') ? (pfEdit === x.n + '|' + t ? `<br><textarea class="jw" data-k="pfedit" rows="2" maxlength="100">${esc(t)}</textarea><button class="lnk" data-a="pfsave" data-v="${esc(x.n + '|' + t)}">저장</button> <button class="lnk" data-a="pfedit" data-v="">취소</button>` : ` <button class="lnk" data-a="pfedit" data-v="${esc(x.n + '|' + t)}" style="font-size:12px">고치기</button> <button class="lnk" data-a="pfdel" data-v="${esc(x.n + '|' + t)}" style="font-size:12px">${pfAsk === x.n + '|' + t ? '한 번 더 누르면 지움' : '×'}</button>`) : ''}</span>`).join('')}</div>` : ''}`; }).join('');
+  const who = c.pp.map(x => { const on = peerWho === x.n; return `<button class="who" data-a="peerwho" data-v="${esc(x.n)}" aria-expanded="${on}"><b>${esc(x.n)}</b><span class="pl m">${x.mine ? '내 방' : x.c + '명'}</span><span class="ar">${on ? '⌃' : '⌄'}</span></button>${on ? `<div class="tr">${x.t.slice(0, LS.get("admin", "") ? 99 : 8).map(t => `<span>· ${esc(t.replace(/ \(\d+명\)$/, ''))}${LS.get('admin', '') ? (pfEdit === x.n + '|' + t ? `<br><textarea class="jw" data-k="pfedit" rows="2" maxlength="100">${esc(t)}</textarea><button class="lnk" data-a="pfsave" data-v="${esc(x.n + '|' + t)}">저장</button> <button class="lnk" data-a="pfedit" data-v="">취소</button>` : ` <button class="lnk" data-a="pfedit" data-v="${esc(x.n + '|' + t)}" style="font-size:12px">고치기</button> <button class="lnk" data-a="pfdel" data-v="${esc(x.n + '|' + t)}" style="font-size:12px">${pfAsk === x.n + '|' + t ? '한 번 더 누르면 지움' : '×'}</button>`) : ''}</span>`).join('')}</div>` : ''}`; }).join('');
   const sv = sibRooms().length < SIB_MIN && SIB_TONE[S?.R?.diag?.sib?.v] ? S.R.diag.sib : null; // 내 방끼리 비교가 없을 때 랙시들 기준 판정
   return `${busy}${profAskHtml()}${sv ? `<div class="sibv" style="--c:${SIB_TONE[sv.v][0]};--bg:${SIB_TONE[sv.v][1]};margin:0 0 12px"><div class="r"><span class="k" style="white-space:nowrap">이 방</span><span><b>${esc(sv.v)}</b> · ${esc(sv.w)}</span></div>${sv.same ? `<div class="r"><span class="k">공통</span><span>${esc(sv.same)}</span></div>` : ''}${sv.diff ? `<div class="r"><span class="k" style="white-space:nowrap">이 방만</span><span>${esc(sv.diff)}</span></div>` : ''}</div>` : ''}<div class="pls" style="margin-top:0;align-items:center"><span class="pl d">방 ${c.n}개</span><span class="pl d">랙시 ${c.np}명</span>${myPill()}<button class="jqm" style="cursor:pointer" data-a="peerq" aria-label="랙시들 방과 비교 설명" aria-expanded="${peerQ}">?</button></div>${peerQ ? `<div class="jnote" style="margin-top:8px">${PEER_NOTE}</div>` : ''}
 ${peerModels()}<div class="h">롤플 질<span class="r">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span></div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="q4">${c.L.map(row).join('')}</div>${c.top.length ? `<div class="hweek" style="background:#FFF1F3"><b>이 방에서 자주 튀는 찐빠</b><div class="pls" style="margin-top:5px">${c.top.map(([k, x]) => pill(k, ' ' + x)).join('')}</div></div>` : ''}${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개 · 0.3.73부터 새로 모아요)</p>`}
