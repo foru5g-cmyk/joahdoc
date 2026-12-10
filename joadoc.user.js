@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.156
+// @version      0.3.157
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.156', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.157', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -703,11 +703,12 @@ async function diagnose(why) {
     const big = it => HOLD_KINDS.includes(it.k) && (it.k !== '기타' || it.watch || /성격|서사|폭력|설정|캐붕|기억|이름/.test(it.w || '')) && !R.okc?.[it.id] && !(R.nok?.[it.id] || []).includes(it.k), lastId = recent[recent.length - 1].id;
     R.waitSwerve = ''; for (const it of items) if (big(it) && !/기억|이름/.test(it.w || '') && (it.id === lastId || it.watch) && !R.seenSwerve?.[it.id]) { it.wait = 1; R.waitSwerve = it.id; } // 한 답 더 보고 정함
     R.seenSwerve = Object.fromEntries(items.filter(big).map(it => [it.id, 1]));
-    const hold = rx && !R.rxPin && items.find(it => big(it) && !it.wait);
+    const qOf = it => it.fx ? `이름 「${it.fx.from}」 → 「${it.fx.to}」` : /기억/.test(it.w || '') ? it.q.slice(0, 60) : (it.w || CATS[it.k]).slice(0, 40), seenQ = it => (R.askedQ || []).includes(qOf(it)) || /[│|]|\d{4}\.\s?\d{1,2}\.\s?\d{1,2}|\d+턴/.test(qOf(it)); // 한 번 물은 것·날짜/상태창 줄은 안 물음(같은 질문이 턴마다 되풀이됐음)
+    const hold = rx && !R.rxPin && items.find(it => big(it) && !it.wait && !seenQ(it));
     if (hold) { R.rxHeld = 1; R.ambAsk = hold.fx ? { ids: [hold.id], ks: [hold.k], q: `이름 「${hold.fx.from}」 → 「${hold.fx.to}」`, mem: 1, ans: [], fx: hold.fx } : /기억/.test(hold.w || '') ? { ids: [hold.id], ks: [hold.k], q: hold.q.slice(0, 60), mem: 1, ans: [] } : { ids: [hold.id], ks: [hold.k], q: (hold.w || CATS[hold.k]).slice(0, 40), trait: 1 }; if (!R.rxPin) { const keep = rx.split(/\n(?=#)/).filter(b => !/기준\s*=/.test(b)).join('\n').trim(); if (keep !== R.rx) { R.rx = keep; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = false; } } } // 처방은 프롬 답을 받은 뒤 · 그동안 인물 쪽(기준 줄)은 안 넣고 글 버릇 처방만 넣음
     else if (rx) { R.rxHeld = 0; if (!R.rx && R.dropped) { R.back = (R.back || 0) + 1; R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { if (R === S?.R) sendRxFx(3, true); R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = [...items.map(it => it.k), ...recent.slice(-3).flatMap(x => x.cats)].some(k => ASK_KINDS.includes(k)); R.rxCheck = null; } } R.clean = 0; }
     else if (R.rx && !R.rxPin && ++R.clean >= 2 + 2 * Math.min(R.back || 0, 2)) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; }
-    { const nf = items.find(it => it.fx && big(it)); if (nf && !R.ambAsk) R.ambAsk = { ids: [nf.id], ks: [nf.k], q: `이름 「${nf.fx.from}」 → 「${nf.fx.to}」`, mem: 1, ans: [], fx: nf.fx }; } // 조아 노트 이름 틀림은 처방이 없어도 제작자 프롬에 물어봄(처방은 안 건드림)
+    { const nf = items.find(it => it.fx && big(it) && !seenQ(it)); if (nf && !R.ambAsk) R.ambAsk = { ids: [nf.id], ks: [nf.k], q: `이름 「${nf.fx.from}」 → 「${nf.fx.to}」`, mem: 1, ans: [], fx: nf.fx }; } // 조아 노트 이름 틀림은 처방이 없어도 제작자 프롬에 물어봄(처방은 안 건드림)
     if (!R.rxAsk && R.diag.dx && (/성격|말투|캐릭터|인물|관계|호칭|태도/.test(R.diag.dx) || R.diagN % 3 === 0)) { /* 잡은 게 없어도 진단 3번에 1번은 제작자 프롬과 같은지 확인(서사 연속성으로 넘긴 것도 확인 · 묻기는 20답 간격) */ R.rxAsk = true; R.askDx = R.diag.dx.replace(/\*\*/g, '').replace(/\s+/g, ' ').slice(0, 60); }
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
     const auto = LS.get('auto', {}); for (const it of items) { if (R.ok?.[it.id] || it.wait) continue; const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.s && !a.c.includes(it.k) && !R.nok?.[it.id]?.includes(it.k) && !R.amb?.[it.id]?.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
@@ -1135,7 +1136,7 @@ const soon = ms => { clearTimeout(refreshT); refreshT = setTimeout(() => analyze
           if (line && room) { // 조아가 먼저 붙인 숨은 메모는 길이에서 뺌
             d = d.slice(0, i) + JSON.stringify([a[0], { ...p, message: p.message + (base ? '\n[ ](# "MEMO_DOC ' + base + '")' : '') + (ask ? '\n[ ](# "MEMO_ASK ' + ask.replace(/"/g, '') + '")' : '') }, ...a.slice(2)]);
             if (base && !S.R.rxAt) { S.R.rxAt = Date.now(); saveRoom(); }
-            if (ask) { if (S.R.ambAsk) { S.R.askMode = 'amb'; S.R.ambQ = S.R.ambAsk; S.R.ambAsk = null; if (S.R.ambQ.pfq && charKey()) { const pa = LS.get('pfAsk', {}), pk = pa[charKey()] ||= {}; pk[S.R.ambQ.who + '|' + S.R.ambQ.pfq] ??= 0; LS.set('pfAsk', capObj(pa, 60)); } /* 물은 것은 보낼 때 적어 둠(답을 못 읽어도 또 안 물음) */ } else { S.R.askMode = S.R.rx ? 'rx' : 'dx'; S.R.rxAsk = false; } S.R.askId = S.rs[S.rs.length - 1]?.id || ''; saveRoom(); hideOn(); }
+            if (ask) { if (S.R.ambAsk) { S.R.askMode = 'amb'; S.R.ambQ = S.R.ambAsk; S.R.ambAsk = null; S.R.askedQ = [...new Set([S.R.ambQ.q, ...(S.R.askedQ || [])])].slice(0, 40); if (S.R.ambQ.pfq && charKey()) { const pa = LS.get('pfAsk', {}), pk = pa[charKey()] ||= {}; pk[S.R.ambQ.who + '|' + S.R.ambQ.pfq] ??= 0; LS.set('pfAsk', capObj(pa, 60)); } /* 물은 것은 보낼 때 적어 둠(답을 못 읽어도 또 안 물음) */ } else { S.R.askMode = S.R.rx ? 'rx' : 'dx'; S.R.rxAsk = false; } S.R.askId = S.rs[S.rs.length - 1]?.id || ''; saveRoom(); hideOn(); }
           }
         }
       }
