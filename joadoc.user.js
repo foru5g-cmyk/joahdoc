@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.168
+// @version      0.3.169
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.168', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.169', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1792,7 +1792,7 @@ pop.addEventListener('click', async e => {
     boardPost({ t: 'pfix', m: 'prof', c: peerKey(), n, x: x.replace(/…$/, ''), y, admin: LS.get('admin', '') }).then(r => r?.json()).then(j => toast(j?.ok ? `고쳤어요 · ${j.n}줄 · 다른 랙시들도 1~2분 안에 바뀌어요` : j?.err === 'key' ? '관리자 비번이 안 맞아요' : '못 고쳤어요 · 게시판 다시 배포했는지 봐 주세요')).catch(() => toast('못 고쳤어요'));
   }
   else if (a === 'uvopen') { uvOpen = !uvOpen; render(); }
-  else if (a === 'uvote') { const i = v.lastIndexOf('|'), n = v.slice(0, i), s = Number(v.slice(i + 1)) || 0, k = charKey(), pa = LS.get('pfAsk', {}); if (!k) return; (pa[k] ||= {})[n + '|@랙시확인'] = s; LS.set('pfAsk', capObj(pa, 60)); if (s) boardPost({ t: 'pcheck', m: 'prof', c: peerKey(), n, x: '@랙시확인', v: s }); if (!uvList().length) uvOpen = false; render(); }
+  else if (a === 'uvote') { const i = v.lastIndexOf('|'), n = v.slice(0, i), s = Number(v.slice(i + 1)) || 0, k = charKey(), pa = LS.get('pfAsk', {}); if (!k) return; (pa[k] ||= {})[n + '|@랙시확인'] = s; LS.set('pfAsk', capObj(pa, 60)); if (s) { let p = LS.get('pid', ''); if (!p) LS.set('pid', p = Math.random().toString(36).slice(2, 12)); boardPost({ t: 'pcheck', m: 'prof', c: peerKey(), n, x: '@랙시확인', v: s, u: 'd' + hash(p).padStart(7, '0') }); } if (!uvList().length) uvOpen = false; render(); }
   else if (a === 'pfok') { const i = v.indexOf('|'), n = v.slice(0, i), x = v.slice(i + 1).replace(/ \(\d+명\)$/, '').replace(/\s*\(제작자 프롬\)/, '').replace(/…$/, ''), k = charKey(), pa = LS.get('pfAsk', {}); if (!k || (pa[k] || {})[n + '|' + x] === 1) return; (pa[k] ||= {})[n + '|' + x] = 1; LS.set('pfAsk', capObj(pa, 60)); boardPost({ t: 'pcheck', m: 'prof', c: peerKey(), n, x, v: 1 }); toast('맞음으로 표시했어요'); render(); } // 관리자: 줄·인물을 손으로 맞음 표시
   else if (a === 'pfdel') { // 관리자: 캐릭터성 줄 지우기 · 서버 시트를 바로 고쳐서 옛 판도 바로 안 보임
     if (pfAsk !== v) { pfAsk = v; render(); return; } pfAsk = ''; const i = v.indexOf('|'), n = v.slice(0, i), x = v.slice(i + 1);
