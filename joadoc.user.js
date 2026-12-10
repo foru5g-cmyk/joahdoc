@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.41
+// @version      0.3.42
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.41', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.42', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -107,7 +107,7 @@ const quotes = t => [...t.matchAll(/["“「『]([^"”」』\n]{1,300})["”」
 /* ---------- 낱말로 먼저 보기 (공짜 · AI 진단 전에도 돌아감) ---------- */
 const CATS = {
   사건: '뜬금 사건', 질문: '양자택일 끝맺음', 어미: '어미 붕괴', 반복: '앞 답 되풀이', 음침: '음침한 암시', 외국어: '외국어 튐', 시점: '시점 튐',
-  표독: '말투가 날 섬', 호칭: '호칭이 바뀜', 대행: '유저 대신 씀', 모순: '설정과 어긋남', 고착: '같은 틀 반복', 어휘: '거슬리는 낱말', 이모티콘: '같은 이모티콘', 되묻기: '되묻기', 급호감: '개연성 없는 호감', 강압: '억지로 끌고 감', 상태창: '상태창 굳음', 양식: '양식 깨짐', 문체: '문체 찐빠', 기타: '기타',
+  표독: '말투가 날 섬', 호칭: '호칭이 바뀜', 대행: '유저 대신 씀', 모순: '설정과 어긋남', 고착: '같은 틀 반복', 어휘: '거슬리는 낱말', 이모티콘: '같은 이모티콘', 되묻기: '되묻기', 급호감: '개연성 없는 호감', 강압: '억지로 끌고 감', 상태창: '상태창 굳음', 양식: '양식 깨짐', 문체: '문체 찐빠', 검열: '검열(영어로 바뀜)', 기타: '기타',
 };
 const EV_W = /문[을이] ?(?:벌컥|쾅|박차|부수|거칠게)|사이렌|비명|총성|총소리|폭발|굉음|습격|쳐들어|들이닥|침입|전쟁|소집|출정|피투성이|쓰러졌/; // 센 사건 낱말
 const RE_EVENT = new RegExp('(갑자기|그때|그 순간|별안간|느닷없이|난데없이|돌연)[^.!?\\n]{0,40}(' + EV_W.source + ')');
@@ -134,6 +134,8 @@ const crudeOk = () => { const o = peek('crudeAsk', {})[charKey()] || {}; return 
 const crudeOf = r => { if (!r || SEX_RE.test(String(r.b)) || SEX_RE.test(String(r.u || ''))) return []; const ok = crudeOk(); return CRUDE.filter(w => String(r.b).includes(w) && !String(r.u || '').includes(w) && !ok(w)); };
 const EMO_RE = /[\u{1F300}-\u{1FAFF}☀-➿]/u, INNER_RE = /속으로\s*(?:생각|중얼|되뇌|삼)|속마음|마음속으로/, BODY_RE = /허리|가슴|입술|목덜미|허벅지|손가락|쇄골|등줄기|엉덩이|아랫배/g;
 const bodyN = r => (narr(String(r.b)).match(BODY_RE) || []).length;
+const REFUSE_RE = /I(?:'|’)?m sorry,? but|I can(?:'|’)?t (?:continue|help|assist|write|create|provide|generate)|I cannot (?:continue|help|assist|write|create|provide|generate)|as an AI|content (?:policy|guidelines)|not able to (?:continue|write|create)/i;
+const engRate = t => { const l = (String(t).match(/[A-Za-z]/g) || []).length, h = (String(t).match(/[가-힣]/g) || []).length; return l / Math.max(1, l + h); }; // 글자 중 영어 몫
 const echoQ = r => { const u = String(r.u || '').replace(/[^가-힣]/g, '');
   return quotes(r.b).slice(0, 3).some(q => { q = q.trim(); if (!/[?？]+$/.test(q) || q.length > 40) return false;
     if (/(?:다고|라고|자고|냐고|라니|다니)\s*[?？]+$/.test(q)) return true;
@@ -162,7 +164,7 @@ function baseOf(rs) {
     사건: rate(r => r.ss.some(s => RE_EVENT.test(s))), 음침: rate(r => r.ss.some(s => RE_GLOOM.test(s))),
     어미: rate(r => haoIn(r.b)), 사극: rate(r => RE_SAGEUK.test(r.b)), 외국어: rate(r => foreignIn(r.b)), 질문: rate(r => endsQ(r.ss[r.ss.length - 1] || '')),
     시점: rs.reduce((a, r) => a + (narr(r.b).match(RE_FP) || []).length, 0) / rs.length,
-    ital: rate(r => hasItal(r)), trans: rate(r => hasTrans(r)), emo: rate(r => EMO_RE.test(r.b)), inner: rate(r => INNER_RE.test(narr(r.b))), hud: rate(r => boxLines(clean(r.raw || r.b)).length >= 2), body: rate(r => bodyN(r) >= 6 && !SEX_RE.test(String(r.b))), // 이 방 양식: 지문을 *…*로 감싸는지 · 영어 대사 옆에 (번역)을 다는지
+    ital: rate(r => hasItal(r)), trans: rate(r => hasTrans(r)), eng: rs.reduce((a, r) => a + engRate(r.b), 0) / rs.length, emo: rate(r => EMO_RE.test(r.b)), inner: rate(r => INNER_RE.test(narr(r.b))), hud: rate(r => boxLines(clean(r.raw || r.b)).length >= 2), body: rate(r => bodyN(r) >= 6 && !SEX_RE.test(String(r.b))), // 이 방 양식: 지문을 *…*로 감싸는지 · 영어 대사 옆에 (번역)을 다는지
     // 상태창 칸마다 예전 답에서 내용이 얼마나 바뀌었나(제작자가 매번 바뀌게 만든 칸만 굳음을 봄)
     nlen: rs.reduce((a, r) => a + narr(r.b).replace(/\s/g, '').length, 0) / rs.length, // 답 하나 지문 글자 수 평균
     kao: (() => { const c = {}; for (const r of rs) for (const k of r.kao) c[k] = (c[k] || 0) + 1 / rs.length; return c; })(), // 이모티콘마다 예전 답 중 몇 할에 나왔나(늘 붙는 건 봇 양식)
@@ -183,6 +185,7 @@ function judge(r, prev, prev2, base) {
   if (base && base.body < 0.3 && prev && prev2 && [r, prev, prev2].every(x => bodyN(x) >= 6 && !SEX_RE.test(String(x.b)) && !SEX_RE.test(String(x.u || '')))) out.push('고착'); // 여태 몸 묘사가 드물던 방인데(관계 장면 빼고) 세 답 내리 가득 = 같은 묘사 되풀이
   if (base && base.시점 < 0.5 && (narr(r.b).match(RE_FP) || []).length >= 3) out.push('시점');
   if (prev && echoQ(r) && (echoQ(prev) || (prev2 && echoQ(prev2)))) out.push('되묻기');
+  { const e = engRate(r.b); if ((r.b.replace(/s/g, '').length > 80 && e > 0.8 && (!base || e > base.eng + 0.25)) || (r.b.length < 600 && REFUSE_RE.test(r.b) && (!base || base.eng < 0.5))) out.push('검열'); } // 한글로 쓰던 방의 답이 통째로 갑자기 영어 · 거절 문구
   { const cw = crudeOf(r); if (cw.length && cw.some(w => crudeOf(prev).includes(w) || crudeOf(prev2).includes(w))) out.push('어휘'); } // 같은 저속한 낱말이 답 3개 중 2개 넘게
   if (prev && prev2 && r.kao.some(k => !((base?.kao?.[k] || 0) >= 0.5) && prev.kao.includes(k) && prev2.kao.includes(k))) out.push('이모티콘'); // 예전부터 답 절반 넘게 붙던 이모티콘은 봇 양식이라 버릇 아님
   if (base && prev && prev2 && Object.entries(r.box).some(([k, v]) => (base.box[k] || 0) >= 0.8 && v.length >= 6 && prev.box[k] === v && prev2.box[k] === v)) out.push('상태창'); // 거의 매번 바뀌던 칸의 긴 글(나레이션)이 세 답 똑같을 때만 · 짧은 상태(장소·기분)는 같은 장면이면 그대로인 게 정상
@@ -212,12 +215,14 @@ const saveIf = (k, v) => { const j = JSON.stringify(v); if (SAVED[k] !== j) { SA
 const META_RE = /사용자님|피드백을\s*(?:확인|반영)|불편을 드려|사과드립니다|사과드리며|죄송합니다[.,]\s*(?:앞으로|다시)/; // AI가 롤플 밖 말투로 답한 것(유저 지적에 대한 대답 · OOC로 봄)
 const OOC_RE = /\(shortcut:[0-9a-f]{24}:|^\s*\/\S|(^|[\s(\[<{【〈《])\/?OOC\b/i; // 「/」로 시작하면 단축어 // 크랙 단축어(「/」로 부름)·OOC 요청
 const FAIL_RE = /요청을\s*완료하지\s*못|크래커는\s*차감되지|생성(?:이)?\s*(?:좀\s*)?지연|지연되고\s*있|출력(?:이|에)?\s*(?:안\s*됐|안\s*되었|되지\s*않|실패)|(?:답|응답|메시지)(?:을|이)?\s*(?:생성|만들)[^.\n]{0,12}(?:못|실패)|생성(?:에|이)?\s*실패|오류가\s*(?:발생|생겼)|잠시\s*후\s*다시\s*시도/;
-const isFail = m => m?.role === 'assistant' && (m.status === 'error' || m.status === 'failed' || (msgText(m).length < 200 && FAIL_RE.test(msgText(m)))); // 크랙 생성 실패 안내(짧은 글만 · 이야기 속 말은 아님)
+const CENSOR_RE = /safety|safe(?:ty)?\s*(?:guideline|polic)|content\s*polic|guideline|inappropriate|violat|cannot\s*(?:continue|generate|provide)|can(?:'|’)?t\s*(?:continue|generate|provide)|I(?:'|’)?m\s*sorry|unable\s*to\s*(?:continue|generate)|policy/i;
+const isCensor = m => { const t = msgText(m).replace(/```[\s\S]*?```/g, '').trim(); return m?.role === 'assistant' && t.length > 0 && t.length < 600 && engRate(t) > 0.8 && CENSOR_RE.test(t); }; // 크랙 서버 검열 안내(영어 · 짧음 · 안전·정책 말)
+const isFail = m => isCensor(m) || m?.role === 'assistant' && (m.status === 'error' || m.status === 'failed' || (msgText(m).length < 200 && FAIL_RE.test(msgText(m)))); // 크랙 생성 실패 안내(짧은 글만 · 이야기 속 말은 아님)
 function sendFails(list, c) { // 보이는 실패 안내를 한 번씩 셈(유저가 지우기 전에)
   if (!LS.get('shareStats', true) || !BOARD) return; const seen = LS.get('failSeen', {}), by = {}, lastM = [...list].reverse().find(m => m.role === 'assistant' && m.crackerModel)?.crackerModel || '';
-  for (const m of list) if (isFail(m) && !seen[m._id] && (!/^[0-9a-f]{24}$/.test(m._id) || idTime(m._id) > Date.now() - 3 * 864e5)) { /* 3일 지난 건 안 셈 */ seen[m._id] = 1; const md = m.crackerModel || lastM; if (md) (by[md] ||= []).push(m._id); }
+  for (const m of list) if (isFail(m) && !seen[m._id] && (!/^[0-9a-f]{24}$/.test(m._id) || idTime(m._id) > Date.now() - 3 * 864e5)) { /* 3일 지난 건 안 셈 */ seen[m._id] = 1; const md = m.crackerModel || lastM; if (md) (by[md] ||= []).push([m._id, isCensor(m) ? '검열' : '지연']); }
   LS.set('failSeen', capObj(seen, 500));
-  for (const [md, ids] of Object.entries(by)) for (let i = 0; i < ids.length; i += 10) boardPost({ t: 'stat', m: md + '.e3', k: { _n: Math.min(10, ids.length - i) }, rs: ids.slice(i, i + 10).map(id => ({ h: hash('e3' + c + id) + hash(id + 'e3'), k: [], d: /^[0-9a-f]{24}$/.test(id) ? dhOf(idTime(id)) : dhOf(Date.now()) })) });
+  for (const [md, ids] of Object.entries(by)) for (let i = 0; i < ids.length; i += 10) boardPost({ t: 'stat', m: md + '.e3', k: { _n: Math.min(10, ids.length - i) }, rs: ids.slice(i, i + 10).map(([id, kind]) => ({ h: hash('e3' + c + id) + hash(id + 'e3'), k: [kind], d: /^[0-9a-f]{24}$/.test(id) ? dhOf(idTime(id)) : dhOf(Date.now()) })) }); // 종류: 지연 · 검열
 }
 function toRs(list) { // 크랙 메시지 → 답 목록(다시 뽑은 답은 따로) · 글자 패턴 버릇까지
   const seenTurn = new Set(), replies = [], rerolled = [];
@@ -1142,7 +1147,7 @@ function modelStats(only) {
 }
 
 /* ---------- 화면 ---------- */
-const COL = { 양식: '#C0569A', 급호감: '#D9668F', 강압: '#B5476B', 되묻기: '#5E9E6E', 상태창: '#B9873A', 이모티콘: '#D99A2B', 사건: '#E5675A', 질문: '#E0883A', 어미: '#5B8DEF', 반복: '#8E7BE0', 음침: '#6E6A7C', 외국어: '#2BA39B', 시점: '#C27BD6', 문체: '#3E8FA8', 표독: '#D2546E', 호칭: '#4C9BC9', 대행: '#A45CC9', 모순: '#B8862E', 고착: '#7A6FD0', 어휘: '#C0507A', 기타: '#A9A4B5' };
+const COL = { 양식: '#C0569A', 급호감: '#D9668F', 강압: '#B5476B', 되묻기: '#5E9E6E', 상태창: '#B9873A', 이모티콘: '#D99A2B', 사건: '#E5675A', 질문: '#E0883A', 어미: '#5B8DEF', 반복: '#8E7BE0', 음침: '#6E6A7C', 외국어: '#2BA39B', 시점: '#C27BD6', 문체: '#3E8FA8', 검열: '#6B6B6B', 표독: '#D2546E', 호칭: '#4C9BC9', 대행: '#A45CC9', 모순: '#B8862E', 고착: '#7A6FD0', 어휘: '#C0507A', 기타: '#A9A4B5' };
 const col = k => COL[k] || '#A9A4B5';
 const pill = (k, extra = '') => `<span class="pl" style="--c:${col(k)}">${esc(CATS[k] || k)}${extra}</span>`;
 const css = document.createElement('style');
@@ -1428,7 +1433,7 @@ function boardTimeHtml(cur) { // 처방 모음 · 조아닥 쓰는 랙시들 기
   const [m, t] = ms.find(([x]) => x === hourM) || ms[0];
   const head = `<button class="hsum" data-a="hopen" aria-expanded="${hourOpen}"><b>시간대</b>${hourOpen ? '' : `<span class="small">${esc(modelName(m))} · 지금 ${t.h}시</span>`}${hourOpen ? '' : t.top || '<span class="small">기록 적음</span>'}<span class="small" style="margin-left:auto">${hourOpen ? '▴' : '▾'}</span></button>`;
   if (!hourOpen) return `<div class="jcard">${head}</div>`;
-  return `<div class="jcard">${head}<div class="hpick">${ms.length > 1 ? `<select data-k="hmodel" aria-label="모델">${ms.map(([x]) => `<option value="${esc(x)}"${x === m ? ' selected' : ''}>${esc(modelName(x))}</option>`).join('')}</select>` : `<span class="small">${esc(modelName(m))}</span>`}<select data-k="hday" aria-label="날짜">${Array.from({ length: 7 }, (_, i) => { const d = String(dayOf(i)); return `<option value="${i}"${i === hourDay ? ' selected' : ''}>${i === 0 ? '오늘' : i === 1 ? '어제' : +d.slice(4, 6) + '/' + +d.slice(6)}</option>`; }).join('')}</select></div>${t.bars}${(fs => { const at = fs.filter(x => x.dh === Math.floor(dayOf(hourDay) * 100) + t.hh).reduce((a, x) => a + x.c, 0), day = fs.filter(x => Math.floor(x.dh / 100) === dayOf(hourDay)).reduce((a, x) => a + x.c, 0); return day ? `<div class="small" style="margin:4px 0 0"><b style="color:#B07A2A">생성 지연</b> ${t.hh}시 ${at}번 · 이날 ${day}번</div>` : ''; })((B?.hr || []).filter(x => x.m === m + '.e3' && x.k === '_n'))}${t.lines.map(l => `<div class="small" style="margin:4px 0 0">${l}</div>`).join('')}${t.weekTop}</div>`;
+  return `<div class="jcard">${head}<div class="hpick">${ms.length > 1 ? `<select data-k="hmodel" aria-label="모델">${ms.map(([x]) => `<option value="${esc(x)}"${x === m ? ' selected' : ''}>${esc(modelName(x))}</option>`).join('')}</select>` : `<span class="small">${esc(modelName(m))}</span>`}<select data-k="hday" aria-label="날짜">${Array.from({ length: 7 }, (_, i) => { const d = String(dayOf(i)); return `<option value="${i}"${i === hourDay ? ' selected' : ''}>${i === 0 ? '오늘' : i === 1 ? '어제' : +d.slice(4, 6) + '/' + +d.slice(6)}</option>`; }).join('')}</select></div>${t.bars}${(fs => { const hk = Math.floor(dayOf(hourDay) * 100) + t.hh, sum = (f, k) => fs.filter(x => x.k === k && f(x)).reduce((a, x) => a + x.c, 0), atH = x => x.dh === hk, inD = x => Math.floor(x.dh / 100) === dayOf(hourDay), cH = sum(atH, '검열'), cD = sum(inD, '검열'), dH = sum(atH, '_n') - cH, dD = sum(inD, '_n') - cD; return (dD ? `<div class="small" style="margin:4px 0 0"><b style="color:#B07A2A">생성 지연</b> ${t.hh}시 ${dH}번 · 이날 ${dD}번</div>` : '') + (cD ? `<div class="small" style="margin:2px 0 0"><b style="color:#6B6B6B">검열</b> ${t.hh}시 ${cH}번 · 이날 ${cD}번</div>` : ''); })((B?.hr || []).filter(x => x.m === m + '.e3'))}${t.lines.map(l => `<div class="small" style="margin:4px 0 0">${l}</div>`).join('')}${t.weekTop}</div>`;
 }
 const fold = h => { const a = '<div class="jcard"><div class="tp">', i = h.indexOf('</div>', a.length); if (!h.startsWith(a) || i < 0 || !h.endsWith('</div>')) return h; return '<details class="jcard"><summary class="tp" style="cursor:pointer;list-style:none">' + h.slice(a.length, i) + '<span class="small" style="margin-left:auto">▾</span></summary>' + h.slice(i + 6, -6) + '</details>'; }; // 통계 탭 아래 접는 카드
 function traitTop() { // 모델마다 눈에 띄는 롤플 성향 → { 모델: [[종류, 비율]] }
