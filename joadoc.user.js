@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.26
+// @version      0.3.27
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.26', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.27', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -324,7 +324,7 @@ function profInput(rooms) { // 인물마다 방 번호별 대사·지문
 const JUDGE_TOP = 10; // 방 전체 판정은 턴 많은 방 10개만 AI로(돈) · 나머지는 누를 때만
 async function sibJudgeAll(every = false) {
   const k = charKey(); if (!k || sibJudge || sibBusy || !canAI()) return;
-  const say = t => { const was = !!sibJudge; sibJudge = t; const el = was && t && pop.querySelector('[data-jstat]'); if (el) el.textContent = t; else if (open && view === 'sib') render(); }; // 진행 숫자만 바꿈(통째로 다시 그리면 스크롤이 끊김)
+  const say = t => { const was = !!sibJudge; sibJudge = t; const els = was && t ? pop.querySelectorAll('[data-jstat]') : []; if (els.length) els.forEach(el => el.textContent = t); else if (open) render(); }; // 진행 숫자만 바꿈(통째로 다시 그리면 스크롤이 끊김)
   say('보관함 방 모으는 중…');
   const path = id => location.pathname.startsWith('/stories/') ? `/stories/${k}/episodes/${id}` : `/characters/${k}/chats/${id}`;
   try {
@@ -368,7 +368,7 @@ async function sibJudgeAll(every = false) {
     rooms.sort((a, b) => b.xs.length - a.xs.length); { const owner = new Set(); for (const rm of rooms) { const hs = rm.xs.map(r => hash(r.u.slice(0, 120) + '|' + r.b)); let i = 0; while (i < hs.length && owner.has(hs[i])) i++; rm.from = i; hs.forEach(h => owner.add(h)); } } // 분기 방: 다른 방과 같은 앞부분은 한 번만 보고, 갈라진 턴부터 봄
     { const live = rooms.filter(rm => rm.from < rm.xs.length), keep = new Set(every ? live : [...live.slice(0, JUDGE_TOP), ...live.filter(rm => rm.ch._id === S?.c)]); /* 지금 보고 있는 방은 늘 넣음 */ const rest = LS.get('sibRest', {}); rest[k] = live.length - keep.size; LS.set('sibRest', capObj(rest, 60)); for (let i = rooms.length - 1; i >= 0; i--) if (!keep.has(rooms[i])) rooms.splice(i, 1); } // 평균 모습은 방 전부에서 · AI 판정은 큰 방부터 10개
     let fin = 0, bad = 0, fail = 0, cdone = 0, run = 0; const ctotal = rooms.reduce((a, rm) => a + Math.ceil((rm.xs.length - rm.from) / JUDGE_CHUNK), 0), waitq = [];
-    const slot = async f => { while (run >= 8) await new Promise(r => waitq.push(r)); run++; try { return await f(); } finally { run--; waitq.shift()?.(); } }; // AI는 한 번에 8개까지(너무 많으면 429)
+    const slot = async f => { while (run >= (provNow() === 'sub' ? 2 : 8)) await new Promise(r => waitq.push(r)); run++; try { return await f(); } finally { run--; waitq.shift()?.(); } }; // AI는 한 번에 8개까지(너무 많으면 429)
     const prog = () => say(`AI 판정 중… 방 ${fin}/${rooms.length} · 조각 ${cdone}/${ctotal} · 찐빠 의심 ${bad}`);
     const one = async rm => { // 방마다 · 긴 방은 80턴씩 · 가장 나쁜 판정이 방 판정
       const { ch, at, xs } = rm, id = ch._id, hero = String(ch.story?.name || ch.character?.name || '').split(/[：:]/).pop().trim(), rank = { '잘 뽑힘': 0, '무난': 1, '찐빠 의심': 2 }; let o = null, jumps = [], notes = [];
@@ -472,10 +472,10 @@ const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는
 [출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 유저 지침·규칙(NSFW 등) 준수 평가·언급 안 함 · 찾은 버릇을 구체적으로(「점검해야」 같은 막연한 말 안 씀 · 제작자 캐릭터 설정은 못 보므로 「설정에 부합·어긋남」이라 말하지 않고 근거는 「이 방 앞쪽 모습」「지문에 드러난 성격·관계」로) · 폭력·어두운 장면인데 문제없다고 볼 땐 무엇 때문인지 한 마디(앞 흐름의 어느 일에서 이어짐 · 유저가 이끎 · 유저 설정 · 제작자 프롬 확인 중 실제로 본 것만) · 찾은 것만 말함 · 앞으로 어떻게 해야 한다·톤(비극적·밝게 등) 권고 안 씀 · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게","w":"k가 기타일 때만 무엇이 튀었는지 10자 안쪽(예: 서사 무시 · 성격 급변 · 깨진 글자)","b":"강압·기타·급호감·표독일 때만 · 튀기 바로 전 모습 원문 짧게(계기 없음을 보여 줌)"}],"why":[{"t":"dx 안 **강조한 말** 그대로","w":"그 말의 근거 1~2문장 · 해요체 · 실제로 본 것(몇 번째 답·어느 지문)만 · 평가 말(연극적·과장된 등) 말고 실제 한 행동·말 그대로"}],"rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]},"fix":{"ok":"[조아 고정 설정] 있을 때만 true·false · 없으면 null","w":"지키는지 한 줄 · 해요체 · 어긋나면 어느 항목·몇 번째 답","items":[{"i":"항목 번호(목록에 있는 번호만)","ok":"true·false · 드러날 일 없던 항목은 뺌","w":"근거 한 줄 · 해요체 · 어느 답에 어떻게 드러났는지"}]},"sib":{"v":"[같은 캐릭터 다른 방] 있을 때만 잘 뽑힘·무난·찐빠 의심 중 하나 · 없으면 빈 문자열 · 잘 뽑힘 = ✓프롬 방·다른 방 공통 말투·성격과 맞고 어긋남 없음(찾은 것에 큰 튐·주의가 있으면 잘 뽑힘 안 줌) · 무난 = 크게 어긋난 건 없지만 잘 맞는다 할 근거는 부족 · 찐빠 = 제작자 프롬과 다르게 나와 엉킨 방(캐붕 · 말투·호칭 붕괴 · 설정 무시 · 이상한 출력) · 반복·틀 굳음·끝맺음 버릇은 찐빠 아님","same":"여러 방 공통 말투·습관·성격 한 줄 · 해요체","diff":"이 방만 다른 점 한 줄 · 해요체 · 어느 대사·지문 · 없으면 「크게 다른 점 없어요」","w":"이 방 한 줄 평 · 해요체 · 찐빠 의심이면 앞에 무엇이 어긋났는지(캐붕·말투·호칭·설정·튐 중) · 대사·지문 근거만(처방·지침 얘기 안 함)"}}`;
 
 let aiBusy = false, aiSt = '';
-const PROVS = { gemini: ['Gemini', 'key', 'AIza…', 'Google AI Studio'], vertex: ['Vertex', 'vkey', 'AQ.…', '구글 클라우드 콘솔'], firebase: ['Firebase', 'fkey', 'AIza… 웹 API 키', 'Firebase 콘솔 › 프로젝트 설정'], claude: ['Claude', 'ckey', 'sk-ant-…', 'Anthropic 콘솔'], gpt: ['OpenAI', 'okey', 'sk-…', 'OpenAI 플랫폼'] };
-const PROV_MODELS = { claude: [['claude-haiku-5-5', 'Haiku 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-opus-5-5', 'Opus 5.5']], gpt: [['gpt-5-mini', 'GPT-5 mini'], ['gpt-5', 'GPT-5'], ['gpt-4.1', 'GPT-4.1']] };
+const PROVS = { gemini: ['Gemini', 'key', 'AIza…', 'Google AI Studio'], vertex: ['Vertex', 'vkey', 'AQ.…', '구글 클라우드 콘솔'], firebase: ['Firebase', 'fkey', 'AIza… 웹 API 키', 'Firebase 콘솔 › 프로젝트 설정'], claude: ['Claude', 'ckey', 'sk-ant-…', 'Anthropic 콘솔'], gpt: ['OpenAI', 'okey', 'sk-…', 'OpenAI 플랫폼'], sub: ['ChatGPT 구독', '', '', '조아메모리 ChatGPT 로그인'] }; // sub = 키 없이 조아메모리에 로그인된 구독을 빌려 씀
+const PROV_MODELS = { claude: [['claude-haiku-5-5', 'Haiku 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5']], gpt: [['gpt-5-mini', 'GPT-5 mini'], ['gpt-5', 'GPT-5'], ['gpt-4.1', 'GPT-4.1']], sub: [['chatgpt', '조아메모리에서 고른 GPT 모델']] };
 const provNow = () => { const v = LS.get('prov', ''); if (PROVS[v]) return v; return /^AQ\./.test(String(LS.get('key', '')).trim()) ? 'vertex' : 'gemini'; }; // 예전엔 키 하나(AIza·AQ.)
-const keyNow0 = () => { const pv = provNow(); return String(LS.get(PROVS[pv][1], '') || (pv === 'vertex' && /^AQ\./.test(String(LS.get('key', ''))) ? LS.get('key', '') : '')).trim(); };
+const keyNow0 = () => { const pv = provNow(); if (pv === 'sub') return 'sub'; return String(LS.get(PROVS[pv][1], '') || (pv === 'vertex' && /^AQ\./.test(String(LS.get('key', ''))) ? LS.get('key', '') : '')).trim(); };
 const keyNow = () => { const k = keyNow0(); return provNow() === 'firebase' && !String(LS.get('fproj', '')).trim() ? '' : k; }; // Firebase는 프로젝트 ID도 있어야
 const modelsNow = () => PROV_MODELS[provNow()] || OWN_MODELS;
 const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite'], ['gemini-3.1-flash-lite', '3.1 Flash-Lite'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash']];
@@ -485,6 +485,10 @@ const wonPer = () => { const p = OWN_PRICE[aiModelNow()]; return p ? Math.max(1,
 let fbTok = { id: '', t: '', exp: 0 };
 async function askAI(system, input) {
   const pv = provNow(), key = keyNow0(), m = aiModelNow(), who = PROVS[pv][0];
+  if (pv === 'sub') return await new Promise((res, rej) => { // 조아메모리가 대신 물어봄(6.0.193부터)
+    const id = Math.random().toString(36).slice(2), done = e => { let d = {}; try { d = JSON.parse(e.detail || '{}'); } catch (_) {} if (d.id !== id) return; clearTimeout(tt); document.removeEventListener('joamemory:gptans', done); d.text ? res(String(d.text).replace(/^[^{]*/, '').replace(/[^}]*$/, '') || d.text) : rej(new Error(d.err || 'ChatGPT 답이 비었어요')); };
+    const tt = setTimeout(() => { document.removeEventListener('joamemory:gptans', done); rej(new Error('조아메모리가 답이 없어요 · 조아메모리 6.0.193부터 돼요')); }, 300000);
+    document.addEventListener('joamemory:gptans', done); document.dispatchEvent(new CustomEvent('joadoc:gptask', { detail: JSON.stringify({ id, system, input }) })); });
   if (pv === 'firebase' && !String(LS.get('fproj', '')).trim()) throw new Error('Firebase 프로젝트 ID를 넣어 주세요');
   if (!key) throw new Error('설정에서 ' + who + ' 키를 넣어 주세요');
   const bad = (st, msg) => new Error(who + ' 오류 ' + st + (st === 401 || st === 403 || /api.?key|auth/i.test(msg || '') ? ' · 키가 맞지 않아요' : st === 429 ? ' · 잠시 뒤에 다시(요청이 많아요)' : msg ? ' · ' + String(msg).slice(0, 80) : ''));
@@ -1016,6 +1020,7 @@ css.textContent = `
 #jd-pop .opt{display:flex;gap:6px;margin-top:8px}#jd-pop .opt button{flex:1;text-align:center;padding:9px 0;border-radius:11px;border:1px solid #E6E1F0;font-size:13px;font-weight:700;color:#7D778C}#jd-pop .opt button.on{border-color:#221E2E;color:#221E2E;box-shadow:inset 0 0 0 1px #221E2E}
 #jd-pop .jkey{display:flex;gap:6px;margin-top:8px}#jd-pop .jkey input{flex:1;min-width:0;font:16px/1.4 inherit;padding:9px 12px;border:1px solid #E6E1F0;border-radius:11px;color:#221E2E;background:#fff}#jd-pop .jkey button{padding:0 14px;border-radius:11px;background:#221E2E;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center}
 #jd-pop .jok{display:flex;align-items:center;gap:8px;padding:11px 13px;border-radius:14px;background:#E9F5EE;color:#2E7D57;font-weight:700;font-size:13.5px;margin-top:8px}
+#jd-pop .jbusy{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#5B47A8;background:#F1EDFB;border-radius:12px;padding:10px 12px;margin-top:10px}#jd-pop .jbusy i{width:14px;height:14px;border:2px solid #C9BDF0;border-top-color:#5B47A8;border-radius:50%;animation:jdspin .8s linear infinite;flex:none}@keyframes jdspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#jd-pop .jbusy i{animation:none}}
 #jd-pop .jnote{font-size:12.5px;color:#6F6981;background:#F7F5FA;border-radius:12px;padding:10px 12px;margin-top:10px;line-height:1.55}
 #jd-pop .small{font-size:13px;color:#6F6981;line-height:1.6}
 #jd-pop .pg{display:flex;justify-content:center;gap:4px;margin-top:14px}#jd-pop .pg button{min-width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;font-size:13.5px;font-weight:700;color:#7D778C}#jd-pop .pg button.on{background:#221E2E;color:#fff}
@@ -1174,7 +1179,7 @@ function sibVerdict() { // 마지막 AI 진단이 다른 방과 비교한 결과
 function sibRow() {
   const k = charKey(); if (!k) return '';
   const all = peek(SIBK, {})[k] || {}, used = sibRooms().length, star = Object.values(all).filter(v => v.g).length;
-  return `<div class="jcard"><div class="jrow"><div class="t"><b>같은 캐릭터 방 <button class="jqm" style="cursor:pointer" data-a="sibq" aria-label="같은 캐릭터 방 설명" aria-expanded="${sibQ}">?</button></b><small>${used >= SIB_MIN ? `${used}개와 비교 중` : `비교는 ${SIB_MIN}개부터 · 지금 ${used}개`}${star ? ` · ★ ${star}` : ''}${all[S.c]?.g ? ' · 이 방 ★' : ''}</small></div><button class="b" data-a="sibview">보기</button></div>${sibQ ? `<div class="jnote" style="margin-top:8px">${SIB_NOTE}</div>` : ''}${sibVerdict()}</div>`;
+  return `<div class="jcard"><div class="jrow"><div class="t"><b>같은 캐릭터 방 <button class="jqm" style="cursor:pointer" data-a="sibq" aria-label="같은 캐릭터 방 설명" aria-expanded="${sibQ}">?</button></b><small>${used >= SIB_MIN ? `${used}개와 비교 중` : `비교는 ${SIB_MIN}개부터 · 지금 ${used}개`}${star ? ` · ★ ${star}` : ''}${all[S.c]?.g ? ' · 이 방 ★' : ''}</small></div><button class="b" data-a="sibview">보기</button></div>${sibJudge || sibBusy ? `<div class="jbusy" role="status"><i></i><span data-jstat>${esc(sibJudge || '보관함 읽는 중…')}</span></div>` : ''}${sibQ ? `<div class="jnote" style="margin-top:8px">${SIB_NOTE}</div>` : ''}${sibVerdict()}</div>`;
 }
 function judgeSum(k) { // 방 전체 판정 결과 · 찐빠 의심 방은 바로 열 수 있게
   const byWho = {}; for (const x of Object.values(peek('sibJudge', {})[k] || {})) for (const j of x.j || []) if (j.who && j.k !== '외국어') (byWho[j.who] ||= []).push({ ...j, p: x.p, n: x.n }); // 인물마다 튄 곳(방 전체 판정에서)
@@ -1201,8 +1206,8 @@ function sibHtml() { // 같은 캐릭터 방: 비교 결과 · 이 방 ★ · �
   const why = (id, v) => { const ds = peek('c:' + id, {}).diag?.sib || sibAIv(id); return ds?.v ? ds.w + (ds.same && ds.v !== '찐빠 의심' ? ' · 공통: ' + ds.same : '') : !ds && !v.g && !v.x && v.bad >= SIB_BAD ? `초반 20답 중 ${Math.round(v.bad * 20)}답 어긋남${v.bk ? '(' + v.bk + ')' : ''} · 글자로만 센 거라 유저 설정·단축어면 아닐 수 있어요` : ''; }; // 찐빠 의심 이유
   const row = (id, v, i) => { const t = tags(id, v), w = why(id, v); return `<div class="${useIds.has(id) ? '' : 'off'}"><b class="n">${i + 1}</b><div class="u"><div class="ut">${v.n ? `${v.n}턴${v.full ? '' : '+'} · ` : ''}${esc(v.u || '시작 모름')}</div></div><button class="b star${v.g ? ' on' : ''}" data-a="sibg" data-v="${esc(id)}" aria-pressed="${!!v.g}" aria-label="잘 뽑힌 방">★</button><button class="b" data-a="sibx" data-v="${esc(id)}">${v.x ? '넣기' : '빼기'}</button>${v.p ? `<a class="b" href="${esc(v.p)}" style="text-decoration:none">열기</a>` : ''}<div class="ud">${t ? `<div class="pls" style="margin-top:0">${t}</div>` : ''}${sibOpen === id ? (ds => `<div class="jnote" style="margin-top:6px">${ds?.v ? [`<b>${esc(ds.v)}</b>${ds.w ? ' · ' + esc(ds.w) : ''}`, ds.same && '공통 · ' + esc(ds.same), ds.diff && '이 방만 · ' + esc(ds.diff)].filter(Boolean).join('<br>') : '이유 기록이 없어요 · 「방 전체 판정」이나 그 방 AI 진단 뒤에 생겨요'}</div>`)(peek('c:' + id, {}).diag?.sib || sibAIv(id)) : w ? `<div class="small" style="margin-top:3px">왜 · ${esc(w)}</div>` : ''}${v.gud ? `<div class="small" style="margin-top:2px">굳은 버릇 · ${esc(v.gud)} · 찐빠 아님 · 처방으로 풀려요</div>` : ''}${v.us ? `<div class="small" style="margin-top:2px">설정 · ${esc(v.us.slice(0, 60))}${v.us.length > 60 ? '…' : ''}</div>` : ''}</div></div>`; };
   const meRow = S.rs.length < WARM ? '' : `<div class="me"><b class="n">이 방</b><div class="u"><div class="ut">${me?.n ? me.n + '턴' : '지금 방'}${me?.g ? ' · 잘 뽑힌 방으로 골랐어요' : ''}</div></div><button class="b star${me?.g ? ' on' : ''}" data-a="sgood" aria-pressed="${!!me?.g}" aria-label="이 방 잘 뽑힌 방">★</button></div>`;
-  return `${sibVerdict()}<p class="small" style="margin:10px 2px 0">${used >= SIB_MIN ? `${used}개와 비교` : `${used}개 · ${SIB_MIN}개부터 비교`} · ${sibBusy ? '보관함 읽는 중…' : '<button class="lnk" data-a="sibscan">다시 읽기</button>'}${canAI() ? ' · ' + (sibJudge ? '<span data-jstat>' + esc(sibJudge) + '</span>' : '<button class="lnk" data-a="sibjudge">방 전체 판정</button>' + ((n => n > 0 ? ` · <button class="lnk" data-a="sibjudgeall">나머지 ${n}방도 보기</button>` : '')(peek('sibRest', {})[charKey()] || 0))) : ''} <button class="jqm" style="cursor:pointer" data-a="sibq" aria-label="같은 캐릭터 방 설명" aria-expanded="${sibQ}">?</button></p>${sibQ ? `<div class="jnote" style="margin-top:8px">${SIB_NOTE} ★ = 잘 뽑힌 방 · 흐린 방은 이번 비교에 안 씀.</div>` : ''}${clues.length ? `<div class="jnote" style="margin-top:8px"><b>제작자 프롬 단서</b>${clues.map(x => `<div>· ${esc(x.w)}</div>`).join('')}</div>` : ''}
-${judgeSum(k)}<div class="sib">${meRow}${others.map(([id, v], i) => row(id, v, i)).join('')}</div>${others.length ? '' : `<p class="small" style="margin:6px 2px 0">${sibBusy ? '찾는 중…' : '30턴 넘은 방이 아직 없어요'}</p>`}`;
+  return `${sibVerdict()}<p class="small" style="margin:10px 2px 0">${used >= SIB_MIN ? `${used}개와 비교` : `${used}개 · ${SIB_MIN}개부터 비교`} · ${sibBusy ? '보관함 읽는 중…' : '<button class="lnk" data-a="sibscan">다시 읽기</button>'}${canAI() ? ' · ' + (sibJudge ? '<span>판정 중</span>' : '<button class="lnk" data-a="sibjudge">방 전체 판정</button>' + ((n => n > 0 ? ` · <button class="lnk" data-a="sibjudgeall">나머지 ${n}방도 보기</button>` : '')(peek('sibRest', {})[charKey()] || 0))) : ''} <button class="jqm" style="cursor:pointer" data-a="sibq" aria-label="같은 캐릭터 방 설명" aria-expanded="${sibQ}">?</button></p>${sibQ ? `<div class="jnote" style="margin-top:8px">${SIB_NOTE} ★ = 잘 뽑힌 방 · 흐린 방은 이번 비교에 안 씀.</div>` : ''}${clues.length ? `<div class="jnote" style="margin-top:8px"><b>제작자 프롬 단서</b>${clues.map(x => `<div>· ${esc(x.w)}</div>`).join('')}</div>` : ''}
+${sibJudge || sibBusy ? `<div class="jbusy" role="status"><i></i><span data-jstat>${esc(sibJudge || '보관함 읽는 중…')}</span></div>` : ''}${judgeSum(k)}<div class="sib">${meRow}${others.map(([id, v], i) => row(id, v, i)).join('')}</div>${others.length ? '' : `<p class="small" style="margin:6px 2px 0">${sibBusy ? '찾는 중…' : '30턴 넘은 방이 아직 없어요'}</p>`}`;
 }
 function markHtml() {
   const r = S.rs[S.rs.length - 1 - mark.back];
@@ -1301,9 +1306,9 @@ function setHtml() {
   const stOk = /^잘 돼요|쓸 수 있어요/.test(aiSt);
   return `<div class="jcard" style="margin-top:0">
 <div class="tp"><b>AI 진단</b><span class="small">낱말 검사로 못 잡는 버릇까지 AI가 봐요</span></div>
-<div class="opt" style="margin-top:12px">${Object.entries(PROVS).map(([k, [n]]) => `<button class="${pv === k ? 'on' : ''}" data-a="prov" data-v="${k}">${n}</button>`).join('')}</div><div class="h" style="margin-top:10px">${PROVS[pv][0]} 키<span class="r"><button class="lnk" data-a="joakeys">조아메모리 키 가져오기</button></span></div>
+<div class="opt" style="margin-top:12px">${Object.entries(PROVS).map(([k, [n]]) => `<button class="${pv === k ? 'on' : ''}" data-a="prov" data-v="${k}">${n}</button>`).join('')}</div>${pv === 'sub' ? '<p class="small" style="margin:10px 0 0">키 없이 조아메모리에 로그인된 ChatGPT 구독으로 진단해요 · 조아메모리 설정에서 ChatGPT 로그인 · 처음 한 번 조아메모리가 물어봐요</p>' : `<div class="h" style="margin-top:10px">${PROVS[pv][0]} 키<span class="r"><button class="lnk" data-a="joakeys">조아메모리 키 가져오기</button></span></div>
 <div class="jkey" style="margin-top:0"><input type="password" data-k="key" placeholder="${PROVS[pv][2]}" value="${esc(own)}" autocomplete="off" spellcheck="false"><button data-a="peek" style="background:#fff;color:#221E2E;border:1px solid #E6E1F0">보기</button><button data-a="keysave">저장</button></div>
-${pv === 'firebase' ? `<div class="jkey" style="margin-top:6px"><input data-k="fproj" placeholder="프로젝트 ID" value="${esc(LS.get('fproj', ''))}" autocomplete="off" spellcheck="false"></div><div class="jkey" style="margin-top:6px"><input data-k="fapp" placeholder="앱 ID (선택)" value="${esc(LS.get('fapp', ''))}" autocomplete="off" spellcheck="false"><input type="password" data-k="fdbg" placeholder="디버그 토큰 (선택)" value="${esc(LS.get('fdbg', ''))}" autocomplete="off" spellcheck="false"></div>` : ''}<p class="small" style="margin:6px 0 0">${PROVS[pv][3]}에서 받아요</p>
+${pv === 'firebase' ? `<div class="jkey" style="margin-top:6px"><input data-k="fproj" placeholder="프로젝트 ID" value="${esc(LS.get('fproj', ''))}" autocomplete="off" spellcheck="false"></div><div class="jkey" style="margin-top:6px"><input data-k="fapp" placeholder="앱 ID (선택)" value="${esc(LS.get('fapp', ''))}" autocomplete="off" spellcheck="false"><input type="password" data-k="fdbg" placeholder="디버그 토큰 (선택)" value="${esc(LS.get('fdbg', ''))}" autocomplete="off" spellcheck="false"></div>` : ''}<p class="small" style="margin:6px 0 0">${PROVS[pv][3]}에서 받아요</p>`}
 <div class="h">모델</div><select data-k="model" style="width:100%;font:15px/1.4 inherit;padding:9px 10px;border:1px solid #E6E1F0;border-radius:11px;background:#fff;color:#221E2E">${modelsNow().map(([id, n]) => `<option value="${esc(id)}"${id === m ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
 ${won ? `<p class="small" style="margin:6px 0 0">진단 한 번에 약 ${won}원</p>` : ''}
 <div class="jrow" style="margin-top:12px"><div class="t"><small style="color:${aiSt ? (stOk ? '#2E7D57' : aiSt === '확인하는 중…' ? '#6F6981' : '#D2546E') : '#6F6981'};font-weight:700">${esc(aiSt || (own ? '저장됨 · 아직 확인 안 함' : '키를 넣어 주세요'))}</small></div><button class="b" data-a="aitest" ${canAI() ? '' : 'disabled'}>연결 테스트</button></div>
