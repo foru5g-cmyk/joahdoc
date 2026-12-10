@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.164
+// @version      0.3.165
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.164', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.165', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -425,7 +425,7 @@ async function sibJudgeAll(every = false, profOnly = false, force = false) { // 
         for (const rm of rooms) for (const b of String(rm.note || '').split('【').slice(1)) { const nm = b.split('】')[0].replace(/\s*[(（].*$/, '').trim(), body = b.split(/\n\s*【|\n\s*■/)[0]; if (nm.length >= 2 && /유저|\{\{user\}\}|ⓤ|PC/i.test(body) && /딸|아들|자녀|자식|아이|아기|출산|출생|태어|낳/.test(body) && !late.includes(nm) && !early.some(t => t.includes(nm))) late.push(nm); } // 조아 노트에 유저의 딸·아들·자녀·출생으로 적혔고 방 시작엔 없던 인물도 뺌(제작자가 처음부터 둔 아이는 둠)
         for (const x of who) if (!late.includes(x.n) && !early.some(t => t.includes(x.n)) && rooms.some(rm => String(rm.fix || '').includes(x.n))) late.push(x.n); // 조아 노트 고정 설정(사용자가 직접 씀)에 적혔고 방 시작엔 없던 인물 = 사용자가 넣은 인물이라 뺌
         for (let i = who.length - 1; i >= 0; i--) { if (late.includes(who[i].n)) { who.splice(i, 1); continue; } who[i].t = who[i].t.filter(y => !late.some(n => y.x.includes(n))); } }
-      if (who.length) { pf = { v: 3, at: Date.now(), rooms: rooms.length, who, title: String(todo[0]?.story?.name || todo[0]?.character?.name || '').slice(0, 60), pnAll: rooms.every(rm => rm.pn || rm.pns?.length), hero: String(todo[0]?.story?.name || todo[0]?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0], series: seriesOf(todo[0]), safe: 2, pcAll: rooms.length > 0 && rooms.every(rm => rm.pcs?.length), pm: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pm || rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), pns: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), usn: rooms.filter(rm => /세계관|시대|배경|조선|고려|현대\s*AU|AU|패러렐|평행|if\b|IF\b|아포칼립스|좀비|판타지|무협|사극/.test(rm.us || '')).length }; profs[k] = pf; LS.set('sibProf', capObj(profs, 20)); setTimeout(() => profSend(), 500); } } } /* 뽑자마자 올림 */
+      if (who.length) { pf = { v: 3, at: Date.now(), rooms: rooms.length, who, title: String(todo[0]?.story?.name || todo[0]?.character?.name || '').slice(0, 60), pnAll: rooms.every(rm => rm.pn || rm.pns?.length), hero: String(todo[0]?.story?.name || todo[0]?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0], series: seriesOf(todo[0]), safe: 2, pcAll: rooms.length > 0 && rooms.every(rm => rm.pcs?.length), pm: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pm || rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), pns: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), usn: rooms.filter(rm => /세계관|시대|배경|조선|고려|현대\s*AU|AU|패러렐|평행|if\b|IF\b|아포칼립스|좀비|판타지|무협|사극/.test(rm.us || '') || /세계관|시대|조선|고려|현대\s*AU|AU|패러렐|평행|아포칼립스|좀비|판타지|무협|사극/.test(rm.fix || '') /* 조아 고정 설정으로 바꾼 것도 */).length }; profs[k] = pf; LS.set('sibProf', capObj(profs, 20)); setTimeout(() => profSend(), 500); } } } /* 뽑자마자 올림 */
     const prof = (pf?.who || []).map(x => `▸${x.n}${x.r ? ' · 등장 ' + x.r + '방' : ''} · ` + x.t.map(y => y.x + (y.r ? `(${y.r}방)` : '')).join(' · ') + (x.odd ? ' · (평소와 달랐던 방: ' + x.odd + ' → 이런 모습은 찐빠 쪽)' : '')).join('\n');
     const voc = {}; for (const rm of rooms) { const seen = new Set(); for (const r of rm.xs) for (const m of String(r.b).matchAll(/["“「]\s*([가-힣]{2,4}|[A-Z][a-z]{2,11})\s*[,!?！？]/g)) seen.add(m[1]); seen.forEach(n => voc[n] = (voc[n] || 0) + 1); } // 여러 방에서 대사 첫머리로 불린 이름(콜사인·애칭)
     const calls = Object.entries(voc).filter(([n, c]) => c >= 3 && !/^(그래|아니|정말|뭐야|이봐|저기|여보|자기|오빠|언니|누나|형|씨발|젠장|제발|Hey|What|Yeah|Fuck|Shit|Come|Look|Please)$/i.test(n)).sort((a, b) => b[1] - a[1]).slice(0, 20);
