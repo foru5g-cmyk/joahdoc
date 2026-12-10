@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.126
+// @version      0.3.127
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.126', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.127', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -254,7 +254,7 @@ function toRs(list) { // 크랙 메시지 → 답 목록(다시 뽑은 답은 �
   return { rs, rerolled, base };
 }
 let sibBusy = false;
-const notePcs = raw => { const sec = (String(raw || '').match(/■\s*인물[^\n]*\n([\s\S]*?)(?=\n\s*■|$)/) || [])[1] || ''; return sec.split('【').slice(1).map(b => { const pf = (b.match(/프로필\s*[:：][^\n]*/) || [''])[0].replace(/^[^:：]*[:：]/, ''); return pf.split(/\s*·\s*/).some(x => /^(유저|사용자|user|pc|유저\s*[(（]\s*pc\s*[)）])$/i.test(x.trim())) ? [b.split('】')[0].trim(), ...(b.split(/\n\s*【/)[0].match(/「[^」\n]{1,12}」/g) || []).map(x => x.slice(1, -1))] : []; }).flat().flatMap(n => [n, n.replace(/\s*[(（].*$/, '')]).map(n => n.trim()).filter(n => n.length >= 1 && !/^(공주님?|아가|아기|애기|자기|여보|꼬맹이|토끼|baby|princess|honey)$/i.test(n)) /* 유저(PC) 칸에 적힌 이름 + 「」 호칭·별명도 유저 이름으로 봄(흔한 애칭은 빼고) */.filter((n, i, a) => a.indexOf(n) === i); };
+const notePcs = raw => { const sec = (String(raw || '').match(/■\s*인물[^\n]*\n([\s\S]*?)(?=\n\s*■|$)/) || [])[1] || '', cards = sec.split('【').slice(1).map(b => b.split('】')[0].replace(/\s*[(（].*$/, '').trim()); return sec.split('【').slice(1).map(b => { const me = b.split('】')[0].replace(/\s*[(（].*$/, '').trim(), other = n => cards.some(c => c !== me && c && (c === n || c.split(/\s+/).includes(n) || n.split(/\s+/).includes(c))); /* 유저 카드 「」 속에 다른 인물 이름이 있으면 별명 아님 */ const pf = (b.match(/프로필\s*[:：][^\n]*/) || [''])[0].replace(/^[^:：]*[:：]/, ''); return pf.split(/\s*·\s*/).some(x => /^(유저|사용자|user|pc|유저\s*[(（]\s*pc\s*[)）])$/i.test(x.trim())) ? [b.split('】')[0].trim(), ...(b.split(/\n\s*【/)[0].split('\n').filter(l => !/→/.test(l)).join('\n').match(/「[^」\n]{1,12}」/g) || []).map(x => x.slice(1, -1)).filter(n => !other(n))] : []; }).flat().flatMap(n => [n, n.replace(/\s*[(（].*$/, '')]).map(n => n.trim()).filter(n => n.length >= 1 && !/^(공주님?|아가|아기|애기|자기|여보|꼬맹이|토끼|baby|princess|honey)$/i.test(n)) /* 유저(PC) 칸에 적힌 이름 + 「」 호칭·별명도 유저 이름으로 봄(흔한 애칭은 빼고) */.filter((n, i, a) => a.indexOf(n) === i); };
 async function readRoom(id) { // 방 전체 글(최신부터 60개씩 넘김 · 최대 1200개)
   const list = []; let cur = '', n = 0;
   do { const mu = id + '/messages?limit=60' + (cur ? '&cursor=' + encodeURIComponent(cur) : ''), j = await api(mu).catch(() => new Promise(r => setTimeout(r, 1500)).then(() => api(mu))); list.push(...(j?.data?.messages || j?.data || [])); cur = j?.data?.hasNext ? j.data.nextCursor || '' : ''; if (!n && !cur && list.filter(m => m.role === 'assistant').length < SIB_TURNS) break; } while (cur && ++n < 20);
@@ -1254,7 +1254,7 @@ function modelStats(only) {
 }
 
 /* ---------- 화면 ---------- */
-const COL = { 양식: '#C0569A', 급호감: '#D9668F', 강압: '#B5476B', 되묻기: '#5E9E6E', 상태창: '#B9873A', 이모티콘: '#D99A2B', 사건: '#E5675A', 질문: '#E0883A', 어미: '#5B8DEF', 반복: '#9A6B4F', 음침: '#6E6A7C', 외국어: '#2BA39B', 시점: '#3F5F8A', 문체: '#3E8FA8', 검열: '#4F4F4F', 표독: '#D2546E', 호칭: '#4C9BC9', 대행: '#D07A3A', 모순: '#9C8B1E', 고착: '#6B7F99', 어휘: '#C0507A', 급전개: '#E0564A', 캐붕: '#A8324F', 사칭: '#B04A4A', 이름: '#3A86B8', 외형: '#A0782C', 서사: '#5A7A3A', 끊김: '#7C8A99', 기타: '#A9A4B5' };
+const COL = { 양식: '#C0569A', 급호감: '#B82E8A', 강압: '#B5476B', 되묻기: '#5E9E6E', 상태창: '#B9873A', 이모티콘: '#D99A2B', 사건: '#E5675A', 질문: '#B85C2E', 어미: '#5B8DEF', 반복: '#9A6B4F', 음침: '#6E6A7C', 외국어: '#2BA39B', 시점: '#3F5F8A', 문체: '#2E8AB8', 검열: '#4F4F4F', 표독: '#B82E45', 호칭: '#4C9BC9', 대행: '#87631D', 모순: '#9C8B1E', 고착: '#5366C6', 어휘: '#962C73', 급전개: '#963D2C', 캐붕: '#871D52', 사칭: '#871D1D', 이름: '#2E5CB8', 외형: '#75871D', 서사: '#5A7A3A', 끊김: '#7C8A99', 기타: '#A9A4B5' };
 const JCAT = { 급전개: '급전개', 캐붕: '캐붕', 강압: '강압', 사칭: '사칭', 이름: '이름', 외형: '외형', 설정: '모순', '깨진 글': '외국어', '서사 무시': '서사', 문체: '문체', 양식: '양식', '빈 답': '외국어', 외국어: '외국어', 말투: '어미' }; // 방 전체 판정 종류 → 버릇 칸(색·통계)
 const col = k => COL[k] || '#A9A4B5';
 const pill = (k, extra = '') => `<span class="pl" style="--c:${col(k)}">${esc(CATS[k] || k)}${extra}</span>`;
