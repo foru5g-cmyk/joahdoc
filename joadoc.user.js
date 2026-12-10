@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.120
+// @version      0.3.121
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.120', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.121', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -373,7 +373,7 @@ function profInput(rooms) { // 인물마다 방 번호별 대사·지문
   return { who: who.map(([n, x]) => [n, x.rs.length]), text: who.map(([n, x]) => `▸${n} · 등장 ${x.rs.length}방\n` + spread(x.rs, 16).map(([ri, q, j]) => `  ${ri}방: ${q.map(t => '「' + t + '」').join(' ')}${j.length ? ' / 지문: ' + j.join(' ') : ''}`).join('\n')).join('\n') };
 }
 const JUDGE_TOP = 10; // 방 전체 판정은 턴 많은 방 10개만 AI로(돈) · 나머지는 누를 때만
-async function sibJudgeAll(every = false, profOnly = false) { // profOnly = 내 인물 모습만 뽑고 방 판정은 안 함(AI 한 번)
+async function sibJudgeAll(every = false, profOnly = false, force = false) { // force = 판정 끝난 방도 다시(새로 볼 방이 없을 때 한 번 더 누르면) // profOnly = 내 인물 모습만 뽑고 방 판정은 안 함(AI 한 번)
   const k = charKey(); if (!k || sibJudge || sibBusy || !canAI()) return;
   const say = t => { const was = !!sibJudge; sibJudge = t; const els = was && t ? pop.querySelectorAll('[data-jstat]') : []; if (els.length) els.forEach(el => el.textContent = t); else if (open) render(); }; // 진행 숫자만 바꿈(통째로 다시 그리면 스크롤이 끊김)
   say('보관함 방 모으는 중…');
@@ -381,7 +381,7 @@ async function sibJudgeAll(every = false, profOnly = false) { // profOnly = 내 
   try {
     const mine = []; let cur = '', n = 0;
     do { const u = '?limit=40' + (cur ? '&cursor=' + encodeURIComponent(cur) : ''), j = await api(u).catch(() => new Promise(r => setTimeout(r, 1500)).then(() => api(u))).catch(() => null); if (!j) break; /* 목록 한 쪽이 끊겨도(Failed to fetch) 판정 전체를 멈추지 않고 받은 만큼으로 이어 감 */ for (const ch of j?.data?.chats || []) if (ch.story?._id === k || ch.character?._id === k) mine.push(ch); cur = j?.data?.nextCursor; } while (cur && ++n < 80 && charKey() === k);
-    const all = LS.get('sibJudge', {}), done = all[k] || {}, tried = LS.get('sibTried', {}), todo = mine.filter(ch => { const at = Date.parse(ch.messagedAt || ch.updatedAt) || 0; return done[ch._id]?.at !== at && tried[ch._id] !== at; }); // 새 대화 없으면 다시 안 봄
+    const all = LS.get('sibJudge', {}), done = all[k] || {}, tried = LS.get('sibTried', {}), todo = mine.filter(ch => { const at = Date.parse(ch.messagedAt || ch.updatedAt) || 0; return force || (done[ch._id]?.at !== at && tried[ch._id] !== at); }); // 새 대화 없으면 다시 안 봄
     const clues = (LS.get('clue', {})[k] || []).map(x => x.w), rooms = [];
     const known = [...new Set([...(LS.get('sibProf', {})[k]?.who || []).map(x => x.n), String(todo[0]?.story?.name || todo[0]?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0]].filter(n => n && n.length >= 2))]; // 이름 카드 없는 방에서 찾을 이름(지난 평균 모습 인물 + 주인공)
     let rd0 = 0; const readOne = async ch => { // 먼저 다 읽음(인물별 평균은 방 전부에서) · 4방씩 같이
@@ -457,7 +457,7 @@ async function sibJudgeAll(every = false, profOnly = false) { // profOnly = 내 
       fin++; prog(); all[k] = capObj(done, 300); if (fin === rooms.length || fin % 5 === 0) LS.set('sibJudge', capObj(all, 20)); // 캐릭터 20개까지 · 5방마다·끝에만 저장(방마다 통째로 쓰던 것)
     };
     prog(); for (let i = 0; i < rooms.length; i += 6) { if (charKey() !== k) return; await Promise.all(rooms.slice(i, i + 6).map(one)); } // 6방씩 · AI 동시 호출은 slot이 8개로 막음
-    LS.set('sibTried', capObj(tried, 3000)); say(''); toast(todo.length ? `${rooms.length}개 방 판정 · 찐빠 의심 ${bad}${fail ? ` · 못 본 조각 ${fail}(${Object.entries(failWhy).map(([w, n]) => w + ' ' + n).join(' · ')}) · 다시 누르면 그 방만 다시 봐요` : ''}` : (LS.get('sibProf', {})[k]?.title ? '인물 모습을 뽑았어요 · 새로 판정할 방은 없어요' : '새로 볼 방이 없어요'));
+    LS.set('sibTried', capObj(tried, 3000)); say(''); toast(todo.length ? `${rooms.length}개 방 판정 · 찐빠 의심 ${bad}${fail ? ` · 못 본 조각 ${fail}(${Object.entries(failWhy).map(([w, n]) => w + ' ' + n).join(' · ')}) · 다시 누르면 그 방만 다시 봐요` : ''}` : (unsent.length ? `옛 방 ${unsent.length}개 읽어서 모델·숫자 올렸어요 · ` : '') + '새 대화 있는 방이 없어요 · 15초 안에 한 번 더 누르면 끝난 방도 다시 판정해요(AI 씀)'); if (!todo.length) sibJudgeAll.noAt = Date.now();
   } catch (e) { console.error('[조아닥] 방 판정 실패', e); say(''); toast('방 판정 실패 · ' + (e.message || '')); }
 }
 const sibAIv = id => (peek('sibJudge', {})[charKey()] || {})[id];
@@ -1744,7 +1744,7 @@ pop.addEventListener('click', async e => {
     if (!canAI()) { toast('AI가 연결 안 됐어요 · 설정에서 키나 구독을 먼저 연결해 주세요'); return; }
     if (sibJudge) { toast('이미 하고 있어요 · ' + sibJudge); return; }
     if (sibBusy) { toast('같은 캐릭터 방을 모으는 중이에요 · 끝나면 바로 시작해요'); const k = charKey(), w = (n = 0) => { if (charKey() !== k) return; if (sibBusy && n < 40) { setTimeout(() => w(n + 1), 3000); return; } sibJudgeAll(); }; w(); return; }
-    sibJudgeAll();
+    sibJudgeAll(false, false, Date.now() - (sibJudgeAll.noAt || 0) < 15000); sibJudgeAll.noAt = 0;
   }
   else if (a === 'peerview') { view = 'peer'; peerWho = ''; peerQ = false; myEdit = false; profSend(); peerLoad(60e3); pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'peerwho') peerWho = peerWho === v ? '' : v; else if (a === 'pmtog') peerModels.on = !peerModels.on;
