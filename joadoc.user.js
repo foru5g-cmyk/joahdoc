@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.29
+// @version      0.3.30
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.29', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.30', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -359,7 +359,7 @@ async function sibJudgeAll(every = false) {
       for (const rm of rooms) for (const x of rm.hts || []) if (usual[x.n] && Math.abs(x.h - usual[x.n]) >= 3 && !rm.fx.some(f => f.t === x.t && f.k === '외형')) rm.fx.push({ t: x.t, k: '외형', who: x.n, q: `키 ${x.h}cm(보통 ${usual[x.n]}cm)` });
     }
     const profs = LS.get('sibProf', {}); let pf = profs[k];
-    if ((rooms.length >= 5 || (!pf && rooms.length >= 2)) && !(pf?.v === 3 && Date.now() - pf.at < 6 * 3600e3)) { /* 6시간 안에 뽑은 평균 모습은 다시 안 뽑음(오래 걸림) */ const pi = profInput(rooms); if (pi.who.length) { say(`인물별 평균 모습 뽑는 중… 방 ${rooms.length}개 · 인물 ${pi.who.length}명`);
+    if ((rooms.length >= 5 || ((!pf || !pf.pns) && rooms.length >= 2)) && !(pf?.v === 3 && pf.pns && Date.now() - pf.at < 6 * 3600e3)) { /* 옛 판에서 뽑은 평균 모습(pns 없음)은 랙시들 통계에 못 올리니 방 2개만 새로 봐도 다시 뽑음 */ /* 6시간 안에 뽑은 평균 모습은 다시 안 뽑음(오래 걸림) */ const pi = profInput(rooms); if (pi.who.length) { say(`인물별 평균 모습 뽑는 중… 방 ${rooms.length}개 · 인물 ${pi.who.length}명`);
       const heroes = Object.entries(profs).filter(([kk, p]) => kk !== k && p.hero && p.series && p.series === seriesOf(todo[0]) &&pi.who.some(([n]) => n === p.hero)).map(([, p]) => (h => h && `▸${p.hero} · ` + h.t.map(y => y.x).join(' · '))(p.who.find(x => x.n === p.hero))).filter(Boolean); // 그 인물이 주인공인 다른 작품의 평균 모습
       const o = jparse(await askAI(PROF_SYS, (heroes.length ? '[주인공일 때 모습 · 그 인물이 주인공인 다른 작품 방들에서 뽑은 것]\n' + heroes.join('\n') + '\n\n' : '') + (clues.length ? '[제작자 프롬 단서]\n' + clues.join('\n') + '\n\n' : '') + `[방 ${rooms.length}개]\n` + pi.text).catch(() => 'null'));
       const seen = Object.fromEntries(pi.who), who = (Array.isArray(o?.who) ? o.who : []).filter(x => x?.n).slice(0, 16).map(x => ({ n: String(x.n).slice(0, 20), r: seen[x.n] || 0, t: (Array.isArray(x.t) ? x.t : []).filter(y => y?.x).slice(0, 6).map(y => ({ x: String(y.x).slice(0, 80), r: Array.isArray(y.rs) ? new Set(y.rs.map(Number).filter(n => n >= 1 && n <= rooms.length)).size : 0 })).sort((a, b) => b.r - a.r) /* 방 번호를 받아 코드가 셈(AI가 쓴 숫자는 믿지 않음) */, odd: String(x.odd || '').slice(0, 160) }));
@@ -761,11 +761,11 @@ function peerProf(only) { // 랙시들 평균 모습: 인물 이름으로 묶음
   return Object.values(by).filter(x => x.c >= 2).sort((a, b) => b.c - a.c).slice(0, 12).map(x => ({ ...x, t: spread([...new Set(x.t)], 10) })); // 두 명 넘게 본 인물만
 }
 let peerBusy = false;
-async function peerLoad() { // 6시간에 한 번
-  const k = peerKey(), all = LS.get('peer', {}); if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < 6 * 3600e3) return;
+async function peerLoad(gap = 30 * 60e3) { // 30분에 한 번 · 랙시들 비교 화면을 열 땐 1분 지났으면 바로
+  const k = peerKey(), all = LS.get('peer', {}); if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < gap) return;
   peerBusy = true;
   try { const rows = await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => []); const pr = await gq('prof', `select E where A = '${k}' and B != 'd${hash(LS.get('pid', '-'))}' order by C desc limit 20`).catch(() => []); // 내가 올린 건 빼고
-    all[k] = { at: Date.now(), rows: rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]), profs: pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => String(z).slice(0, 60)).slice(0, 6)]).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean) }; LS.set('peer', capObj(all, 30)); if (open) render(); } catch (_) { all[k] = { at: Date.now() - 5 * 3600e3, rows: all[k]?.rows || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 1시간 뒤 다시
+    all[k] = { at: Date.now(), rows: rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]), profs: pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => String(z).slice(0, 60)).slice(0, 6)]).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean) }; LS.set('peer', capObj(all, 30)); if (open) render(); } catch (_) { all[k] = { at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 5분 뒤 다시(받아 둔 건 그대로)
   peerBusy = false;
 }
 let peerWho = '', peerQ = false; // 랙시들 비교 화면에서 펼친 인물 · ? 설명
@@ -1496,7 +1496,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'fixq') fixOpen = !fixOpen;
   else if (a === 'sibscan') scanSibs(true);
   else if (a === 'sibjudge') sibJudgeAll();
-  else if (a === 'peerview') { view = 'peer'; peerWho = ''; peerQ = false; pop.querySelector('.bd').scrollTop = 0; }
+  else if (a === 'peerview') { view = 'peer'; peerWho = ''; peerQ = false; peerLoad(60e3); pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'peerwho') peerWho = peerWho === v ? '' : v;
   else if (a === 'peerq') peerQ = !peerQ; else if (a === 'sibjudgeall') sibJudgeAll(true);
   else if (a === 'sibview') { view = 'sib'; sibQ = false; pop.querySelector('.bd').scrollTop = 0; }
