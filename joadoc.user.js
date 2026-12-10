@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.42
+// @version      0.3.43
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.42', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.43', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1416,7 +1416,7 @@ function hourLines(bk, sel = -1, day = 0) { // bk = { 날짜시: { n 답 수, b 
   const all = sum(inDay), atH = sum(dh => inDay(dh) && dh % 100 === hh), lines = [];
   const t3 = Object.entries(atH.k).filter(([c, x]) => c !== '모순' && !/^낱/.test(c) && x >= 2 && x / Math.max(1, atH.n) >= 0.1).sort((x, y) => y[1] - x[1]).slice(0, 3); // 한 번 나온 건 내세우지 않음(막대는 낮은데 글만 「많다」가 됨)
   if (hh !== h) lines.push(`지금 ${h}시 기록은 조금 뒤에 올라와요 · 가장 최근 ${hh}시를 보여 줘요`);
-  lines.push(atH.n < 5 ? `${hh}시는 기록이 적어요(답 ${atH.n}개)` : t3.length ? `<b>${!day && hh === nowH ? '지금 ' : ''}${hh}시 가장 많은 찐빠</b><span class="small"> · 답 ${atH.n}개</span><div class="pls" style="margin-top:6px">${t3.map(([c, x]) => pill(c, ' ' + pc(x / atH.n))).join('')}</div>` : `${hh}시엔 찐빠가 거의 없어요 👍<span class="small"> · 답 ${atH.n}개 중 ${atH.b}개</span>`);
+  lines.push(atH.n < 5 ? `${hh}시는 기록이 적어요(답 ${atH.n}개)${!day && nowH - hh < 6 ? ' · 아직 모이는 중' : ''}` : t3.length ? `<b>${!day && hh === nowH ? '지금 ' : ''}${hh}시 가장 많은 찐빠</b><span class="small"> · 답 ${atH.n}개${!day && nowH - hh < 6 ? ' · 아직 모이는 중' : ''}</span><div class="pls" style="margin-top:6px">${t3.map(([c, x]) => pill(c, ' ' + pc(x / atH.n))).join('')}</div>` : `${hh}시엔 찐빠가 거의 없어요 👍<span class="small"> · 답 ${atH.n}개 중 ${atH.b}개</span>`);
   const rec = sum(dh => dh >= dhOf(now - 3 * 36e5)), hot = day || h !== nowH || rec.n < 5 || all.n < 20 ? [] : Object.entries(rec.k).filter(([c]) => c !== '모순' && !/^낱/.test(c)).map(([c, x]) => [c, x / rec.n, (all.k[c] || 0) / all.n]).filter(([, x, y]) => x >= 0.2 && x >= y * 1.5).sort((x, y) => y[1] - x[1]).slice(0, 2);
   if (hot.length) lines.push(`<b style="color:#D2546E">최근 3시간 오늘 평소보다 많이 튀어요</b> · ${hot.map(([c, x, y]) => `${CATS[c]} ${pc(x)}(오늘 ${pc(y)})`).join(' · ')}`);
   const bars = Array.from({ length: 24 }, (_, i) => { const o = sum(dh => inDay(dh) && dh % 100 === i); return `<button class="${i === hh ? 'now' : ''}" data-a="hsel" data-v="${i}" style="height:${o.n >= 5 ? Math.max(8, Math.round(100 * o.b / o.n)) : 3}%" aria-label="${i}시 ${o.n >= 5 ? '찐빠 ' + pc(o.b / o.n) : '기록 적음'}"></button>`; }).join('');
