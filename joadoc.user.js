@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.57
+// @version      0.3.58
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.57', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.58', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -885,10 +885,10 @@ async function peerLoad(gap = 30 * 60e3) { // 30분에 한 번 · 랙시들 비�
   peerBusy = false; if (open && view === 'peer') render();
 }
 let peerWho = '', peerQ = false; // 랙시들 비교 화면에서 펼친 인물 · ? 설명
-const PEER_NOTE = '<b>같은 작품끼리만</b> 모아요 · 크랙 스토리(캐릭터) 하나가 한 묶음 · 이름이 비슷해도 다른 작품이면 따로예요<br><b>방</b> = 20답 넘은 방마다 한 번 · <b>랙시</b> = 기기 수(방이 몇 개든 1명 · 나도 셈)<br><b>통계로만 써요</b> · 올라가는 건 서술 숫자 · 모델 · 인물 특징 줄뿐 · <b>유저 캐릭터 이름은 안 올려요</b>(조아 노트의 유저(PC)·프로필·유저노트 이름은 알아서 빼고, 조아와 연동된 방은 그대로 믿고, 아니면 화면 맨 위에서 내 캐릭터 이름을 한 번 확인받아요 · 그 전엔 주인공 모습만 보태요)<br><b>제작자 프롬·대사·지문·유저노트는 아예 안 올라가요</b> · 서버에 없어서 조아닥 관리자도 볼 수 없어요 · 누가 올렸는지도 안 남아요(기기 표시는 무작위 글자)<br><b>내 것</b> = 내 방들에서 뽑은 인물 모습 · 「뽑기」를 누르면 뽑고 방에 들어갈 때 올라가요 · 랙시 수엔 내 건 안 세요 · 유저노트로 세계관을 바꾼 방이 많으면 안 올려요 · 설정 「통계에 보태기」를 끄면 아무것도 안 올라가요 · 내가 올린 캐릭터성은 유저 PC 「고치기」에서 지울 수 있어요';
+const PEER_NOTE = '<b>같은 작품끼리만</b> 모아요 · 크랙 스토리(캐릭터) 하나가 한 묶음 · 이름이 비슷해도 다른 작품이면 따로예요<br><b>방</b> = 20답 넘은 방마다 한 번 · <b>랙시</b> = 기기 수(방이 몇 개든 1명 · 나도 셈)<br><b>통계로만 써요</b> · 올라가는 건 서술 숫자 · 모델 · 인물 특징 줄뿐 · <b>유저 캐릭터 이름은 안 올려요</b>(조아 노트의 유저(PC)·프로필·유저노트 이름은 알아서 빼고, 조아와 연동된 방은 그대로 믿고, 아니면 화면 맨 위에서 내 캐릭터 이름을 한 번 확인받아요 · 그 전엔 주인공 모습만 보태요)<br><b>제작자 프롬·대사·지문·유저노트는 아예 안 올라가요</b> · 서버에 없어서 조아닥 관리자도 볼 수 없어요 · 누가 올렸는지도 안 남아요(기기 표시는 무작위 글자)<br><b>내 것</b> = 내 방들에서 뽑은 인물 모습 · AI가 연결돼 있으면 알아서 뽑아서 올려요 · 랙시 수에 나도 들어가요 · 유저노트로 세계관을 바꾼 방이 많으면 안 올려요 · 설정 「통계에 보태기」를 끄면 아무것도 안 올라가요 · 내가 올린 캐릭터성은 유저 PC 「고치기」에서 지울 수 있어요';
 const PEER_L = [['지문 비율', '%', '지문 많음', '대사 많음', 1], ['지문 한 문장', '자', '긺', '짧음', 2], ['낱말 다양함', '%', '풍부', '버석', 3], ['답 길이', '자', '긺', '짧음', 0], ['어긋난 답', '%', '많음', '적음', 4]];
 function peerCalc() { // 서술 숫자: 이 방과 랙시들 평균 · 줄마다 [이름, 단위, 이 방, 평균, 말(비슷·버석…), 나쁜 쪽인지]
-  const pe = peek('peer', {})[peerKey()] || {}, rows = pe.rows || [], n = rows.reduce((a, x) => a + x[1], 0), np = (pe.profs || []).length, cm = S?.rs[S.rs.length - 1]?.m, me = S && (roomNums(S.rs.filter(r => r.m === cm)) || null);
+  const pe = peek('peer', {})[peerKey()] || {}, rows = Object.values((pe.rows || []).filter(x => /\.v4\s*$/.test(String(x[0]))).reduce((o, x) => { const k = String(x[0]).trim(), r = o[k] || (o[k] = [k, 0, 0, 0, 0, 0, 0]); x.slice(1).forEach((v, i) => r[i + 1] += Number(v) || 0); return o; }, {})), n = /* 예전 판에서 받아 둔 옛 줄(.v3)은 빼고 · 같은 모델 줄은 하나로 합침(울트라챗이 두 줄로 뜨던 것) */ rows.reduce((a, x) => a + x[1], 0), np = (pe.profs || []).length, cm = S?.rs[S.rs.length - 1]?.m, me = S && (roomNums(S.rs.filter(r => r.m === cm)) || null);
   const same = rows.filter(x => x[0] === cm + '.v4'), sn = same.reduce((a, x) => a + x[1], 0), use = sn >= PEER_MIN ? same : rows, un = sn >= PEER_MIN ? sn : n; // 같은 모델 방이 모였으면 그 모델끼리 견줌
   const avg = i => use.reduce((a, x) => a + x[2 + i], 0) / un, ok = n >= PEER_MIN;
   const L = !ok ? [] : PEER_L.map(([t, u, hi, lo, i]) => { const a = avg(i), b = me?.[i], d = b == null ? '' : i === 4 ? (b >= a + 10 ? hi : b <= a - 10 ? lo : '비슷') : (b >= a * 1.2 ? hi : b <= a * 0.83 ? lo : '비슷'); return [t, u, b, Math.round(a), d, i === 4 ? d === hi : d === lo && i >= 2, i]; });
