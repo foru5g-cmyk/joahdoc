@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.64
+// @version      0.3.65
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.64', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.65', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -35,7 +35,7 @@ function chatId() {
   return m ? m[1] : null;
 }
 const charKey = () => (location.pathname.match(/^\/(?:characters|stories)\/([^/?#]+)\//) || [])[1] || '';
-const JJIN = ['모순', '표독', '호칭', '어미', '외국어', '시점', '급호감', '강압', '양식', '문체', '기타', '급전개', '캐붕', '사칭', '이름', '외형', '서사'], HOUR_K = [...JJIN, '검열'] /* 시간대는 찐빠만(같은 이모티콘·상태창 같은 굳은 버릇은 늘 나와서 뺌) */, SIB_MIN = 5, SIB_MAX = 10, SIB_KEEP = 20, SIB_TURNS = 30, SIB_BAD = 0.3, SIB_PART = 15, SIBK = 'sib5';
+const JJIN = ['모순', '표독', '호칭', '어미', '외국어', '시점', '급호감', '강압', '양식', '문체', '기타', '급전개', '캐붕', '사칭', '이름', '외형', '서사', '끊김'], HOUR_K = [...JJIN.filter(k => k !== '기타'), '검열'] /* 시간대는 찐빠만(같은 이모티콘·상태창 같은 굳은 버릇은 늘 나와서 뺌) */, SIB_MIN = 5, SIB_MAX = 10, SIB_KEEP = 20, SIB_TURNS = 30, SIB_BAD = 0.3, SIB_PART = 15, SIBK = 'sib5';
 const memoLS = {}; // 읽기 전용 · localStorage 글이 그대로면 다시 JSON을 안 풂
 const peek = (k, d) => { let raw = null; try { raw = localStorage.getItem('joadoc:' + k); } catch (_) {} if (!raw) return d; const m = memoLS[k]; if (m && m.raw === raw) return m.v; try { const v = JSON.parse(raw); memoLS[k] = { raw, v }; return v; } catch (_) { return d; } };
 const sibAll = () => { const k = charKey(); return k ? Object.entries(peek(SIBK, {})[k] || {}).filter(([id]) => id !== S?.c).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)) : []; }; // 최근 대화 순
@@ -108,14 +108,14 @@ const quotes = t => [...t.matchAll(/["“「『]([^"”」』\n]{1,300})["”」
 /* ---------- 낱말로 먼저 보기 (공짜 · AI 진단 전에도 돌아감) ---------- */
 const CATS = {
   사건: '뜬금 사건', 질문: '양자택일 끝맺음', 어미: '어미 붕괴', 반복: '앞 답 되풀이', 음침: '음침한 암시', 외국어: '외국어 튐', 시점: '시점 튐',
-  표독: '말투가 날 섬', 호칭: '호칭이 바뀜', 대행: '유저 대신 씀', 모순: '설정과 어긋남', 고착: '같은 틀 반복', 어휘: '거슬리는 낱말', 이모티콘: '같은 이모티콘', 되묻기: '되묻기', 급호감: '개연성 없는 호감', 강압: '갑자기 강압적', 상태창: '상태창 굳음', 양식: '양식 깨짐', 문체: '문체 찐빠', 검열: '검열(영어로 바뀜)', 급전개: '급전개', 캐붕: '캐릭터 붕괴', 사칭: '유저 사칭', 이름: '이름 틀림', 외형: '외형 틀림', 서사: '서사 어긋남', 기타: '기타',
+  표독: '말투가 날 섬', 호칭: '호칭이 바뀜', 대행: '유저 대신 씀', 모순: '설정과 어긋남', 고착: '같은 틀 반복', 어휘: '거슬리는 낱말', 이모티콘: '같은 이모티콘', 되묻기: '되묻기', 급호감: '개연성 없는 호감', 강압: '갑자기 강압적', 상태창: '상태창 굳음', 양식: '양식 깨짐', 문체: '문체 찐빠', 검열: '검열(영어로 바뀜)', 급전개: '급전개', 캐붕: '캐릭터 붕괴', 사칭: '유저 사칭', 이름: '이름 틀림', 외형: '외형 틀림', 서사: '서사 어긋남', 끊김: '답이 중간에 끊김', 기타: '기타',
 };
 const EV_W = /문[을이] ?(?:벌컥|쾅|박차|부수|거칠게)|사이렌|비명|총성|총소리|폭발|굉음|습격|쳐들어|들이닥|침입|전쟁|소집|출정|피투성이|쓰러졌/; // 센 사건 낱말
 const RE_EVENT = new RegExp('(갑자기|그때|그 순간|별안간|느닷없이|난데없이|돌연)[^.!?\\n]{0,40}(' + EV_W.source + ')');
 const RE_GLOOM = /(불길한|섬뜩|소름이 끼치|서늘한 예감|누군가[^.!?\n]{0,8}(지켜보|노려보|훔쳐보)|그림자가 드리|피 냄새|비릿한 냄새)/;
 const FX = '一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ', RE_MIX = new RegExp(`[가-힣][${FX}]|[${FX}][가-힣]`), RE_RUN = new RegExp(`[${FX}]{2,}`); // 섞임(한글에 붙음) · 떨어진 외국어 낱말
 const DUP_OK = /^(천천|조금|점점|아주|너무|계속|자꾸|살짝|제발|빨리|어서|하나|싫어|안돼|그래|정말|진짜|아니|잠깐|여기|저기|자기|아가|아기|하아|흐읏|으응|아앗|흐윽|으읏)$/;
-const dupWord = t => { for (const x of unQ(String(t).replace(/```[\s\S]*?```/g, '')).matchAll(/(?<![가-힣])([가-힣]{2,4}) \1(?![가-힣])/g)) if (!/[히게이리]$/.test(x[1]) && !DUP_OK.test(x[1])) return x[0]; return ''; }; // 「가는 가는 발목」처럼 지문에 같은 낱말이 붙어 두 번(서버 튐) · 「천천히 천천히」 같은 강조는 뺌
+const dupWord = t => { const u = unQ(String(t).replace(/```[\s\S]*?```/g, '')); for (const x of u.matchAll(/(?<![가-힣])([가-힣]{2,4}) \1(?![가-힣])/g)) if (!/[히게이리다요야네죠]$/.test(x[1]) && !DUP_OK.test(x[1]) && !/^\s*[▸▶•·\-—>\[［【#]/.test(u.slice(u.lastIndexOf('\n', x.index) + 1))) return x[0]; return ''; }; // 「가는 가는 발목」처럼 지문에 같은 낱말이 붙어 두 번(서버 튐) · 강조(천천히 천천히)·감탄(미쳤다 미쳤다)·목록 줄(SNS 댓글)은 뺌
 const truncEnd = b => { const t = String(b).replace(/```[\s\S]*?```/g, '').trim().replace(/[*_~\s"”」』❞)）]+$/, ''), L = t.split('\n').pop(); if (L.trim().length < 20 || /[｜|［\[\]【】#※>•·:：→]|^\s*-|[\u{1F300}-\u{1FAFF}☀-➿]/u.test(L)) return ''; /* 끝줄이 상태창·장소·메모 줄이면 끊김 아님 */ return t.length > 200 && /[가-힣]$/.test(t) && !/[다요까지네죠라어아야게고나니래데걸군며서듯음함냐자오소세랴해봐줘와워져써돼쳐든만]$/.test(t) ? t.slice(-16) : ''; }; // 「도망갈 틈을 주지 않」처럼 문장 중간에서 답이 끊김
 const unQ = t => String(t).replace(/["“「『][^"”」』\n]*["”」』]/g, ' '); // 대사(따옴표 속) 뺀 지문
 const foreignIn = t => { t = String(t).replace(/[(（][一-鿿\s·,]+[)）]/g, ''); return RE_MIX.test(t) || RE_RUN.test(unQ(t)); }; // 한자 병기(劍氣)·시각(丑時)은 외국어 튐 아님
@@ -175,7 +175,7 @@ function baseOf(rs) {
     box: (() => { const c = {}; for (const r of rs) for (const [k, v] of Object.entries(r.box)) (c[k] ||= []).push(v); const o = {}; for (const [k, vs] of Object.entries(c)) if (vs.length >= 5) o[k] = new Set(vs).size / vs.length; return o; })(),
   };
 }
-function judge(r, prev, prev2, base) {
+function judge(r, prev, prev2, base, all) { // all = 방 전체 기준(앞쪽 답은 base가 없음)
   const out = [], last = r.ss[r.ss.length - 1] || '';
   // 사건·음침은 글자로 안 잡음(낱말만으론 자연스러운 사건인지 모름 · AI 진단이 흐름·장르를 보고 판단)
   // 양자택일은 최근 3답 중 2번 이상 · 질문 끝맺음은 3답 연속일 때만(한 번은 버릇 아님)
@@ -185,15 +185,15 @@ function judge(r, prev, prev2, base) {
   if (prev) { const a = new Set(prev.ss.filter(s => s.length > 8)), b = r.ss.filter(s => s.length > 8); if (b.length >= 3 && b.filter(s => a.has(s)).length / b.length >= 0.45) out.push('반복'); }
   if (base && base.외국어 < 0.1 && foreignIn(r.b)) out.push('외국어');
   if (dupWord(r.b) && !out.includes('외국어')) out.push('외국어'); // 같은 낱말 겹침도 글자 튐
-  if (truncEnd(r.b)) out.push('기타'); // 답이 문장 중간에서 끊김(숨은 메모 뺀 본문으로)
+  if (truncEnd(r.b)) out.push('끊김'); // 답이 문장 중간에서 끊김(숨은 메모 뺀 본문으로)
   if (base && ((base.ital >= 0.8 && !hasItal(r) && narr(clean(r.raw || r.b)).replace(/\s/g, '').length > 60) || (base.trans >= 0.8 && /["“][A-Za-z]/.test(clean(r.raw || r.b)) && !hasTrans(r)))) out.push('양식'); // 잘 되던 양식이 갑자기 깨짐(이 방이 늘 쓰던 것만)
   if (base && prev && ((base.emo >= 0.8 && ![r, prev].some(x => EMO_RE.test(x.b))) || (base.inner >= 0.8 && ![r, prev].some(x => INNER_RE.test(narr(x.b)))) || (base.hud >= 0.8 && boxLines(clean(r.raw || r.b)).length < 2 && !out.includes('양식')))) out.push('양식'); // 늘 나오던 이모지·속마음(두 답 연속 없음)·상태창(한 답만 없어도)이 끊김
   if (base && base.body < 0.3 && prev && prev2 && [r, prev, prev2].every(x => bodyN(x) >= 6 && !SEX_RE.test(String(x.b)) && !SEX_RE.test(String(x.u || '')))) out.push('고착'); // 여태 몸 묘사가 드물던 방인데(관계 장면 빼고) 세 답 내리 가득 = 같은 묘사 되풀이
-  if (base && base.시점 < 0.5 && (narr(r.b).match(RE_FP) || []).length >= 3) out.push('시점');
+  if (base && base.시점 < 0.5 && (narr(r.b).replace(/[(（][^)）\n]*[)）]/g, '').match(RE_FP) || []).length >= 3) out.push('시점'); // 「**이름**｜ (대사)」처럼 괄호로 쓴 대사·속말은 지문 아님
   if (prev && echoQ(r) && (echoQ(prev) || (prev2 && echoQ(prev2)))) out.push('되묻기');
-  { const e = engRate(r.b); if ((r.b.replace(/s/g, '').length > 80 && e > 0.8 && (!base || e > base.eng + 0.25)) || (r.b.length < 600 && REFUSE_RE.test(r.b) && (!base || base.eng < 0.5))) out.push('검열'); } // 한글로 쓰던 방의 답이 통째로 갑자기 영어 · 거절 문구
+  { const nb = r.b.replace(/!?\[[^\]\n]*\]\([^)\s]*\)|https?:\/\/\S+/g, ''), e = engRate(nb); if ((nb.replace(/\s/g, '').length > 80 && e > 0.8 && (!base || e > base.eng + 0.25)) || (r.b.length < 600 && REFUSE_RE.test(r.b) && (!base || base.eng < 0.5))) out.push('검열'); } // 한글로 쓰던 방의 답이 통째로 갑자기 영어 · 거절 문구
   { const cw = crudeOf(r); if (cw.length && cw.some(w => crudeOf(prev).includes(w) || crudeOf(prev2).includes(w))) out.push('어휘'); } // 같은 저속한 낱말이 답 3개 중 2개 넘게
-  if (prev && prev2 && r.kao.some(k => !((base?.kao?.[k] || 0) >= 0.25) && prev.kao.includes(k) && prev2.kao.includes(k))) out.push('이모티콘'); // 앞 답 4분의 1 넘게 붙던 이모티콘은 이 방 양식이라 버릇 아님
+  if (prev && prev2 && r.kao.some(k => !(((base || all)?.kao?.[k] || 0) >= 0.25) && prev.kao.includes(k) && prev2.kao.includes(k))) out.push('이모티콘'); // 앞 답 4분의 1 넘게 붙던 이모티콘은 이 방 양식이라 버릇 아님
   if (base && prev && prev2 && Object.entries(r.box).some(([k, v]) => (base.box[k] || 0) >= 0.8 && v.length >= 6 && prev.box[k] === v && prev2.box[k] === v)) out.push('상태창'); // 거의 매번 바뀌던 칸의 긴 글(나레이션)이 세 답 똑같을 때만 · 짧은 상태(장소·기분)는 같은 장면이면 그대로인 게 정상
   { const nl = x => narr(x.b).replace(/\s/g, '').length; if (base && base.nlen >= 200 && prev && prev2 && [r, prev, prev2].every(x => nl(x) < base.nlen * 0.4)) out.push('문체'); else if (base && base.nlen >= 200 && prev && nl(prev) >= base.nlen * 0.6 && nl(r) < base.nlen * 0.25 && r.b.replace(/\s/g, '').length >= 80 && !/짧게|간단히|대사만|요약|줄여/.test(r.u || '')) out.push('문체'); } // 앞 답은 평소 같았는데 이 답만 지문이 4분의 1 아래로 확 줆(유저가 짧게 해 달란 건 뺌) // 지문이 평소의 4할 아래로 세 답 연속
   return out;
@@ -245,7 +245,7 @@ function toRs(list) { // 크랙 메시지 → 답 목록(다시 뽑은 답은 �
     return { id: m._id, m: m.crackerModel || '', raw, ...p, pro: !!m.isPrologue, u: uOf.get(m._id) || '', ooc: oOf.has(m._id) || META_RE.test(raw), t: /^[0-9a-f]{24}$/.test(m._id) ? parseInt(m._id.slice(0, 8), 16) * 1000 : 0 }; }); // t = 답 만든 시간(메시지 번호에 들어 있음)
   const base = baseOf(rs.slice(-35, -5).filter(r => !r.ooc));
   const bases = {}, baseAt = i => { const c = Math.floor(i / 10); if (!(c in bases)) bases[c] = c * 10 < 12 ? null : baseOf(rs.slice(Math.max(0, c * 10 - 30), c * 10).filter(r => !r.ooc)); return bases[c]; }; // 10답마다 한 번만 계산
-  rs.forEach((r, i) => { r.cats = rs.length < WARM || r.ooc ? [] : judge(r, rs[i - 1], rs[i - 2], baseAt(i)); });
+  rs.forEach((r, i) => { r.cats = rs.length < WARM || r.ooc ? [] : judge(r, rs[i - 1], rs[i - 2], baseAt(i), base); });
   return { rs, rerolled, base };
 }
 let sibBusy = false;
@@ -514,7 +514,7 @@ const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는
 [문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것·이미 진행 중인 일(임신·출산·연애 등)에서 생기는 다양한 일(서사 연속 · 사건 아님) · [원래 모습]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 인물 성격·목적에서 나온 선택(계략·밀당·이별·이혼 요구 등 · [원래 모습]·앞 흐름에 그런 성격이 보일 때만) · 이 세계관·배경에서 평소 있을 법한 일(예: 학원물의 행사·시간표·교수 호출·파티 · 갑자기 시작돼도 사건 아님 · 사건은 이 세계관에서 있을 법하지 않거나 장르가 바뀔 때만) · [조아 노트]에 변해 온 과정이 있는 호감·호칭·관계 변화(뜬금·급호감 아님 · 노트는 변화 이유만 보고 성격 판단엔 안 씀) · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것 · 장면 안 세부 묘사·묘사 강도·연출(처절함·비극적 등)은 AI가 풀어낸 표현(버릇 아님 · 태도·관계가 계기 없이 확 바뀌는 건 아님 · 기타는 성격·서사가 통째로 튈 때와 지문이 망가졌을 때 · 처절함·비극적 같은 묘사의 세기는 지문 망가짐 아님)(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
 [사용자가 거슬려 한 문장]이 있으면 그게 왜 거슬렸는지를 먼저 판단하고(특정 낱말 하나 때문이면 그 낱말을 짚음) 같은 버릇을 다른 답에서도 찾는다. 사용자가 거슬려 한 건 [원래 모습]보다 우선해서 처방전에 넣는다(낱말이면 그 낱말과 비슷한 표현까지 묶어서 금지).
 [지금 처방전]이 있으면 효과를 보고 고쳐 쓴다(나아졌으면 줄이고, 그대로면 더 구체적으로 · 이번 답들에 근거가 없는 줄은 버림).
-[처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목. 명사형 종결. 기호 = → / · ( ). 틀을 정하지 않음 · 인물이 어떻게 굴지는 AI가 제작자 설정에서 스스로 찾게 둠 · 처방은 서사 연속성만 지킴. 인물 성격·태도·말투·반응·행동·감정은 안 씀(「태도·성격·대응 =」 줄 · 인물 행동 금지 줄 안 씀). 금지 줄은 글 버릇(질문·고착·반복·대행·이모티콘·상태창·어미·외국어·시점)에만 · 블록당 한 줄 "금지: …". 할 일 줄(질문·고착 → 턴 끝 = 장면 속 행동·대사로 닫음 · 미룸 → 인물이 직접 결정 · 대행 → 유저 대사·속마음 비움 · 사건 → 앞 흐름에서 이어짐 · 지문 망가짐(w가 「지문 …」인 기타) → 「지문 = 앞 문장·앞 답의 자세·위치·손·시간·장소 그대로 이어서 · 한 문장에 한 사람」 한 줄만 · 캐붕·급발진·강압·그 밖의 기타 → 「기준 = 제작자 설정 + 지금까지 서사·관계 그대로 이어서」 한 줄만(프롬 확인 기록·단서 있으면 그 방향 짧게 · 없던 일로 안 함 · 급반전 안 함)). 유저가 이끌거나 받아들인 건 서사(안 고침). 크랙 끝맺음·장면 진행 규칙(정체 시 외부 사건·합류 강제)보다 이 방 흐름 우선 · 서사를 천천히 쌓는 중이면 그대로. 전개 방향은 안 정함. 사건은 줄이지 않음. 평가 말(연극적·과장된·지나친 등)·두루뭉술한 말·"- " 목록 안 씀. 블록 1~3개 · 8줄 이하. 큰따옴표 대신 「」. [양식 예시]는 모양만 따르고 내용은 새로.
+[처방전 쓰는 법] 사용자의 압축 양식. 블록마다 첫 줄 #제목. 줄 앞에 - · • 같은 글머리 안 붙임. 명사형 종결. 기호 = → / · ( ). 틀을 정하지 않음 · 인물이 어떻게 굴지는 AI가 제작자 설정에서 스스로 찾게 둠 · 처방은 서사 연속성만 지킴. 인물 성격·태도·말투·반응·행동·감정은 안 씀(「태도·성격·대응 =」 줄 · 인물 행동 금지 줄 안 씀). 금지 줄은 글 버릇(질문·고착·반복·대행·이모티콘·상태창·어미·외국어·시점)에만 · 블록당 한 줄 "금지: …". 할 일 줄(질문·고착 → 턴 끝 = 장면 속 행동·대사로 닫음 · 시점 → 「시점 = 이 방 답들이 쓰던 시점 그대로(상태창 시점 표시 ③·ⓚ 같은 것 포함) · 유저가 바꾸라 한 턴은 따름」 한 줄만(유저 1인칭·3인칭을 지어내지 않음 · 유저 글이 다른 인물 쪽 장면을 이끌면 그 시점은 서사) · 미룸 → 인물이 직접 결정 · 대행 → 유저 대사·속마음 비움 · 사건 → 앞 흐름에서 이어짐 · 지문 망가짐(w가 「지문 …」인 기타) → 「지문 = 앞 문장·앞 답의 자세·위치·손·시간·장소 그대로 이어서 · 한 문장에 한 사람」 한 줄만 · 캐붕·급발진·강압·그 밖의 기타 → 「기준 = 제작자 설정 + 지금까지 서사·관계 그대로 이어서」 한 줄만(프롬 확인 기록·단서 있으면 그 방향 짧게 · 없던 일로 안 함 · 급반전 안 함)). 유저가 이끌거나 받아들인 건 서사(안 고침). 크랙 끝맺음·장면 진행 규칙(정체 시 외부 사건·합류 강제)보다 이 방 흐름 우선 · 서사를 천천히 쌓는 중이면 그대로. 전개 방향은 안 정함. 사건은 줄이지 않음. 평가 말(연극적·과장된·지나친 등)·두루뭉술한 말·"- " 목록 안 씀. 블록 1~3개 · 8줄 이하. 큰따옴표 대신 「」. [양식 예시]는 모양만 따르고 내용은 새로.
 [양식 예시]
 #레이 주도권
 행동·발화 = 상황·성격 따라 먼저 → 원하는 건 성격대로 먼저 실행
@@ -834,7 +834,7 @@ const romVars = n => { if (!/[가-힣]/.test(n)) return [n.toLowerCase()]; const
   for (const w of [n, ...(n.length === 3 ? [n.slice(1)] : [])]) { const r = romOf(w); out.add(r); for (const [a, b] of RS) out.add(r.replace(a, b)); out.add(RS.reduce((x, [a, b]) => x.replace(a, b), r)); out.add(r.replace(/peu$/, 'v').replace(/eu/g, '')); } return [...out]; }; // 흔한 영어 표기(Vera·Heesu·Yoon…) · 세 글자 이름은 성 뺀 이름도
 const clipW = (t, n) => { t = String(t).trim(); if (t.length <= n) return /[가-힣A-Za-z]$/.test(t) && t.length >= 58 && !/[다음함임됨짐듦봄줌씀둠춤]$/.test(t) ? t + '…' : t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(','), c.lastIndexOf('.')); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[s,.]+$/, '') + '…'; }; // 특징 줄 자르기: 낱말 가운데서 안 끊고 「…」 · 예전에 60자로 잘려 올라온 줄도 「…」
 function profSend(force) {
-  if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; delete v.at; delete v.title; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.64: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
+  if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; delete v.at; delete v.title; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.65: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
   if (!LS.get('mig0355')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0355', 1); } // 0.3.55: 영어로 쓴 유저 이름을 가려서 다시 올림(같은 기기 줄을 덮어씀) // 주인공은 바로 · 나머지 인물은 내 캐릭터 이름을 확인한 작품에서만 · force = 방금 확인해서 바로 다시 올림
   const k = charKey(), c = profCand(k); if (!c || !LS.get('shareStats', true) || !BOARD || !c.auto.length) return;
   const sig = c.auto.join('|'); if (!force && ((c.pf.sentAt === c.pf.at && c.pf.sentSig === sig) || ((c.pf.tryAt || 0) > c.pf.at && Date.now() - c.pf.tryAt < 10 * 60e3))) return; // 같은 걸 또 올리진 않음
@@ -884,7 +884,7 @@ function profAskHtml() { // 랙시들 비교 화면 맨 위 · 유저 PC 이름 
 }
 const MERGE_SYS = `[조아닥] 같은 캐릭터를 롤플한 여러 랙시(기기)가 각자 올린 인물 특징 줄을 하나로 합친다. 이야기를 이어 쓰지 않는다.
 입력 = 인물마다 기기 번호별 특징 줄.
-표현이 달라도 같은 뜻인 줄끼리 묶어 한 줄로 다시 쓰고, 그 뜻을 올린 기기 번호를 d에 모두 적음(입력에 그 줄이 실제로 있는 기기만) · 남기는 건 그 캐릭터 자체의 성격·습관·말버릇·외형뿐 · 유저를 부르는 애칭·별명, 유저와의 관계·사건, 유저 이름·별명이 섞였거나 「유저」가 인물 이름 자리에 들어간 줄은 버림 · 한 기기에만 있는 특징은 버림 · 유저와 사이에서 생긴 아이·배우자·가족과 그 관계는 여러 기기에 있어도(이름이 겹쳐도) 버림 · 그 인물 자체가 유저와 사이의 아이·가족이면 인물째 버림 · 한 랙시 서사에만 있는 사건·장면은 버림 · 서로 반대인 특징은 더 많은 기기 쪽만. · 유저 캐릭터는 이름·애칭 없이 늘 「유저」로만 씀.
+표현이 달라도 같은 뜻인 줄끼리 묶어 한 줄로 다시 쓰고, 그 뜻을 올린 기기 번호를 d에 모두 적음(입력에 그 줄이 실제로 있는 기기만) · 남기는 건 그 캐릭터 자체의 성격·성향·습관·말버릇·외형(유저를 대하는 태도·성향 = 집착·보호·무심 같은 것도 성격이라 남김) · 유저를 부르는 애칭·별명·호칭(공주님·자기야·'우리 ○○' 같은 것), 한 서사에서만 생긴 관계 변화·사건, 유저 이름·별명이 섞였거나 「유저」가 인물 이름 자리에 들어간 줄은 버림 · 한 기기에만 있는 특징은 버림 · 유저와 사이에서 생긴 아이·배우자·가족과 그 관계는 여러 기기에 있어도(이름이 겹쳐도) 버림 · 그 인물 자체가 유저와 사이의 아이·가족이면 인물째 버림 · 한 랙시 서사에만 있는 사건·장면은 버림 · 서로 반대인 특징은 더 많은 기기 쪽만. · 유저 캐릭터는 이름·애칭 없이 늘 「유저」로만 씀.
 [출력] JSON 하나만: {"who":[{"n":"인물","t":[{"x":"특징 한 줄","d":[기기 번호]}]}]}`;
 const profSig = ps => hash('m2' + JSON.stringify(ps)); // m2: 기기 번호를 코드가 다시 세는 합치기(옛 합친 것은 한 번 다시 합침)
 async function peerMerge(k) { // 2명 넘게 같은 뜻으로 본 특징만 남김(한 명만 본 건 평균 아님) · AI 한 번 · 올라온 줄이 바뀔 때만
@@ -1035,7 +1035,7 @@ function tidyRx(t, users, rs, marked) { // AI가 양식을 어긴 줄을 방에 
   // 새로 쓸 때만(rs): 최근 답 2개 이상에 나온 표현이거나 사용자가 찍은 문장일 때만 금지로 남김 · 한 번 나온 건 버릇 아님
   const once = q => !!rs && !marked.some(m => m.includes(q)) && rs.filter(r => r.b.includes(q)).length < 2;
   const out = [];
-  for (let l of String(t).split('\n').map(x => x.trim())) {
+  for (let l of String(t).split('\n').map(x => x.trim().replace(/^[-•*·]\s+/, ''))) { // 「- 표현 = …」 글머리는 양식에 없음
     const m = l.match(/([가-힣]) ?것\.?$/);
     if (/^[()（）\s]*$/.test(l) || (m && (m[1].charCodeAt(0) - 0xAC00) % 28 === 8)) continue;
     l = l.replace(/^[-•]\s+/, '');
@@ -1192,7 +1192,7 @@ function anon(t) {
   const pf = LS.get('sibProf', {})[charKey()], me = myNamesAll(pf, [...(pf?.who || []).map(w => String(w?.n || '')), ...(n.chars || [])]); // 유저 이름(조아 노트 유저(PC) · 유저노트 · 프로필 · 다른 방에서 찾은 것) 먼저
   for (const u of [n.user, ...me].filter(Boolean).sort((a, b) => b.length - a.length)) rep(u, '{{user}}');
   (n.chars || []).forEach(c => rep(c, '{{char}}'));
-  for (const c of [...(pf?.who || []).map(w => String(w?.n || '')), ...narrNames(S?.rs || [], me)].sort((a, b) => b.length - a.length)) rep(c, '{{char}}'); // 조아 노트에 없는 인물(세스 같은)도
+  for (const c of (pf?.who || []).map(w => String(w?.n || '')).sort((a, b) => b.length - a.length)) rep(c, '{{char}}'); // 평균 모습 인물(세스 같은 NPC도) · 지문에서 「○○는」으로 찾은 낱말은 안 씀(휴대폰·운전석 같은 낱말이 {{char}}로 바뀌던 것)
   for (const c of (S?.note.match(/【([^】]+)】/g) || []).map(x => x.slice(1, -1).replace(/\s*\(.*$/, '').trim())) rep(c, '{{char}}');
   return t;
 }
@@ -1222,7 +1222,7 @@ function modelStats(only) {
 }
 
 /* ---------- 화면 ---------- */
-const COL = { 양식: '#C0569A', 급호감: '#D9668F', 강압: '#B5476B', 되묻기: '#5E9E6E', 상태창: '#B9873A', 이모티콘: '#D99A2B', 사건: '#E5675A', 질문: '#E0883A', 어미: '#5B8DEF', 반복: '#8E7BE0', 음침: '#6E6A7C', 외국어: '#2BA39B', 시점: '#C27BD6', 문체: '#3E8FA8', 검열: '#6B6B6B', 표독: '#D2546E', 호칭: '#4C9BC9', 대행: '#A45CC9', 모순: '#B8862E', 고착: '#7A6FD0', 어휘: '#C0507A', 급전개: '#E0564A', 캐붕: '#C2416A', 사칭: '#8E4FC0', 이름: '#3A86B8', 외형: '#A0782C', 서사: '#5A7A3A', 기타: '#A9A4B5' };
+const COL = { 양식: '#C0569A', 급호감: '#D9668F', 강압: '#B5476B', 되묻기: '#5E9E6E', 상태창: '#B9873A', 이모티콘: '#D99A2B', 사건: '#E5675A', 질문: '#E0883A', 어미: '#5B8DEF', 반복: '#8E7BE0', 음침: '#6E6A7C', 외국어: '#2BA39B', 시점: '#C27BD6', 문체: '#3E8FA8', 검열: '#6B6B6B', 표독: '#D2546E', 호칭: '#4C9BC9', 대행: '#A45CC9', 모순: '#B8862E', 고착: '#7A6FD0', 어휘: '#C0507A', 급전개: '#E0564A', 캐붕: '#C2416A', 사칭: '#8E4FC0', 이름: '#3A86B8', 외형: '#A0782C', 서사: '#5A7A3A', 끊김: '#7C8A99', 기타: '#A9A4B5' };
 const JCAT = { 급전개: '급전개', 캐붕: '캐붕', 강압: '강압', 사칭: '사칭', 이름: '이름', 외형: '외형', 설정: '모순', '깨진 글': '외국어', '서사 무시': '서사', 문체: '문체', 양식: '양식', '빈 답': '외국어', 외국어: '외국어', 말투: '어미' }; // 방 전체 판정 종류 → 버릇 칸(색·통계)
 const col = k => COL[k] || '#A9A4B5';
 const pill = (k, extra = '') => `<span class="pl" style="--c:${col(k)}">${esc(CATS[k] || k)}${extra}</span>`;
@@ -1543,7 +1543,7 @@ function modelHtml() { // 통계 탭: 조아닥 쓰는 랙시들 기록 · 시�
   const accHtml = `<div class="jcard"><div class="tp"><b>조아닥 정확도</b><span class="small">찾은 것에 ✓·?·× 누른 것</span></div>${am.length ? am.slice(0, 4).map(([m, o]) => { const n = o.ok + o.amb + o.no, miss = Object.entries(o.k).filter(([, q]) => q.ok + q.no >= 3).map(([k, q]) => [k, q.no / (q.ok + q.no)]).filter(([, x]) => x >= 0.4).sort((x, y) => y[1] - x[1])[0];
     return `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b> <b style="color:${o.ok / n >= 0.7 ? '#2E7D57' : o.ok / n >= 0.4 ? '#E0883A' : '#D2546E'}">맞음 ${Math.round(100 * o.ok / n)}%</b><span class="small"> · ✓${o.ok} ?${o.amb} ×${o.no}</span>${miss ? `<p class="small" style="margin:3px 0 0">자주 틀리게 잡는 것 · ${esc(CATS[miss[0]] || miss[0])} ×${Math.round(100 * miss[1])}%</p>` : ''}</div>`; }).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 판단이 없어요 · 진단 탭 「찾은 것」에서 ✓·?·× 를 누르면 여기 모여요</p>'}</div>`;
   const TT = traitTop();
-  return boardTimeHtml(cur) + `<div class="jcard"><div class="tp"><b>모델별 자주 잡힌 버릇</b><span class="small">보라 = 그 모델 롤플 성향</span></div>${ms.length ? ms.map(([m, o]) => `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b><span class="small"> · 답 ${o.n}개</span>${(bs => bs ? `<div class="pls" style="margin-top:4px">${bs}</div>` : '<p class="small" style="margin:2px 0 0">눈에 띄는 버릇 없음 👍</p>')(Object.entries(o.k).filter(([, c]) => c >= 2 && c / o.n >= 0.01).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, c]) => pill(k, ' ' + Math.round(100 * c / o.n) + '%')).join('') + (TT[m] || []).slice(0, 2).map(([k, x]) => `<span class="pl" style="--c:#5B47A8">${esc(TRAITS[k] || k)} ${Math.round(x * 100)}%</span>`).join(''))}${(ws => ws.length ? `<p class="small" style="margin:4px 0 0">자주 쓰는 낱말 · ${ws.map(([w, c]) => esc(w) + ' ' + c).join(' · ')}</p>` : '')(Object.entries(o.w).filter(([, c]) => c >= 3 && c / o.n >= 0.02).sort((x, y) => y[1] - x[1]).slice(0, 4)) /* 한두 번 쓴 건 우연이라 뺌 · 3번 넘고 답 50개에 한 번꼴부터 */}</div>`).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 숫자가 없어요</p>'}</div>` + fold(accHtml) + my;
+  return boardTimeHtml(cur) + `<div class="jcard"><div class="tp"><b>모델별 자주 잡힌 버릇</b><span class="small">보라 = 그 모델 롤플 성향</span></div>${ms.length ? ms.map(([m, o]) => `<div style="margin-top:8px"><b style="font-size:13px">${esc(modelName(m))}</b><span class="small"> · 답 ${o.n}개</span>${(bs => bs ? `<div class="pls" style="margin-top:4px">${bs}</div>` : '<p class="small" style="margin:2px 0 0">눈에 띄는 버릇 없음 👍</p>')(Object.entries(o.k).filter(([k, c]) => k !== '기타' && c >= 2 && c / o.n >= 0.01) /* 기타는 뭔지 안 보여서 뺌(옛 판 끊긴 답) */.sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, c]) => pill(k, ' ' + Math.round(100 * c / o.n) + '%')).join('') + (TT[m] || []).slice(0, 2).map(([k, x]) => `<span class="pl" style="--c:#5B47A8">${esc(TRAITS[k] || k)} ${Math.round(x * 100)}%</span>`).join(''))}${(ws => ws.length ? `<p class="small" style="margin:4px 0 0">자주 쓰는 낱말 · ${ws.map(([w, c]) => esc(w) + ' ' + c).join(' · ')}</p>` : '')(Object.entries(o.w).filter(([, c]) => c >= 3 && c / o.n >= 0.02).sort((x, y) => y[1] - x[1]).slice(0, 4)) /* 한두 번 쓴 건 우연이라 뺌 · 3번 넘고 답 50개에 한 번꼴부터 */}</div>`).join('') : '<p class="small" style="margin:6px 0 0">아직 모인 숫자가 없어요</p>'}</div>` + fold(accHtml) + my;
 }
 function myStatHtml() { // 내 기록(이 기기)
   const st = modelStats(mScope === 'room' ? new Set(S.list.map(m => m._id)) : null), cur = S.rs[S.rs.length - 1]?.m;
