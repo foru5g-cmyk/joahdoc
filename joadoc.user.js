@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.34
+// @version      0.3.35
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.34', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.35', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -309,13 +309,16 @@ const SPK_RE = /^[ \t*>]*(?:〚([^〛\n]{1,15})〛|【([^】\n]{1,15})】|([가-
 const spkOf = b => [...String(b).matchAll(SPK_RE)].map(m => [(m[1] || m[2] || m[3] || '').trim(), ((m[5] || '') + ' ' + m[4]).replace(/\s+/g, ' ').trim().slice(0, 110)]).filter(([n, q]) => n && q.length >= 4 && !/^[\d\s.]+$/.test(n) && !GENERIC.test(n));
 // 이름 아닌 역할·알림 꼬리표(교수·남학생·가십·문자 등)는 인물로 안 셈
 const GENERIC = /^(?:(?:남|여)?(?:학생|학우|선배|후배|신입생|교수|조교|선생|강사|직원|점원|알바|손님|의사|간호사|경찰|기자|경비|기사|코치|감독|심판|팬|관중|군중|사람|남자|여자|아이|모두|일동|다들|누군가|목소리)\d*|.*(?:가십|알림|공지|문자|메시지|뉴스|방송|단톡|톡방|채팅|게시판|게시물|댓글|인스타|SNS|DM|익명|나레이션|해설|시스템|INFO|CHAT|상태창).*|[A-Z]|\?+)$/i;
+const NAME_STOP = /^(그녀|그는|그가|자신|우리|너희|이것|그것|저것|여기|거기|지금|오늘|내일|다시|모두|서로|사람|남자|여자|아이|소리|목소리|시선|얼굴|손끝|입술|눈빛|숨결|공기|분위기|순간|마음|생각|상황|대답|말투|표정|눈동자|머리|어깨|손목|몸|방안|침묵|한숨|그림자|발걸음|문|창문|하늘|바람|시간)$/; // 이름 아닌 낱말
+const narrNames = (rs, not = []) => { const seen = {}; for (const r of rs) for (const m of narr(r.b).matchAll(/(?:^|[\s*"“(])([가-힣]{2,4})(?:은|는|이|가|의|에게|을|를)(?=[\s,.!?])/g)) seen[m[1]] = (seen[m[1]] || 0) + 1; return Object.entries(seen).filter(([n, c]) => c >= 4 && !NAME_STOP.test(n) && !GENERIC.test(n) && !not.some(x => x && (x.includes(n) || n.includes(x)))).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n]) => n); }; // 지문에 4번 넘게 「이름+조사」로 나온 낱말 · 유저 이름은 뺌
 function roomSpk(rs, known = []) { // 방 하나에서 인물마다 대사·지문(읽을 때 바로 · 긴 글은 안 남김) · known = 이름 카드 없는 방에서 찾을 이름
   const per = {};
   for (const r of rs) for (const [n, q] of spkOf(r.b)) { const x = per[n] ||= { q: [], j: [], c: 0 }; x.c++; x.q.push(q); }
   if (!Object.keys(per).length && known.length) { // 이름 카드가 없으면: 대사가 든 문단에 아는 이름이 하나만 나오면 그 인물 대사로 봄
     const kre = new RegExp(known.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
     for (const r of rs) for (const para of String(r.b).split(/\n+/)) { const qs = para.match(/["“「][^"”」\n]{4,100}["”」]/g); if (!qs) continue; const ns0 = [...new Set(para.match(kre) || [])]; if (ns0.length !== 1) continue; const x = per[ns0[0]] ||= { q: [], j: [], c: 0 }; for (const q of qs) { x.c++; x.q.push(q); } }
-    for (const n of known) per[n] ||= { q: [], j: [], c: 0 }; }
+  }
+  for (const n of known) if (!Object.keys(per).some(x => x.includes(n) || n.includes(x))) per[n] = { q: [], j: [], c: 0 }; // 이름표가 있는 방이어도 지문에만 나오는 인물을 넣음
   const ns = Object.keys(per).sort((a, b) => b.length - a.length).slice(0, 30), nre = ns.length && new RegExp('(?:^|[^가-힣])(' + ns.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?:은|는|이|가|의)'); // 정규식은 방마다 한 번 · 지문은 고르게 60턴만(다 돌면 탭이 멈춤)
   if (nre) for (const r of rs) for (const s of sents(narr(r.b))) { if (s.length < 12 || s.length > 140) continue; const m = s.match(nre); if (m) per[m[1]].j.push(s.trim()); }
   return Object.fromEntries(Object.entries(per).filter(([, x]) => x.q.length + x.j.length).map(([n, x]) => [n, [spread(x.q, 8), spread(x.j, 8), x.c]]));
@@ -332,7 +335,7 @@ const seriesOf = ch => { const t = String(ch?.story?.name || ch?.character?.name
 function profInput(rooms) { // 인물마다 방 번호별 대사·지문
   const P = {};
   rooms.forEach((rm, ri) => { for (const [n, [q, j, c]] of Object.entries(rm.sp || {})) ((P[n] ||= { n: 0, rs: [] }).rs.push([ri + 1, q, j]), P[n].n += c); });
-  const who = Object.entries(P).filter(([, x]) => x.rs.length >= 2).sort((a, b) => b[1].rs.length - a[1].rs.length).slice(0, 16);
+  const who = Object.entries(P).filter(([, x]) => x.rs.length >= Math.min(2, rooms.length)).sort((a, b) => b[1].rs.length - a[1].rs.length).slice(0, 16);
   return { who: who.map(([n, x]) => [n, x.rs.length]), text: who.map(([n, x]) => `▸${n} · 등장 ${x.rs.length}방\n` + spread(x.rs, 16).map(([ri, q, j]) => `  ${ri}방: ${q.map(t => '「' + t + '」').join(' ')}${j.length ? ' / 지문: ' + j.join(' ') : ''}`).join('\n')).join('\n') };
 }
 const JUDGE_TOP = 10; // 방 전체 판정은 턴 많은 방 10개만 AI로(돈) · 나머지는 누를 때만
@@ -348,15 +351,15 @@ async function sibJudgeAll(every = false) {
     const clues = (LS.get('clue', {})[k] || []).map(x => x.w), rooms = [];
     const known = [...new Set([...(LS.get('sibProf', {})[k]?.who || []).map(x => x.n), String(todo[0]?.story?.name || todo[0]?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0]].filter(n => n && n.length >= 2))]; // 이름 카드 없는 방에서 찾을 이름(지난 평균 모습 인물 + 주인공)
     let rd0 = 0; const readOne = async ch => { // 먼저 다 읽음(인물별 평균은 방 전부에서) · 4방씩 같이
-      const at = Date.parse(ch.messagedAt || ch.updatedAt) || 0, g = await readRoom(ch._id).catch(() => null); say(`방 읽는 중… ${++rd0}/${todo.length}`);
+      const at = Date.parse(ch.messagedAt || ch.updatedAt) || 0, g = await readRoom(ch._id).catch(() => null); say(`방 읽는 중… ${++rd0}/${toRead.length}`);
       if (!g || g.rs.filter(r => !r.ooc).length < 10) { tried[ch._id] = at; return null; }
-      const ok = g.rs.filter(r => !r.ooc && !r.pro); return { ch, at, n: g.rs.length, pn: g.pn, pns: g.pns || [], pcs: g.pcs || [], us: g.us, note: g.note, u: startOf(g.rs).slice(0, 40), sp: (sp => (delete sp[g.pn], sp))(roomSpk(ok, known.filter(n => n !== g.pn))) /* 유저 캐릭터는 평균에서 뺌 */, fx: [...(fs => fs.length > ok.length * 0.15 ? [] : fs)(ok.map((r, i) => (q => q && { t: i + 1, k: '외국어', q })(glitchOf(r.b))).filter(Boolean)).slice(0, 5) /* 여러 답에 자주 나오면 그 방 양식이라 뺌 */, ...ok.map((r, i) => r.cats?.includes('어미') && { t: i + 1, k: '말투', q: (quotes(r.b).find(q => RE_HAO.test(q)) || '').slice(0, 40) }).filter(Boolean).slice(0, 5), ...ok.map((r, i) => r.cats?.includes('양식') && { t: i + 1, k: '양식', q: r.b.replace(/\s+/g, ' ').slice(0, 40) }).filter(Boolean).slice(0, 5), ...ok.map((r, i) => String(r.raw || r.b || '').replace(/\s/g, '').length < 15 && { t: i + 1, k: '빈 답', q: '' }).filter(Boolean).slice(0, 5)] /* 글자로 확실히 잡히는 것: 외국어 튐 · 갑자기 하오체(이 방 평소엔 안 씀) · 텅 빈 답 */, xs: ok.map(r => ({ u: (r.u || '').slice(0, 400), b: r.b.length > 600 ? r.b.slice(0, 400) + '…' + r.b.slice(-200) : r.b, q: (t => t.length ? t : quotes(r.b).map(q => '「' + q.slice(0, 80) + '」'))(spkOf(r.b).map(([n, q]) => n + ':「' + q.slice(0, 80) + '」')).slice(0, 6) })) }; }; // q = 그 답의 대사(이름 붙은 것 먼저) · 인물이 튀는 건 대사에서 드러남 // 판정엔 답 앞뒤만 씀 · 긴 글은 안 남김
-    for (let i = 0; i < todo.length; i += 4) { if (charKey() !== k) return; rooms.push(...(await Promise.all(todo.slice(i, i + 4).map(readOne))).filter(Boolean)); await new Promise(res => setTimeout(res, 0)); }
+      const ok = g.rs.filter(r => !r.ooc && !r.pro); return { old: !todo.includes(ch), ch, at, n: g.rs.length, pn: g.pn, pns: g.pns || [], pcs: g.pcs || [], us: g.us, note: g.note, u: startOf(g.rs).slice(0, 40), sp: (sp => { for (const x of [g.pn, ...(g.pns || [])]) delete sp[x]; return sp; })(roomSpk(ok, [...new Set([...known, ...narrNames(ok, [g.pn, ...(g.pns || [])])])].filter(n => n !== g.pn))) /* 유저 캐릭터는 평균에서 뺌 */, fx: [...(fs => fs.length > ok.length * 0.15 ? [] : fs)(ok.map((r, i) => (q => q && { t: i + 1, k: '외국어', q })(glitchOf(r.b))).filter(Boolean)).slice(0, 5) /* 여러 답에 자주 나오면 그 방 양식이라 뺌 */, ...ok.map((r, i) => r.cats?.includes('어미') && { t: i + 1, k: '말투', q: (quotes(r.b).find(q => RE_HAO.test(q)) || '').slice(0, 40) }).filter(Boolean).slice(0, 5), ...ok.map((r, i) => r.cats?.includes('양식') && { t: i + 1, k: '양식', q: r.b.replace(/\s+/g, ' ').slice(0, 40) }).filter(Boolean).slice(0, 5), ...ok.map((r, i) => String(r.raw || r.b || '').replace(/\s/g, '').length < 15 && { t: i + 1, k: '빈 답', q: '' }).filter(Boolean).slice(0, 5)] /* 글자로 확실히 잡히는 것: 외국어 튐 · 갑자기 하오체(이 방 평소엔 안 씀) · 텅 빈 답 */, xs: ok.map(r => ({ u: (r.u || '').slice(0, 400), b: r.b.length > 600 ? r.b.slice(0, 400) + '…' + r.b.slice(-200) : r.b, q: (t => t.length ? t : quotes(r.b).map(q => '「' + q.slice(0, 80) + '」'))(spkOf(r.b).map(([n, q]) => n + ':「' + q.slice(0, 80) + '」')).slice(0, 6) })) }; }; // q = 그 답의 대사(이름 붙은 것 먼저) · 인물이 튀는 건 대사에서 드러남 // 판정엔 답 앞뒤만 씀 · 긴 글은 안 남김
+    const pf0 = LS.get('sibProf', {})[k], needProf = !(pf0?.safe === 2 && pf0.title), toRead = needProf ? [...todo, ...mine.filter(ch => !todo.includes(ch))].slice(0, 40) : todo; // 인물 모습을 새로 뽑아야 하면 판정 끝난 방도 읽음
+    for (let i = 0; i < toRead.length; i += 4) { if (charKey() !== k) return; rooms.push(...(await Promise.all(toRead.slice(i, i + 4).map(readOne))).filter(Boolean)); await new Promise(res => setTimeout(res, 0)); }
     if (rooms.filter(rm => Object.keys(rm.sp || {}).length).length < rooms.length / 2) { // 이름 카드 없는 작품: 여러 방 지문에 「○○는/○○가」로 자주 나오는 이름을 인물로 삼아 다시 모음
       const pns = new Set(rooms.map(rm => rm.pn).filter(Boolean)), byRoom = {};
       for (const rm of rooms) { const seen = {}; for (const r of rm.xs) for (const m of narr(r.b).matchAll(/(?:^|[\s*"“(])([가-힣]{2,4})(?:은|는|이|가|의|에게|을|를)(?=[\s,.!?])/g)) seen[m[1]] = (seen[m[1]] || 0) + 1; for (const [n, c] of Object.entries(seen)) if (c >= 3) byRoom[n] = (byRoom[n] || 0) + 1; }
-      const STOP = /^(그녀|그는|그가|자신|우리|너희|이것|그것|저것|여기|거기|지금|오늘|내일|다시|모두|서로|사람|남자|여자|아이|소리|목소리|시선|얼굴|손끝|입술|눈빛|숨결|공기|분위기|순간|마음|생각|상황|대답|말투|표정|눈동자|머리|어깨|손목|몸|방안|침묵|한숨|그림자|발걸음|문|창문|하늘|바람|시간)$/;
-      const found = Object.entries(byRoom).filter(([n, c]) => c >= Math.max(3, rooms.length * 0.3) && !pns.has(n) && !STOP.test(n)).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n]) => n);
+      const found = Object.entries(byRoom).filter(([n, c]) => c >= Math.max(1, Math.ceil(rooms.length * 0.3)) && !pns.has(n) && !NAME_STOP.test(n)).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n]) => n);
       if (found.length) for (const rm of rooms) if (!Object.keys(rm.sp || {}).length) { rm.sp = roomSpk(rm.xs, found); delete rm.sp[rm.pn]; }
     }
     { // 키: 인물 이름 옆에 나온 숫자를 여러 방에서 모아, 평소와 다르게 나온 턴을 잡음(AI가 못 세는 것 · 숫자는 확실)
@@ -370,15 +373,16 @@ async function sibJudgeAll(every = false) {
       for (const rm of rooms) for (const x of rm.hts || []) if (usual[x.n] && Math.abs(x.h - usual[x.n]) >= 3 && !rm.fx.some(f => f.t === x.t && f.k === '외형')) rm.fx.push({ t: x.t, k: '외형', who: x.n, q: `키 ${x.h}cm(보통 ${usual[x.n]}cm)` });
     }
     const profs = LS.get('sibProf', {}); let pf = profs[k];
-    if ((rooms.length >= 5 || ((!pf || pf.safe !== 2) && rooms.length >= 2)) && !(pf?.v === 3 && pf.safe === 2 && Date.now() - pf.at < 6 * 3600e3)) { /* 옛 판에서 뽑은 평균 모습(pns 없음)은 랙시들 통계에 못 올리니 방 2개만 새로 봐도 다시 뽑음 */ /* 6시간 안에 뽑은 평균 모습은 다시 안 뽑음(오래 걸림) */ const pi = profInput(rooms); if (pi.who.length) { say(`인물별 평균 모습 뽑는 중… 방 ${rooms.length}개 · 인물 ${pi.who.length}명`);
+    if ((rooms.length >= 5 || ((!pf || pf.safe !== 2 || !pf.title) && rooms.length >= 1)) && !(pf?.v === 3 && pf.safe === 2 && pf.title && Date.now() - pf.at < 6 * 3600e3)) { /* 옛 판에서 뽑은 평균 모습(pns 없음)은 랙시들 통계에 못 올리니 방 2개만 새로 봐도 다시 뽑음 */ /* 6시간 안에 뽑은 평균 모습은 다시 안 뽑음(오래 걸림) */ const pi = profInput(rooms); if (pi.who.length) { say(`인물별 평균 모습 뽑는 중… 방 ${rooms.length}개 · 인물 ${pi.who.length}명`);
       const heroes = Object.entries(profs).filter(([kk, p]) => kk !== k && p.hero && p.series && p.series === seriesOf(todo[0]) &&pi.who.some(([n]) => n === p.hero)).map(([, p]) => (h => h && `▸${p.hero} · ` + h.t.map(y => y.x).join(' · '))(p.who.find(x => x.n === p.hero))).filter(Boolean); // 그 인물이 주인공인 다른 작품의 평균 모습
       const o = jparse(await askAI(PROF_SYS, (heroes.length ? '[주인공일 때 모습 · 그 인물이 주인공인 다른 작품 방들에서 뽑은 것]\n' + heroes.join('\n') + '\n\n' : '') + (clues.length ? '[제작자 프롬 단서]\n' + clues.join('\n') + '\n\n' : '') + `[방 ${rooms.length}개]\n` + pi.text).catch(() => 'null'));
       const seen = Object.fromEntries(pi.who), who = (Array.isArray(o?.who) ? o.who : []).filter(x => x?.n).slice(0, 16).map(x => ({ n: String(x.n).slice(0, 20), r: seen[x.n] || 0, t: (Array.isArray(x.t) ? x.t : []).filter(y => y?.x).slice(0, 6).map(y => ({ x: String(y.x).slice(0, 80), r: Array.isArray(y.rs) ? new Set(y.rs.map(Number).filter(n => n >= 1 && n <= rooms.length)).size : 0 })).sort((a, b) => b.r - a.r) /* 방 번호를 받아 코드가 셈(AI가 쓴 숫자는 믿지 않음) */, odd: String(x.odd || '').slice(0, 160) }));
-      if (who.length) { pf = { v: 3, at: Date.now(), rooms: rooms.length, who, hero: String(todo[0]?.story?.name || todo[0]?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0], series: seriesOf(todo[0]), safe: 2, pcAll: rooms.length > 0 && rooms.every(rm => rm.pcs?.length), pns: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), usn: rooms.filter(rm => rm.us).length }; profs[k] = pf; LS.set('sibProf', capObj(profs, 20)); } } }
+      if (who.length) { pf = { v: 3, at: Date.now(), rooms: rooms.length, who, title: String(todo[0]?.story?.name || todo[0]?.character?.name || '').slice(0, 60), pnAll: rooms.every(rm => rm.pn || rm.pns?.length), hero: String(todo[0]?.story?.name || todo[0]?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0], series: seriesOf(todo[0]), safe: 2, pcAll: rooms.length > 0 && rooms.every(rm => rm.pcs?.length), pns: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), usn: rooms.filter(rm => /세계관|시대|배경|조선|고려|현대\s*AU|AU|패러렐|평행|if\b|IF\b|아포칼립스|좀비|판타지|무협|사극/.test(rm.us || '')).length }; profs[k] = pf; LS.set('sibProf', capObj(profs, 20)); } } }
     const prof = (pf?.who || []).map(x => `▸${x.n}${x.r ? ' · 등장 ' + x.r + '방' : ''} · ` + x.t.map(y => y.x + (y.r ? `(${y.r}방)` : '')).join(' · ') + (x.odd ? ' · (평소와 달랐던 방: ' + x.odd + ' → 이런 모습은 찐빠 쪽)' : '')).join('\n');
     const voc = {}; for (const rm of rooms) { const seen = new Set(); for (const r of rm.xs) for (const m of String(r.b).matchAll(/["“「]\s*([가-힣]{2,4}|[A-Z][a-z]{2,11})\s*[,!?！？]/g)) seen.add(m[1]); seen.forEach(n => voc[n] = (voc[n] || 0) + 1); } // 여러 방에서 대사 첫머리로 불린 이름(콜사인·애칭)
     const calls = Object.entries(voc).filter(([n, c]) => c >= 3 && !/^(그래|아니|정말|뭐야|이봐|저기|여보|자기|오빠|언니|누나|형|씨발|젠장|제발|Hey|What|Yeah|Fuck|Shit|Come|Look|Please)$/i.test(n)).sort((a, b) => b[1] - a[1]).slice(0, 20);
     const head = (calls.length ? `[이 작품에서 여러 방에 늘 불리는 이름·콜사인·애칭 · 이 이름으로 부른 건 이름 틀림 아님]\n${calls.map(([n, c]) => n + '(' + c + '방)').join(' · ')}\n\n` : '') + (prof ? `[인물별 평균 모습 · 같은 캐릭터 방 ${pf.rooms}개에서 모음 · 기준 · 제작자 프롬은 아님]\n${prof}\n\n` : '') + (clues.length ? '[제작자 프롬 단서 · 캐릭터 AI가 프롬 보고 답한 것]\n' + clues.join('\n') + '\n\n' : '');
+    for (let i = rooms.length - 1; i >= 0; i--) if (rooms[i].old) rooms.splice(i, 1); // 인물 모습만 보려고 읽은 방은 다시 판정 안 함
     rooms.sort((a, b) => b.xs.length - a.xs.length); { const owner = new Set(); for (const rm of rooms) { const hs = rm.xs.map(r => hash(r.u.slice(0, 120) + '|' + r.b)); let i = 0; while (i < hs.length && owner.has(hs[i])) i++; rm.from = i; hs.forEach(h => owner.add(h)); } } // 분기 방: 다른 방과 같은 앞부분은 한 번만 보고, 갈라진 턴부터 봄
     { const live = rooms.filter(rm => rm.from < rm.xs.length), keep = new Set(every ? live : [...live.slice(0, JUDGE_TOP), ...live.filter(rm => rm.ch._id === S?.c)]); /* 지금 보고 있는 방은 늘 넣음 */ const rest = LS.get('sibRest', {}); rest[k] = live.length - keep.size; LS.set('sibRest', capObj(rest, 60)); for (let i = rooms.length - 1; i >= 0; i--) if (!keep.has(rooms[i])) rooms.splice(i, 1); } // 평균 모습은 방 전부에서 · AI 판정은 큰 방부터 10개
     let fin = 0, bad = 0, fail = 0, cdone = 0, run = 0; const ctotal = rooms.reduce((a, rm) => a + Math.ceil((rm.xs.length - rm.from) / JUDGE_CHUNK), 0), waitq = [];
@@ -767,10 +771,12 @@ const myNamesHere = pf => { const not = LS.get('notMe', []); return [...new Set(
 function profCand(k = charKey()) { // 올릴 후보: { pf, mine(아는 유저 이름), who(걸러 낸 인물), names, auto(지금 올려도 되는 이름), hero }
   const pf = LS.get('sibProf', {})[k]; if (!pf?.who?.length || pf.safe !== 2 || pf.usn > pf.rooms / 2) return null; // 유저노트로 세계관 바꾼 방이 절반 넘으면 안 올림
   const mine = myNamesAll(pf), isMe = n => mine.some(m => n.includes(m) || m.includes(n)), who = pf.who.filter(x => x.n && x.n.length >= 2 && !isMe(x.n)).slice(0, 12), names = who.map(x => x.n);
-  const h = String(pf.hero || '').trim(), hero = names.filter(n => h.length >= 2 && (n.includes(h) || h.includes(n))), sure = !!LS.get('myNamesOk', {})[k] || !!pf.pcAll; // 유저가 확인했거나 · 본 방마다 조아 노트 유저(PC)가 있었음
+  const h = String(pf.hero || '').trim(), tt = String(pf.title || pf.hero || ''), inTitle = n => n.split(/\s+/).some(w => w.length >= 2 && tt.includes(w)) || (h.length >= 2 && (n.includes(h) || h.includes(n)));
+  let hero = names.filter(inTitle); if (!hero.length && who.length) { const top = who.slice().sort((a, b) => (b.r || 0) - (a.r || 0))[0]; if ((top.r || 0) >= Math.max(2, pf.rooms * 0.8)) hero = [top.n]; } // 제목에 없으면 거의 모든 방에 나온 인물
+  const sure = !!LS.get('myNamesOk', {})[k] || !!pf.pcAll || !!(pf.pnAll ?? pf.pns?.length); // 유저가 확인했거나 · 방마다 유저 이름(조아 노트 유저(PC)·유저노트·프로필 등)을 찾았음 → 그 이름만 빼고 인물 다 올림
   return { pf, mine, who, names, hero, sure, auto: sure ? names : hero };
 }
-const profNeedAsk = (k = charKey()) => { const pf = LS.get('sibProf', {})[k]; return !!k && LS.get('shareStats', true) && pf?.safe === 2 && !pf.pcAll && !LS.get('myNamesOk', {})[k]; }; // 조아 노트로 못 정했고 유저도 아직 확인 안 함
+const profNeedAsk = (k = charKey()) => { const pf = LS.get('sibProf', {})[k]; return !!k && LS.get('shareStats', true) && pf?.safe === 2 && !pf.pcAll && !(pf.pnAll ?? pf.pns?.length) && !LS.get('myNamesOk', {})[k]; }; // 방마다 유저 이름을 못 찾았을 때만 물어봄 // 조아 노트로 못 정했고 유저도 아직 확인 안 함
 function profSend(force) { // 주인공은 바로 · 나머지 인물은 내 캐릭터 이름을 확인한 작품에서만 · force = 방금 확인해서 바로 다시 올림
   const k = charKey(), c = profCand(k); if (!c || !LS.get('shareStats', true) || !BOARD || !c.auto.length) return;
   const sig = c.auto.join('|'); if (!force && ((c.pf.sentAt === c.pf.at && c.pf.sentSig === sig) || Date.now() - (c.pf.tryAt || 0) < 6 * 3600e3)) return; // 같은 걸 또 올리진 않음
@@ -792,13 +798,24 @@ function profDel() { const pid = LS.get('pid', ''); if (!pid) return toast('이 
   fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'prof', m: 'prof', p: pid, del: 1 }) }).then(x => x.json()).then(j => { if (!j?.ok) return toast('아직 못 지웠어요 · 잠시 뒤 다시');
     const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.sentN; v.tryAt = Date.now(); } LS.set('sibProf', ps); // 바로 다시 올리지 않게(6시간 뒤 · 고친 이름으로)
     toast(j.n ? `내가 올린 캐릭터성 ${j.n}줄을 지웠어요` : '서버에 내가 올린 캐릭터성이 없어요'); if (open) render(); }).catch(() => toast('아직 못 지웠어요 · 잠시 뒤 다시')); }
+function profWhy(k = charKey()) { // 내 캐릭터성: 올라갔는지 · 안 올라갔으면 왜
+  if (!LS.get('shareStats', true)) return '설정 「통계에 보태기」가 꺼져 있어요';
+  const pf = LS.get('sibProf', {})[k];
+  if (!pf?.who?.length) return '아직 안 뽑았어요 · 「방 전체 판정」을 돌리면 내 방 인물 모습을 뽑아서 올려요';
+  if (pf.safe !== 2 || !pf.title) return '예전 판에서 뽑은 거라 다시 뽑아야 해요 · 「방 전체 판정」을 한 번 더 눌러 주세요';
+  if (pf.usn > pf.rooms / 2) return '유저노트로 시대·세계관을 바꾼 방이 많아서 안 올려요';
+  const c = profCand(k); if (!c?.auto.length) return '주인공 이름을 못 찾았어요 · 아래 유저 PC 이름을 확인하면 인물들이 올라가요';
+  if (pf.sentAt === pf.at) return '보탰어요 · 인물 ' + (pf.sentN || c.auto.length) + '명' + (c.sure ? '' : '(주인공만 · 유저 PC 이름을 확인하면 다른 인물도)');
+  return '곧 올라가요 · 방을 다시 열면 보내요';
+}
 function profAskHtml() { // 랙시들 비교 화면 맨 위 · 유저 PC 이름 알약(틀릴 때만 고침)
   const k = charKey(); if (!k || !LS.get('shareStats', true)) return '';
   const pf = LS.get('sibProf', {})[k], here = myNamesHere(pf), nm = here.length ? esc(here.join(', ')) : '';
   const pills = `<span class="pl" style="--c:#C0569A">유저 PC</span>${here.length ? here.map(n => `<span class="pl" style="--c:#D9668F">♡ ${esc(n)}</span>`).join('') : '<span class="pl m">이름 못 찾음</span>'}`;
-  if (myEdit) return `<div class="jcard" style="margin:0 0 12px"><div class="pls" style="margin-top:0"><span class="pl" style="--c:#C0569A">유저 PC</span></div><div class="jkey" style="margin-top:8px"><input data-k="myname" value="${nm}" placeholder="예: 하윤, 서하윤" autocomplete="off" spellcheck="false" aria-label="유저 PC 이름"><button data-a="mynameok">확인</button></div><p class="small" style="margin:8px 0 0">여기 적힌 이름은 통계에 절대 안 올려요 · 여러 개면 쉼표로 · 이미 잘못 올라갔으면 <button class="lnk" data-a="profdel">내가 올린 캐릭터성 지우기</button></p></div>`;
-  if (profNeedAsk(k)) return `<div class="jcard" style="margin:0 0 12px"><div class="pls" style="margin-top:0;align-items:center">${pills}</div><p class="small" style="margin:8px 0 0">유저 PC 이름은 조아닥이 알아서 걸러서 통계에 안 올려요 · 혹시 모르니 <b style="color:#221E2E">맞는지 한 번만</b> 봐 주세요</p><div class="acts"><button class="b on" data-a="myyes">${here.length ? '맞아요' : '이름 없이 해요'}</button><button class="b" data-a="myedit">${here.length ? '아니에요' : '적을게요'}</button></div></div>`;
-  return `<div class="pls" style="margin:0 0 12px;align-items:center">${pills}<span class="small">${pf?.pcAll && !LS.get('myNamesOk', {})[k] ? '조아 노트에서 읽었어요 · ' : ''}통계에 안 올려요</span><button class="lnk" data-a="myedit" style="font-size:12.5px">고치기</button></div>`;
+  const mine = `<p class="small" style="margin:0 0 12px"><b style="color:#221E2E">내 캐릭터성</b> · ${esc(profWhy(k))}${(pf => !pf?.who?.length || pf.safe !== 2 || !pf.title)(LS.get('sibProf', {})[k]) && canAI() ? (sibJudge ? ' · <span>뽑는 중…</span>' : ' · <button class="lnk" data-a="sibjudge">지금 뽑기</button>') : ''} · 「랙시 N명」엔 내 건 안 세요</p>`;
+  if (myEdit) return mine + `<div class="jcard" style="margin:0 0 12px"><div class="pls" style="margin-top:0"><span class="pl" style="--c:#C0569A">유저 PC</span></div><div class="jkey" style="margin-top:8px"><input data-k="myname" value="${nm}" placeholder="예: 하윤, 서하윤" autocomplete="off" spellcheck="false" aria-label="유저 PC 이름"><button data-a="mynameok">확인</button></div><p class="small" style="margin:8px 0 0">여기 적힌 이름은 통계에 절대 안 올려요 · 여러 개면 쉼표로 · 이미 잘못 올라갔으면 <button class="lnk" data-a="profdel">내가 올린 캐릭터성 지우기</button></p></div>`;
+  if (profNeedAsk(k)) return mine + `<div class="jcard" style="margin:0 0 12px"><div class="pls" style="margin-top:0;align-items:center">${pills}</div><p class="small" style="margin:8px 0 0">유저 PC 이름은 조아닥이 알아서 걸러서 통계에 안 올려요 · 혹시 모르니 <b style="color:#221E2E">맞는지 한 번만</b> 봐 주세요</p><div class="acts"><button class="b on" data-a="myyes">${here.length ? '맞아요' : '이름 없이 해요'}</button><button class="b" data-a="myedit">${here.length ? '아니에요' : '적을게요'}</button></div></div>`;
+  return mine + `<div class="pls" style="margin:0 0 12px;align-items:center">${pills}<span class="small">${pf?.pcAll && !LS.get('myNamesOk', {})[k] ? '조아 노트에서 읽었어요 · ' : ''}통계에 안 올려요</span><button class="lnk" data-a="myedit" style="font-size:12.5px">고치기</button></div>`;
 }
 function peerProf(only) { // 랙시들 평균 모습: 인물 이름으로 묶음 → [{ n, c(몇 명), t:[특징 줄들] }] · only = 이 이름들만
   const ps = (peek('peer', {})[peerKey()] || {}).profs || []; if (ps.length < PROF_MIN) return [];
@@ -808,10 +825,10 @@ function peerProf(only) { // 랙시들 평균 모습: 인물 이름으로 묶음
 let peerBusy = false;
 async function peerLoad(gap = 30 * 60e3) { // 30분에 한 번 · 랙시들 비교 화면을 열 땐 1분 지났으면 바로
   const k = peerKey(), all = LS.get('peer', {}); if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < gap) return;
-  peerBusy = true;
+  peerBusy = true; if (open && view === 'peer') render(); // 받는 중 표시
   try { const rows = await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => []); const pr = await gq('prof', `select E where A = '${k}' and B != '${String(LS.get('pidD', '') || 'd' + hash(LS.get('pid', '-'))).replace(/[^0-9a-z]/g, '')}' order by C desc limit 20`).catch(() => []); // 내가 올린 건 빼고
     all[k] = { at: Date.now(), rows: rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]), profs: pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => String(z).slice(0, 60)).slice(0, 6)]).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean) }; LS.set('peer', capObj(all, 30)); if (open) render(); } catch (_) { all[k] = { at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 5분 뒤 다시(받아 둔 건 그대로)
-  peerBusy = false;
+  peerBusy = false; if (open && view === 'peer') render();
 }
 let peerWho = '', peerQ = false; // 랙시들 비교 화면에서 펼친 인물 · ? 설명
 const PEER_NOTE = '<b>같은 작품끼리만</b> 모아요 · 크랙 스토리(캐릭터) 하나가 한 묶음 · 이름이 비슷해도 다른 작품이면 따로예요<br><b>방</b> = 20답 넘은 방마다 한 번 · <b>랙시</b> = 기기 수(방이 몇 개든 1명 · 내 건 안 셈)<br><b>통계로만 써요</b> · 올라가는 건 서술 숫자 · 모델 · 인물 특징 줄뿐 · <b>유저 캐릭터 이름은 안 올려요</b>(조아 노트의 유저(PC)·프로필·유저노트 이름은 알아서 빼고, 조아와 연동된 방은 그대로 믿고, 아니면 화면 맨 위에서 내 캐릭터 이름을 한 번 확인받아요 · 그 전엔 주인공 모습만 보태요)<br><b>제작자 프롬·대사·지문·유저노트는 아예 안 올라가요</b> · 서버에 없어서 조아닥 관리자도 볼 수 없어요 · 누가 올렸는지도 안 남아요(기기 표시는 무작위 글자)<br>유저노트로 세계관을 바꾼 방이 많으면 내 캐릭터성은 안 올려요 · 설정 「통계에 보태기」를 끄면 아무것도 안 올라가요 · 내가 올린 캐릭터성은 유저 PC 「고치기」에서 지울 수 있어요';
@@ -830,13 +847,13 @@ function peerRow() { // 진단 탭·같은 캐릭터 방에 한 줄 · 눌러서
   return `<button class="gorow" data-a="peerview"><span class="t"><b>랙시들 방과 비교</b><small>${esc(sum)}</small></span><span class="ar">›</span></button>`;
 }
 function peerView() {
-  const c = peerCalc();
-  if (!c.ok && !c.pp.length) return `${profAskHtml()}<div class="jcard" style="margin-top:0"><div class="tp"><b>아직 통계가 없어요</b></div><p class="small" style="margin:6px 0 0">이 캐릭터로 롤플한 방 ${PEER_MIN}개 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요</p><div class="pls"><span class="pl m">지금 방 ${c.n}개</span><span class="pl m">${c.np}명</span></div></div><div class="jnote">${PEER_NOTE}</div>`;
+  const c = peerCalc(), busy = peerBusy ? `<div class="jbusy" role="status" style="margin:0 0 12px"><i></i><span>랙시들 통계 받는 중…</span></div>` : '';
+  if (!c.ok && !c.pp.length) return `${busy}${profAskHtml()}<div class="jcard" style="margin-top:0"><div class="tp"><b>${peerBusy ? '받는 중이에요' : '아직 통계가 없어요'}</b></div><p class="small" style="margin:6px 0 0">이 캐릭터로 롤플한 방 ${PEER_MIN}개 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요</p><div class="pls"><span class="pl m">지금 방 ${c.n}개</span><span class="pl m">${c.np}명</span></div></div><div class="jnote">${PEER_NOTE}</div>`;
   const m = S?.rs[S.rs.length - 1]?.m + '.v3';
   const row = ([t, u, b, a, d, bad]) => `<span class="k">${t}</span><span>${b == null ? '' : `<b>${b}${u}</b> `}<i>${b == null ? '' : '/ '}${a}${u}</i></span><span>${d ? `<span class="pl" style="--c:${d === '비슷' ? '#8C869C' : bad ? '#D2546E' : '#3F6FC0'}">${d}</span>` : ''}</span>`;
   const who = c.pp.map(x => { const on = peerWho === x.n; return `<button class="who" data-a="peerwho" data-v="${esc(x.n)}" aria-expanded="${on}"><b>${esc(x.n)}</b><span class="pl m">${x.c}명</span><span class="ar">${on ? '⌃' : '⌄'}</span></button>${on ? `<div class="tr">${x.t.slice(0, 8).map(t => `<span>· ${esc(t)}</span>`).join('')}</div>` : ''}`; }).join('');
   const sv = sibRooms().length < SIB_MIN && SIB_TONE[S?.R?.diag?.sib?.v] ? S.R.diag.sib : null; // 내 방끼리 비교가 없을 때 랙시들 기준 판정
-  return `${profAskHtml()}${sv ? `<div class="sibv" style="--c:${SIB_TONE[sv.v][0]};--bg:${SIB_TONE[sv.v][1]};margin:0 0 12px"><div class="r"><span class="k" style="white-space:nowrap">이 방</span><span><b>${esc(sv.v)}</b> · ${esc(sv.w)}</span></div>${sv.same ? `<div class="r"><span class="k">공통</span><span>${esc(sv.same)}</span></div>` : ''}${sv.diff ? `<div class="r"><span class="k" style="white-space:nowrap">이 방만</span><span>${esc(sv.diff)}</span></div>` : ''}</div>` : ''}<div class="pls" style="margin-top:0;align-items:center"><span class="pl d">방 ${c.n}개</span><span class="pl d">랙시 ${c.np}명</span><button class="jqm" style="cursor:pointer" data-a="peerq" aria-label="랙시들 방과 비교 설명" aria-expanded="${peerQ}">?</button></div>${peerQ ? `<div class="jnote" style="margin-top:8px">${PEER_NOTE}</div>` : ''}
+  return `${busy}${profAskHtml()}${sv ? `<div class="sibv" style="--c:${SIB_TONE[sv.v][0]};--bg:${SIB_TONE[sv.v][1]};margin:0 0 12px"><div class="r"><span class="k" style="white-space:nowrap">이 방</span><span><b>${esc(sv.v)}</b> · ${esc(sv.w)}</span></div>${sv.same ? `<div class="r"><span class="k">공통</span><span>${esc(sv.same)}</span></div>` : ''}${sv.diff ? `<div class="r"><span class="k" style="white-space:nowrap">이 방만</span><span>${esc(sv.diff)}</span></div>` : ''}</div>` : ''}<div class="pls" style="margin-top:0;align-items:center"><span class="pl d">방 ${c.n}개</span><span class="pl d">랙시 ${c.np}명</span><button class="jqm" style="cursor:pointer" data-a="peerq" aria-label="랙시들 방과 비교 설명" aria-expanded="${peerQ}">?</button></div>${peerQ ? `<div class="jnote" style="margin-top:8px">${PEER_NOTE}</div>` : ''}
 <div class="h">서술</div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="peer" style="margin-top:0"><span></span><span class="k">${c.me ? '이 방 / ' : ''}랙시들</span><span></span>${c.L.map(row).join('')}</div>${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>
 <div class="h">모델별</div><div class="jcard" style="margin-top:0"><div class="peer pm" style="margin-top:0"><span class="k">랙시들이 쓴 모델</span><span class="k">방</span><span class="k">어긋난 답</span><span class="k">낱말</span>${c.rows.slice().sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => `<span class="mn">${x[0] === m ? `<b>${esc(modelName(x[0].replace(/\.v3$/, '')))}</b> <i>· 이 방</i>` : esc(modelName(x[0].replace(/\.v3$/, '')))}</span><span>${x[1]}개</span><span>${Math.round(x[6] / x[1])}%</span><span>${Math.round(x[5] / x[1])}%</span>`).join('')}</div></div><p class="small" style="margin:8px 2px 0">방이 많은 모델부터 · 모델마다 그 방들 평균이에요</p>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개)</p>`}
 <div class="h">캐릭터성</div>${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}`;
