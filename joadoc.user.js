@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.108
+// @version      0.3.109
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.108', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.109', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -338,7 +338,7 @@ const roomLine = (xs, from = 0, max = 32000) => { let u = 90, cap = Math.max(300
   do { out = xs.map((r, i) => (from + i + 1) + ') 유저: ' + (r.u || '').replace(/\s+/g, ' ').slice(0, u) + ' / AI: ' + (r.b.length > cap ? r.b.slice(0, cap * 0.75 | 0) + ' …(줄임)… ' + r.b.slice(-(cap * 0.25 | 0)) : r.b).replace(/\s+/g, ' ')).join('\n'); cap = cap * 0.85 | 0; u = u * 0.85 | 0; } while (out.length > max && cap > 200);
   return out; };
 // 이름 붙은 대사 줄: 〚이름〛 · 【이름】 · 이름┃"…" · 이름: "…" (다음 줄 괄호 번역도 붙임)
-const SPK_RE = /^[ \t*>]*(?:〚([^〛\n]{1,15})〛|【([^】\n]{1,15})】|([가-힣A-Za-z][가-힣A-Za-z .]{0,14}?)[ \t*]*[┃|:：][ \t]*(?=["“「(]))[ \t*]*([^\n]{2,})(?:\n[ \t]*(\([^\n]{2,}\)))?/gm;
+const SPK_RE = /^[ \t*>]*(?:〚([^〛\n]{1,15})〛|【([^】\n]{1,15})】|([가-힣A-Za-z][가-힣A-Za-z .]{0,14}?)[ \t*]*[┃|:：─—–｜▸][ \t]*\n?[ \t]*(?=["“「(]))[ \t*]*([^\n]{2,})(?:\n[ \t]*(\([^\n]{2,}\)))?/gm;
 const spkOf = b => [...String(b).matchAll(SPK_RE)].map(m => [(m[1] || m[2] || m[3] || '').trim(), ((m[5] || '') + ' ' + m[4]).replace(/\s+/g, ' ').trim().slice(0, 110)]).filter(([n, q]) => n && q.length >= 4 && !/^[\d\s.]+$/.test(n) && !GENERIC.test(n));
 // 이름 아닌 역할·알림 꼬리표(교수·남학생·가십·문자 등)는 인물로 안 셈
 const GENERIC = /^(?:(?:남|여)?(?:학생|학우|선배|후배|신입생|교수|조교|선생|강사|직원|점원|알바|손님|의사|간호사|경찰|기자|경비|기사|코치|감독|심판|팬|관중|군중|사람|남자|여자|아이|모두|일동|다들|누군가|목소리)\d*|.*(?:가십|알림|공지|문자|메시지|뉴스|방송|단톡|톡방|채팅|게시판|게시물|댓글|인스타|SNS|DM|익명|나레이션|해설|시스템|INFO|CHAT|상태창).*|[A-Z]|\?+)$/i;
@@ -817,8 +817,8 @@ function sendRoom(R, rs, c, days = 3) { // days = 며칠 안에 대화한 방까
 const PROF_MIN = 3; // 랙시들 평균 모습은 3명 넘게 모여야 씀
 // 캐릭터성 올리기 = 유저 캐릭터 이름이 절대 안 나가게: ① 조아닥이 아는 유저 이름과 겹치는 인물은 뺌 ② 방마다 조아 노트에 유저(PC)가 적혀 있으면(조아와 연동됨) 그 이름만 빼고 알아서 올림 ③ 아니면 「맞아요」 한 번 누르기 전엔 주인공(작품 제목에 있는 이름)만 올림
 const myNamesAll = (pf, chars = []) => { const not = LS.get('notMe', []), npc = x => chars.some(c => c && (c === x || String(c).split(/\s+/).includes(x))); return [...new Set([...(pf?.pm || pf?.pns || []), ...LS.get('myNames', []), S?.R?.names?.user, ...notePcs(S?.note), ...Object.keys(localStorage).filter(x => x.startsWith('joadoc:c:')).flatMap(x => { try { const o = peek(x.slice(7), {}); return [o?.names?.user, ...(o?.pcs || [])].filter(x => !npc(String(x || '').trim())); } catch (_) { return []; } })].map(x => String(x || '').trim()).filter(x => x.length >= 2 && !not.includes(x)))].sort((a, b) => b.length - a.length); }; // 다른 방 기록에서 온 이름은 이 작품 NPC 이름이면 뺌(다른 작품 유저 이름이 여기선 NPC일 수 있음) // 이 기기에서 아는 유저 캐릭터 이름 전부(조아 노트 유저(PC) · 유저노트 · 프로필 · 다른 작품 방 것 · 유저가 적은 것) · 유저가 「내 이름 아님」으로 지운 건 뺌
-const NOT_CHAR = /^(당신|너|니|네|유저|사용자|user|you|그녀|그|그대|자기|나|본인|주인공|플레이어|pc)$/i; // 인물 이름이 아님(유저를 부르는 말 등)
-const nameLike = n => { n = String(n || '').trim(); return n.length >= 2 && n.length <= 16 && n.split(/\s+/).length <= 3 && !/[\/,·|]/.test(n) && !/^(우리|자기|여보|공주|아가|애기|당신|그녀|그대|baby|honey|sweet|darling)/i.test(n) && !/^(대군|서방님?|마마|전하|마님|나리|도련님|아씨|부인|주인님?|오빠|형님?|누나|언니|선배님?|아저씨|아줌마|님|씨|군|양|아빠|엄마|딸|아들|아기|첫째|둘째|막내|대디|마미|파파|daddy|mommy|papa|자기야|허니|베이비)$/i.test(n) && !/[가-힣](님|씨)$/.test(n); }; /* 팀장님·사장님 같은 직함 호칭도 이름 아님 */ // 호칭(대군·서방님·마마 등)도 이름 아님 // 별명·호칭(자기야/여보·우리 강아지)은 이름 아님
+const NOT_CHAR = /^(당신|너|니|네|유저|사용자|user|you|그녀|그|그대|자기|나|본인|주인공|플레이어|pc|고개|엄지|검지|손가락|손끝|손바닥|손등|손목|손|발|발끝|눈|눈동자|눈빛|눈썹|입|입술|입꼬리|턱|목|목덜미|목소리|어깨|허리|가슴|등|팔|팔뚝|다리|무릎|머리|머리칼|얼굴|뺨|볼|귀|이마|코|혀|숨|시선|미소|표정|그림자|침묵)$/i; // 인물 이름이 아님(유저를 부르는 말 등)
+const nameLike = n => { n = String(n || '').trim(); return !NOT_CHAR.test(n) && n.length >= 2 && n.length <= 16 && n.split(/\s+/).length <= 3 && !/[\/,·|]/.test(n) && !/^(우리|자기|여보|공주|아가|애기|당신|그녀|그대|baby|honey|sweet|darling)/i.test(n) && !/^(대군|서방님?|마마|전하|마님|나리|도련님|아씨|부인|주인님?|오빠|형님?|누나|언니|선배님?|아저씨|아줌마|님|씨|군|양|아빠|엄마|딸|아들|아기|첫째|둘째|막내|대디|마미|파파|daddy|mommy|papa|자기야|허니|베이비)$/i.test(n) && !/[가-힣](님|씨)$/.test(n); }; /* 팀장님·사장님 같은 직함 호칭도 이름 아님 */ // 호칭(대군·서방님·마마 등)도 이름 아님 // 별명·호칭(자기야/여보·우리 강아지)은 이름 아님
 const myNamesHere = pf => { const not = LS.get('notMe', []), np0 = (n => n.length ? n : (S?.R?.pcs || []))(notePcs(S?.note)), npc = new Set([...(pf?.who || []).map(w => w.n), ...((peek('peer', {})[peerKey()]?.merged || []).map(x => x.n)), ...((S?.rs || []).slice(-30).flatMap(r => spkOf(r.b).map(([n]) => n)))].flatMap(n => [n, ...String(n).split(/\s+/)])); /* NPC: 캐릭터성 인물 · 랙시들 합친 인물 · 대사 이름표 */ const np = (a => a.length ? a : np0.filter(nameLike))(np0.filter(n => nameLike(n) && !npc.has(n))); /* 노트 유저(PC) 줄에 섞인 애칭·NPC도 뺌(다 빠지면 애칭만 뺀 것) */ return [...new Set([...(np.length ? np : [S?.R?.names?.user].filter(n => nameLike(n) && !npc.has(n))), ...LS.get('myNames', []).filter(n => nameLike(n) && !npc.has(n) && (S?.note || '').concat((S?.users || []).map(u => msgText(u)).join(' ')).includes(n))] /* 내가 적은 이름도 이 방 글·노트에 나오는 것만 · 이 방 것만: 조아 노트 유저(PC) → 없으면 이 방 진단이 찾은 이름(별명·NPC 빼고) · 다른 방 이름은 안 보여 줌(가리기엔 다 씀) */.map(x => String(x || '').trim()).filter(x => x.length >= 2 && !not.includes(x)))]; }; // 확인 칸에 미리 채워 줄 이름
 function profCand(k = charKey()) { // 올릴 후보: { pf, mine(아는 유저 이름), who(걸러 낸 인물), names, auto(지금 올려도 되는 이름), hero }
   const pf = LS.get('sibProf', {})[k]; if (!pf?.who?.length || pf.safe !== 2 || pf.usn > pf.rooms / 2) return null; // 유저노트로 세계관 바꾼 방이 절반 넘으면 안 올림
@@ -845,6 +845,7 @@ const romVars = n => { if (!/[가-힣]/.test(n)) return [n.toLowerCase()]; const
   for (const w of [n, ...(n.length === 3 ? [n.slice(1)] : [])]) { const r = romOf(w); out.add(r); for (const [a, b] of RS) out.add(r.replace(a, b)); out.add(RS.reduce((x, [a, b]) => x.replace(a, b), r)); out.add(r.replace(/peu$/, 'v').replace(/eu/g, '')); } return [...out]; }; // 흔한 영어 표기(Vera·Heesu·Yoon…) · 세 글자 이름은 성 뺀 이름도
 const clipW = (t, n) => { t = String(t).trim(); if (t.length <= n) return /[가-힣A-Za-z]$/.test(t) && t.length >= 58 && !/[다음함임됨짐듦봄줌씀둠춤]$/.test(t) ? t + '…' : t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(','), c.lastIndexOf('.')); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[s,.]+$/, '') + '…'; }; // 특징 줄 자르기: 낱말 가운데서 안 끊고 「…」 · 예전에 60자로 잘려 올라온 줄도 「…」
 function profSend(force) {
+  if (!LS.get('mig0409')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (Array.isArray(v?.who)) { const w = v.who.filter(x => !NOT_CHAR.test(String(x?.n || '').trim())); if (w.length !== v.who.length) { v.who = w; delete v.sentAt; delete v.sentSig; } } LS.set('sibProf', ps); LS.set('mig0409', 1); } // 고개·손가락 같은 몸 낱말을 인물로 뽑은 것 빼고 다시 올림(AI 안 씀)
   if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.107: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
   if (!LS.get('mig0355')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0355', 1); } // 0.3.55: 영어로 쓴 유저 이름을 가려서 다시 올림(같은 기기 줄을 덮어씀) // 주인공은 바로 · 나머지 인물은 내 캐릭터 이름을 확인한 작품에서만 · force = 방금 확인해서 바로 다시 올림
   const k = charKey(), c = profCand(k); if (!c || !LS.get('shareStats', true) || !BOARD || !c.auto.length) return;
