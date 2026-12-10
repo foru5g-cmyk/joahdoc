@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.40
+// @version      0.3.41
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.40', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.41', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -215,7 +215,7 @@ const FAIL_RE = /요청을\s*완료하지\s*못|크래커는\s*차감되지|생�
 const isFail = m => m?.role === 'assistant' && (m.status === 'error' || m.status === 'failed' || (msgText(m).length < 200 && FAIL_RE.test(msgText(m)))); // 크랙 생성 실패 안내(짧은 글만 · 이야기 속 말은 아님)
 function sendFails(list, c) { // 보이는 실패 안내를 한 번씩 셈(유저가 지우기 전에)
   if (!LS.get('shareStats', true) || !BOARD) return; const seen = LS.get('failSeen', {}), by = {}, lastM = [...list].reverse().find(m => m.role === 'assistant' && m.crackerModel)?.crackerModel || '';
-  for (const m of list) if (isFail(m) && !seen[m._id]) { seen[m._id] = 1; const md = m.crackerModel || lastM; if (md) (by[md] ||= []).push(m._id); }
+  for (const m of list) if (isFail(m) && !seen[m._id] && (!/^[0-9a-f]{24}$/.test(m._id) || idTime(m._id) > Date.now() - 3 * 864e5)) { /* 3일 지난 건 안 셈 */ seen[m._id] = 1; const md = m.crackerModel || lastM; if (md) (by[md] ||= []).push(m._id); }
   LS.set('failSeen', capObj(seen, 500));
   for (const [md, ids] of Object.entries(by)) for (let i = 0; i < ids.length; i += 10) boardPost({ t: 'stat', m: md + '.e3', k: { _n: Math.min(10, ids.length - i) }, rs: ids.slice(i, i + 10).map(id => ({ h: hash('e3' + c + id) + hash(id + 'e3'), k: [], d: /^[0-9a-f]{24}$/.test(id) ? dhOf(idTime(id)) : dhOf(Date.now()) })) });
 }
@@ -764,18 +764,25 @@ function unstat(ids) { // 이미 통계로 보낸 답에서 「애매·아님」
 }
 /* ---------- 랙시들 방과 비교(같은 캐릭터) · 숫자만 올리고 숫자만 받음 · 대사·지문·이름·프롬은 안 나감 ---------- */
 const PEER_MIN = 5, peerKey = () => 'c' + hash(charKey());
+// 대사 = 조아메모리 대사 형광펜과 같은 기호(" " · “ ” · ❝ ❞ · 「 」 · 『 』 · 여러 줄 대사도) · 지문 속 「"출입 금지"라는」 같은 인용은 지문으로 둠
+const DIA_RE = /["“”][^"“”]{1,1500}["“”]|❝(?:(?!❞)[^]){1,1500}❞|「(?:(?!」)[^]){1,1500}」|『(?:(?!』)[^]){1,1500}』/g;
+const QUOTE_TAIL = /^\s*(?:라는|라고|이라는|이라고|란|이란|를|을|이|가|는|은|의|처럼|같은|따위)(?![가-힣])/;
+const ITAL_RE = /((?<!\*)\*(?!\*)[^*\n]+\*(?!\*))/; // *지문* 안의 따옴표는 지문 속 인용(대사 아님)
+const narrOnly = t => String(t).split(ITAL_RE).map((part, i) => i % 2 ? part : part.replace(DIA_RE, (q, at, all) => QUOTE_TAIL.test(all.slice(at + q.length, at + q.length + 6)) ? q : ' ')).join('').split('\n').filter(l => !SPK_LINE.test(l) && !NAME_ONLY.test(l) && !/^\s*[(（][^)）]*[가-힣][^)）]*[)）]\s*$/.test(l)).join('\n'); // 대사·이름표 줄·(번역) 줄 뺀 지문
+const SPK_LINE = /^[ \t*>]*(?:〚[^〛\n]{1,15}〛|【[^】\n]{1,15}】|[가-힣A-Za-z][가-힣A-Za-z .]{0,14}?[ \t*]*[┃|｜ㅣ:：])/; // 이름표 줄(세르게이｜"…")
+const NAME_ONLY = /^[\s*_]*[가-힣A-Za-z][가-힣A-Za-z ]{0,14}[\s*_]*[➣➤▶►→>]?[\s*_]*$/; // 이름만 있는 줄(백호랑 ➣ 다음 줄이 대사)
 function roomNums(rs) { // [답 길이 · 지문 비율% · 지문 한 문장 글자 · 낱말 다양함%(지문 낱말 600개 중 서로 다른 것) · 어긋난 답%]
   const xs = rs.filter(r => !r.ooc && !r.pro).slice(-60); if (xs.length < 20) return null;
-  const tot = xs.reduce((a, r) => a + r.b.length, 0), nt = xs.map(r => narr(r.b).replace(/\s+/g, ' ')), nl = nt.reduce((a, t) => a + t.length, 0);
+  const sq = t => String(t).replace(/\s+/g, ''), tot = xs.reduce((a, r) => a + sq(r.b).length, 0), nt = xs.map(r => narrOnly(r.b).replace(/\s+/g, ' ')), nl = nt.reduce((a, t) => a + sq(t).length, 0);
   const ns = xs.flatMap(r => r.ss).filter(t => !/["“「『]/.test(t)), w = nt.join(' ').split(' ').filter(x => x.length > 1).slice(0, 600);
   if (w.length < 600 || !ns.length || !tot) return null; // 낱말 수를 맞춰야 방끼리 견줄 수 있음
-  return [Math.round(tot / xs.length), Math.round(100 * nl / tot), Math.round(ns.reduce((a, t) => a + t.length, 0) / ns.length), Math.round(100 * new Set(w).size / 600), Math.round(100 * xs.filter(r => r.cats?.some(k => JJIN.includes(k))).length / xs.length)];
+  return [Math.round(xs.reduce((a, r) => a + r.b.length, 0) / xs.length), Math.round(100 * nl / tot), Math.round(ns.reduce((a, t) => a + t.length, 0) / ns.length), Math.round(100 * new Set(w).size / 600), Math.round(100 * xs.filter(r => r.cats?.some(k => JJIN.includes(k))).length / xs.length)];
 }
 function sendRoom(R, rs, c) { // 방마다 한 번 · 서버는 캐릭터·모델마다 한 줄에 더해만 둠(방이 늘어도 용량 그대로)
-  if (!LS.get('shareStats', true) || !BOARD || R.rmSent || !charKey() || Date.now() - (R.rmTry || 0) < 6 * 3600e3) return;
-  const m = rs[rs.length - 1]?.m, v = m && roomNums(rs.filter(r => r.m === m)); if (!v || !m) return; // 지금 모델로 쓴 답만
+  if (!LS.get('shareStats', true) || !BOARD || R.rmSent4 || !charKey() || Date.now() - (R.rmTry || 0) < 6 * 3600e3) return;
+  const m = rs[rs.length - 1]?.m, v = m && roomNums(rs.filter(r => r.m === m)); if (!v || !m || !(rs[rs.length - 1].t > Date.now() - 3 * 864e5)) return; // 최근 3일 안에 대화한 방만(옛날 방 열어 본 건 안 올림) // 지금 모델로 쓴 답만
   R.rmTry = Date.now();
-  fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'room', m: m + '.v3', c: peerKey(), h: hash(c), v }) }).then(x => x.json()).then(j => { if (j?.ok) { const R2 = LS.get('c:' + c, null); if (R2) { R2.rmSent = 1; LS.set('c:' + c, R2); } if (S?.c === c) S.R.rmSent = 1; } }).catch(() => {});
+  fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'room', m: m + '.v4', c: peerKey(), h: hash(c) + '4', v }) }).then(x => x.json()).then(j => { if (j?.ok) { const R2 = LS.get('c:' + c, null); if (R2) { R2.rmSent4 = 1; LS.set('c:' + c, R2); } if (S?.c === c) S.R.rmSent4 = 1; } }).catch(() => {});
 }
 const PROF_MIN = 3; // 랙시들 평균 모습은 3명 넘게 모여야 씀
 // 캐릭터성 올리기 = 유저 캐릭터 이름이 절대 안 나가게: ① 조아닥이 아는 유저 이름과 겹치는 인물은 뺌 ② 방마다 조아 노트에 유저(PC)가 적혀 있으면(조아와 연동됨) 그 이름만 빼고 알아서 올림 ③ 아니면 「맞아요」 한 번 누르기 전엔 주인공(작품 제목에 있는 이름)만 올림
@@ -844,7 +851,7 @@ let peerBusy = false;
 async function peerLoad(gap = 30 * 60e3) { // 30분에 한 번 · 랙시들 비교 화면을 열 땐 1분 지났으면 바로
   const k = peerKey(), all = LS.get('peer', {}); if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < gap) return;
   peerBusy = true; if (open && view === 'peer') render(); // 받는 중 표시
-  try { const rows = await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => []); const pr = await gq('prof', `select E where A = '${k}' and B != '${String(LS.get('pidD', '') || 'd' + hash(LS.get('pid', '-'))).replace(/[^0-9a-z]/g, '')}' order by C desc limit 20`).catch(() => []); // 내가 올린 건 빼고
+  try { const rows = (await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => [])).filter(x => /\.v4$/.test(String(x[0]))); // 지문 비율 계산이 바뀐 뒤(.v4) 것만 const pr = await gq('prof', `select E where A = '${k}' and B != '${String(LS.get('pidD', '') || 'd' + hash(LS.get('pid', '-'))).replace(/[^0-9a-z]/g, '')}' order by C desc limit 20`).catch(() => []); // 내가 올린 건 빼고
     all[k] = { at: Date.now(), rows: rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]), profs: pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => String(z).slice(0, 60)).slice(0, 6)]).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean) }; LS.set('peer', capObj(all, 30)); if (open) render(); } catch (_) { all[k] = { at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 5분 뒤 다시(받아 둔 건 그대로)
   peerBusy = false; if (open && view === 'peer') render();
 }
@@ -853,7 +860,7 @@ const PEER_NOTE = '<b>같은 작품끼리만</b> 모아요 · 크랙 스토리(�
 const PEER_L = [['지문 비율', '%', '지문 많음', '대사 많음', 1], ['지문 한 문장', '자', '긺', '짧음', 2], ['낱말 다양함', '%', '풍부', '버석', 3], ['답 길이', '자', '긺', '짧음', 0], ['어긋난 답', '%', '많음', '적음', 4]];
 function peerCalc() { // 서술 숫자: 이 방과 랙시들 평균 · 줄마다 [이름, 단위, 이 방, 평균, 말(비슷·버석…), 나쁜 쪽인지]
   const pe = peek('peer', {})[peerKey()] || {}, rows = pe.rows || [], n = rows.reduce((a, x) => a + x[1], 0), np = (pe.profs || []).length, cm = S?.rs[S.rs.length - 1]?.m, me = S && (roomNums(S.rs.filter(r => r.m === cm)) || null);
-  const same = rows.filter(x => x[0] === cm + '.v3'), sn = same.reduce((a, x) => a + x[1], 0), use = sn >= PEER_MIN ? same : rows, un = sn >= PEER_MIN ? sn : n; // 같은 모델 방이 모였으면 그 모델끼리 견줌
+  const same = rows.filter(x => x[0] === cm + '.v4'), sn = same.reduce((a, x) => a + x[1], 0), use = sn >= PEER_MIN ? same : rows, un = sn >= PEER_MIN ? sn : n; // 같은 모델 방이 모였으면 그 모델끼리 견줌
   const avg = i => use.reduce((a, x) => a + x[2 + i], 0) / un, ok = n >= PEER_MIN;
   const L = !ok ? [] : PEER_L.map(([t, u, hi, lo, i]) => { const a = avg(i), b = me?.[i], d = b == null ? '' : i === 4 ? (b >= a + 10 ? hi : b <= a - 10 ? lo : '비슷') : (b >= a * 1.2 ? hi : b <= a * 0.83 ? lo : '비슷'); return [t, u, b, Math.round(a), d, i === 4 ? d === hi : d === lo && i >= 2, i]; });
   const odd = [4, 3, 2, 1, 0].map(i => L.find(x => x[6] === i)).filter(x => x && x[4] && x[4] !== '비슷').map(x => ({ '지문 한 문장': '문장 ', '낱말 다양함': '낱말 ', '답 길이': '답 ', '어긋난 답': '어긋남 ' }[x[0]] || '') + x[4]); // 어긋난 답·버석함부터 · 한 줄에 들어가게 짧게
@@ -868,13 +875,13 @@ function peerRow() { // 진단 탭·같은 캐릭터 방에 한 줄 · 눌러서
 function peerView() {
   const c = peerCalc(), busy = peerBusy ? `<div class="jbusy" role="status" style="margin:0 0 12px"><i></i><span>랙시들 통계 받는 중…</span></div>` : '';
   if (!c.ok && !c.pp.length) return `${busy}${profAskHtml()}<div class="jcard" style="margin-top:0"><div class="tp"><b>${peerBusy ? '받는 중이에요' : '아직 통계가 없어요'}</b></div><p class="small" style="margin:6px 0 0">이 캐릭터로 롤플한 방 ${PEER_MIN}개 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요</p><div class="pls" style="align-items:center"><span class="pl m">지금 방 ${c.n}개</span><span class="pl m">${c.np}명</span>${myPill()}</div></div><div class="jnote">${PEER_NOTE}</div>`;
-  const m = S?.rs[S.rs.length - 1]?.m + '.v3';
+  const m = S?.rs[S.rs.length - 1]?.m + '.v4';
   const row = ([t, u, b, a, d, bad]) => `<span class="k">${t}</span><span>${b == null ? '' : `<b>${b}${u}</b> `}<i>${b == null ? '' : '/ '}${a}${u}</i></span><span>${d ? `<span class="pl" style="--c:${d === '비슷' ? '#8C869C' : bad ? '#D2546E' : '#3F6FC0'}">${d}</span>` : ''}</span>`;
   const who = c.pp.map(x => { const on = peerWho === x.n; return `<button class="who" data-a="peerwho" data-v="${esc(x.n)}" aria-expanded="${on}"><b>${esc(x.n)}</b><span class="pl m">${x.c}명</span><span class="ar">${on ? '⌃' : '⌄'}</span></button>${on ? `<div class="tr">${x.t.slice(0, 8).map(t => `<span>· ${esc(t)}</span>`).join('')}</div>` : ''}`; }).join('');
   const sv = sibRooms().length < SIB_MIN && SIB_TONE[S?.R?.diag?.sib?.v] ? S.R.diag.sib : null; // 내 방끼리 비교가 없을 때 랙시들 기준 판정
   return `${busy}${profAskHtml()}${sv ? `<div class="sibv" style="--c:${SIB_TONE[sv.v][0]};--bg:${SIB_TONE[sv.v][1]};margin:0 0 12px"><div class="r"><span class="k" style="white-space:nowrap">이 방</span><span><b>${esc(sv.v)}</b> · ${esc(sv.w)}</span></div>${sv.same ? `<div class="r"><span class="k">공통</span><span>${esc(sv.same)}</span></div>` : ''}${sv.diff ? `<div class="r"><span class="k" style="white-space:nowrap">이 방만</span><span>${esc(sv.diff)}</span></div>` : ''}</div>` : ''}<div class="pls" style="margin-top:0;align-items:center"><span class="pl d">방 ${c.n}개</span><span class="pl d">랙시 ${c.np}명</span>${myPill()}<button class="jqm" style="cursor:pointer" data-a="peerq" aria-label="랙시들 방과 비교 설명" aria-expanded="${peerQ}">?</button></div>${peerQ ? `<div class="jnote" style="margin-top:8px">${PEER_NOTE}</div>` : ''}
 <div class="h">서술</div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="peer" style="margin-top:0"><span></span><span class="k">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span><span></span>${c.L.map(row).join('')}</div>${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>
-<div class="h">모델별</div><div class="jcard" style="margin-top:0"><div class="peer pm" style="margin-top:0"><span class="k">랙시들이 쓴 모델</span><span class="k">방</span><span class="k">어긋난 답</span><span class="k">낱말</span>${c.rows.slice().sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => `<span class="mn">${x[0] === m ? `<b>${esc(modelName(x[0].replace(/\.v3$/, '')))}</b> <i>· 이 방</i>` : esc(modelName(x[0].replace(/\.v3$/, '')))}</span><span>${x[1]}개</span><span>${Math.round(x[6] / x[1])}%</span><span>${Math.round(x[5] / x[1])}%</span>`).join('')}</div></div><p class="small" style="margin:8px 2px 0">방이 많은 모델부터 · 모델마다 그 방들 평균이에요</p>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개)</p>`}
+<div class="h">모델별</div><div class="jcard" style="margin-top:0"><div class="peer pm" style="margin-top:0"><span class="k">랙시들이 쓴 모델</span><span class="k">방</span><span class="k">어긋난 답</span><span class="k">낱말</span>${c.rows.slice().sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => `<span class="mn">${x[0] === m ? `<b>${esc(modelName(x[0].replace(/\.v[34]$/, '')))}</b> <i>· 이 방</i>` : esc(modelName(x[0].replace(/\.v[34]$/, '')))}</span><span>${x[1]}개</span><span>${Math.round(x[6] / x[1])}%</span><span>${Math.round(x[5] / x[1])}%</span>`).join('')}</div></div><p class="small" style="margin:8px 2px 0">방이 많은 모델부터 · 모델마다 그 방들 평균이에요</p>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개)</p>`}
 <div class="h">캐릭터성</div>${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}`;
 }
 const TRAITS = { 수위끌기: 'AI가 먼저 수위로', 시간점프: '시간 건너뜀', 영어대사: '영어 대사', 속마음: '속마음 묘사', 이모지: '이모지', 상태창: '상태창', 질문끝: '질문으로 끝맺음', 장면전환: '장면 전환', 신체묘사: '몸 묘사 많음' }; // 모델 성향(버릇 아님 · 모델마다 얼마나 자주)
