@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.61
+// @version      0.3.62
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.61', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.62', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -317,7 +317,7 @@ OOC = 유저 글이 롤플 밖 요청(OOC·단축어·질문·분석·다른 버
 const PROF_SYS = `[조아닥] 같은 캐릭터의 여러 롤플 방에서 인물마다 모은 대사·지문을 보고 인물별 평균 모습을 뽑는다. 이야기를 이어 쓰지 않는다.
 입력 = 인물마다 [등장 방 수 · 방 번호별 그 인물 대사(이름 붙은 줄)·지문(그 인물이 주어인 문장)] · [제작자 프롬 단서]가 있으면 더 믿음.
 인물 하나하나 따로(많이 나오는 인물 12명까지 · 인물마다 특징 5개 안쪽 · 한 줄씩 짧게) · 특징은 「이 사람은 어떤 사람인가」부터: 성격·성향·가치관·유저 캐릭터를 대하는 방식·말투(어미·호칭·말버릇) · 몸짓·시선·표정 같은 묘사 버릇은 성격이 아니니 맨 끝에 하나만 · 외형(눈·머리·키·체격·흉터 등)과 성·이름 표기(풀네임)·다른 인물들이 그 인물을 부르는 별명·콜사인은 여러 방에 같게 나오면 한 줄로 적음(평소 쓰는 별명·콜사인은 캐붕 아님).
-여러 방에 되풀이해 보이는 것만 · 그 인물에게서 실제로 보인 것을 그대로(정해진 항목 없음 · 어두운 면도 좋게 포장하지 않음) · 대사 내용보다 지문에 드러난 행동으로 성향을 잡음 · 영어 대사는 괄호 번역으로 봄 · [주인공일 때 모습]이 있으면 그 인물 성향의 기준 · 장면·사건은 특징 아님(그 장면에서 드러난 성격으로 바꿔 씀) · 유저와 사이에서 생긴 아이·배우자·가족(인물째)과 그 관계는 서사라 특징에 쓰지 않음 · 유저 캐릭터는 이름·성·애칭 없이 늘 「유저」로만 씀(상대·그녀·당신·엄마 같은 말로도 안 씀).
+여러 방에 되풀이해 보이는 것만 · 그 인물에게서 실제로 보인 것을 그대로(정해진 항목 없음 · 어두운 면도 좋게 포장하지 않음) · 대사 내용보다 지문에 드러난 행동으로 성향을 잡음 · 영어 대사는 괄호 번역으로 봄 · [주인공일 때 모습]이 있으면 그 인물 성향의 기준 · 장면·사건은 특징 아님(그 장면에서 드러난 성격으로 바꿔 씀) · 유저와 사이에서 생긴 아이·배우자·가족(인물째)과 그 관계는 서사라 특징에 쓰지 않음 · 유저 캐릭터는 이름·성·애칭 없이 늘 「유저」로만 씀(상대·그녀·당신·엄마 같은 말로도 안 씀). · 이 방들의 유저(한 사람)에게만 해당할 수 있는 것은 빼고, 다른 랙시가 같은 캐릭터로 롤플해도 똑같이 보일 그 캐릭터 고유의 모습만 씀(유저를 부르는 별명·애칭, 둘만의 사건·관계 변화는 쓰지 않음).
 특징마다 그게 실제로 보인 방 번호를 적음(입력에 있는 방 번호만 · 안 보인 방은 넣지 않음).
 한두 방에만 보이고 평균과 반대인 모습은 odd에 방 번호와 함께(서로 모순되는 것 · 캐붕 의심).
 [출력] JSON 하나만: {"who":[{"n":"인물 이름(대사에 붙은 표기)","t":[{"x":"특징 한 줄","rs":[보인 방 번호]}],"odd":"평균과 다른 방 · 방 번호와 무엇이 · 없으면 빈 문자열"}]}`;
@@ -836,8 +836,9 @@ function profSend(force) {
   const sig = c.auto.join('|'); if (!force && ((c.pf.sentAt === c.pf.at && c.pf.sentSig === sig) || ((c.pf.tryAt || 0) > c.pf.at && Date.now() - c.pf.tryAt < 10 * 60e3))) return; // 같은 걸 또 올리진 않음
   const keep = c.who.filter(x => c.auto.includes(x.n));
   let pid = LS.get('pid', ''); if (!pid) LS.set('pid', pid = Math.random().toString(36).slice(2, 12));
-  const romR = new RegExp('\\b(?:' + c.mine.flatMap(n => [n, ...n.split(/\s+/)]).filter(n => n.length >= 2).flatMap(romVars).filter(r => r.length >= 2).map(r => r.replace(/[^a-z]/g, '')).join('|') + ')\\b', 'gi'); // 영어로 바꿔 부른 유저 이름(나나 → Nana)
-  const scrub = t => scrubUser(c.mine.reduce((a, n) => a.split(n).join('유저'), String(t)).replace(c.mine.length ? romR : /$^/, '유저'), c.mine), w = (() => { for (const [nn, nl] of [[12, 6], [12, 4], [8, 4], [6, 3]]) { const j = JSON.stringify(keep.slice(0, nn).map(x => [x.n, x.t.slice(0, nl).map(y => clipW(scrub(y.x), 90))])); if (j.length <= 5800) return j; } return JSON.stringify(keep.slice(0, 4).map(x => [x.n, x.t.slice(0, 3).map(y => clipW(scrub(y.x), 60))])); })(); // 게시판은 6,000자까지 받아서 넘치면 줄 수를 줄임
+  const npcPart = w => c.names.some(x => x.split(/\s+/).includes(w)), mineP = c.mine.flatMap(n => [n, ...n.split(/\s+/).filter(w => !npcPart(w))]); // 결혼해서 붙은 인물 성(체르노프 등)은 유저 이름 조각으로 안 봄
+  const romR = new RegExp('\\b(?:' + mineP.filter(n => n.length >= 2).flatMap(romVars).filter(r => r.length >= 2).map(r => r.replace(/[^a-z]/g, '')).join('|') + ')\\b', 'gi'); // 영어로 바꿔 부른 유저 이름(나나 → Nana)
+  const scrub = t => scrubUser(c.mine.reduce((a, n) => a.split(n).join('유저'), String(t)).replace(c.mine.length ? romR : /$^/, '유저'), c.mine.flatMap(n => n.split(/\s+/).length > 1 ? n.split(/\s+/).filter(w => !npcPart(w)) : /^[가-힣]{3}$/.test(n) && c.names.some(x => x[0] === n[0]) ? [n.slice(1)] : [n])), w = /* 「윤나나」처럼 결혼해서 인물 성이 붙은 이름은 이름 부분(나나)만 · 「윤희수」 같은 인물 이름을 잘못 가리지 않게 */ (() => { for (const [nn, nl] of [[12, 6], [12, 4], [8, 4], [6, 3]]) { const j = JSON.stringify(keep.slice(0, nn).map(x => [x.n, x.t.slice(0, nl).map(y => clipW(scrub(y.x), 90))])); if (j.length <= 5800) return j; } return JSON.stringify(keep.slice(0, 4).map(x => [x.n, x.t.slice(0, 3).map(y => clipW(scrub(y.x), 60))])); })(); // 게시판은 6,000자까지 받아서 넘치면 줄 수를 줄임
   const profs = LS.get('sibProf', {}); profs[k].tryAt = Date.now(); LS.set('sibProf', profs);
   fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'prof', m: 'prof', c: peerKey(), p: pid, d: 'd' + hash(pid), n: c.pf.rooms, w }) }).then(x => x.json()).then(j => { if (j?.ok) { LS.set('pidD', j.d || 'd' + hash(pid)); const ps = LS.get('sibProf', {}); if (ps[k]) { ps[k].sentAt = ps[k].at; ps[k].sentSig = sig; ps[k].sentN = keep.length; LS.set('sibProf', ps); } if (open) render(); } }).catch(() => {});
 }
