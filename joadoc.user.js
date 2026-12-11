@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.205
+// @version      0.3.206
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.205', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.206', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -430,7 +430,7 @@ async function sibJudgeAll(every = false, profOnly = false, force = false) { // 
         for (const rm of rooms) for (const b of String(rm.note || '').split('【').slice(1)) { const nm = b.split('】')[0].replace(/\s*[(（].*$/, '').trim(), body = b.split(/\n\s*【|\n\s*■/)[0]; if (nm.length >= 2 && /유저|\{\{user\}\}|ⓤ|PC/i.test(body) && /딸|아들|자녀|자식|아이|아기|출산|출생|태어|낳/.test(body) && !late.includes(nm) && !early.some(t => t.includes(nm))) late.push(nm); } // 조아 노트에 유저의 딸·아들·자녀·출생으로 적혔고 방 시작엔 없던 인물도 뺌(제작자가 처음부터 둔 아이는 둠)
         for (const x of who) if (!late.includes(x.n) && !early.some(t => t.includes(x.n)) && rooms.some(rm => String(rm.fix || '').includes(x.n))) late.push(x.n); // 조아 노트 고정 설정(사용자가 직접 씀)에 적혔고 방 시작엔 없던 인물 = 사용자가 넣은 인물이라 뺌
         for (let i = who.length - 1; i >= 0; i--) { if (late.includes(who[i].n)) { who.splice(i, 1); continue; } who[i].t = who[i].t.filter(y => !late.some(n => y.x.includes(n))); } }
-      if (who.length) { pf = { v: 3, at: Date.now(), rooms: rooms.length, who, title: String(todo[0]?.story?.name || todo[0]?.character?.name || '').slice(0, 60), pnAll: rooms.every(rm => rm.pn || rm.pns?.length), hero: String(todo[0]?.story?.name || todo[0]?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0], series: seriesOf(todo[0]), safe: 2, pcAll: rooms.length > 0 && rooms.every(rm => rm.pcs?.length), pm: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pm || rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), pns: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), usn: rooms.filter(rm => /세계관|시대|배경|조선|고려|현대\s*AU|AU|패러렐|평행|if\b|IF\b|아포칼립스|좀비|판타지|무협|사극/.test(rm.us || '') || /세계관|시대|조선|고려|현대\s*AU|AU|패러렐|평행|아포칼립스|좀비|판타지|무협|사극/.test(rm.fix || '') /* 조아 고정 설정으로 바꾼 것도 */).length }; profs[k] = pf; LS.set('sibProf', capObj(profs, 20)); setTimeout(() => profSend(), 500); } } } /* 뽑자마자 올림 */ } }
+      if (who.length) { pf = { v: 3, at: Date.now(), rooms: rooms.length, who, jc: cards.split('\n').filter(Boolean).map(l => l.slice(1).split(' · ')[0]).slice(0, 14), title: String(todo[0]?.story?.name || todo[0]?.character?.name || '').slice(0, 60), pnAll: rooms.every(rm => rm.pn || rm.pns?.length), hero: String(todo[0]?.story?.name || todo[0]?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0], series: seriesOf(todo[0]), safe: 2, pcAll: rooms.length > 0 && rooms.every(rm => rm.pcs?.length), pm: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pm || rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), pns: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), usn: rooms.filter(rm => /세계관|시대|배경|조선|고려|현대\s*AU|AU|패러렐|평행|if\b|IF\b|아포칼립스|좀비|판타지|무협|사극/.test(rm.us || '') || /세계관|시대|조선|고려|현대\s*AU|AU|패러렐|평행|아포칼립스|좀비|판타지|무협|사극/.test(rm.fix || '') /* 조아 고정 설정으로 바꾼 것도 */).length }; profs[k] = pf; LS.set('sibProf', capObj(profs, 20)); setTimeout(() => profSend(), 500); } } } /* 뽑자마자 올림 */ } }
     const prof = (pf?.who || []).map(x => `▸${x.n}${x.r ? ' · 등장 ' + x.r + '방' : ''} · ` + x.t.map(y => y.x + (y.r ? `(${y.r}방)` : '')).join(' · ') + (x.odd ? ' · (평소와 달랐던 방: ' + x.odd + ' → 이런 모습은 찐빠 쪽)' : '')).join('\n');
     const voc = {}; for (const rm of rooms) { const seen = new Set(); for (const r of rm.xs) for (const m of String(r.b).matchAll(/["“「]\s*([가-힣]{2,4}|[A-Z][a-z]{2,11})\s*[,!?！？]/g)) seen.add(m[1]); seen.forEach(n => voc[n] = (voc[n] || 0) + 1); } // 여러 방에서 대사 첫머리로 불린 이름(콜사인·애칭)
     const calls = Object.entries(voc).filter(([n, c]) => c >= 3 && !/^(그래|아니|정말|뭐야|이봐|저기|여보|자기|오빠|언니|누나|형|씨발|젠장|제발|Hey|What|Yeah|Fuck|Shit|Come|Look|Please)$/i.test(n)).sort((a, b) => b[1] - a[1]).slice(0, 20);
@@ -877,6 +877,8 @@ function profSend(force) {
   if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.107: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
   if (!LS.get('mig0355')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0355', 1); } // 0.3.55: 영어로 쓴 유저 이름을 가려서 다시 올림(같은 기기 줄을 덮어씀) // 주인공은 바로 · 나머지 인물은 내 캐릭터 이름을 확인한 작품에서만 · force = 방금 확인해서 바로 다시 올림
   const k = charKey(), c = profCand(k); if (!c || !LS.get('shareStats', true) || !BOARD || !c.auto.length) return;
+  { const p0 = LS.get('acctP', '') || LS.get('pid', ''), js = LS.get('joaSent', {}), had = js[k] || [], w1 = n => String(n).split(/\s+/)[0], me = notePcs(S?.note || ''), jc = [...(c.pf.jc || []), ...[...String(S?.note || '').matchAll(/【([^】\n]+)】/g)].map(m => m[1].replace(/\s*[(（].*$/, '').trim()).filter(n => n && !me.includes(n))], nw = c.auto.filter(n => jc.some(j => j === n || w1(j) === n || w1(n) === j) && !had.includes(n)).slice(0, 12); // 조아 노트 인물 카드에 있는 인물 = 랙시 몇 명인지 숫자만 보탬(서버가 사람마다 한 번만 셈)
+    if (p0 && nw.length) { js[k] = [...had, ...nw]; LS.set('joaSent', capObj(js, 60)); nw.reduce((p, n) => p.then(() => boardPost({ t: 'pcheck', m: 'prof', c: peerKey(), n: '@조아', x: '@랙시조아|' + n, v: 1, u: 'd' + hash(p0).padStart(7, '0') })), Promise.resolve()); } }
   const sig = c.auto.join('|'); if (!force && ((c.pf.sentAt === c.pf.at && c.pf.sentSig === sig) || (Date.now() - (c.pf.tryAt || 0) < 10 * 60e3))) return; // 같은 걸 또 올리진 않음
   const keep = c.who.filter(x => c.auto.includes(x.n));
   let pid = LS.get('pid', ''); { const acct = LS.get('acctP', ''); // 폰·컴을 같이 써도 1명으로 셈(계정 번호는 안 올림 · 되돌릴 수 없게 바꾼 표시만)
