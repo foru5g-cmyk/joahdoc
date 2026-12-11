@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.200
+// @version      0.3.201
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.200', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.201', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -277,7 +277,7 @@ async function scanSibs(again) { // 보관함의 내 방 전체에서 이 캐릭
   const k = charKey(); if (!k || sibBusy) return;
   const st = LS.get('sibScan4', {}); if (!LS.get('mig0320')) { const all = LS.get(SIBK, {}); for (const x of Object.values(all)) for (const v of Object.values(x)) v.at = 0; LS.set(SIBK, all); LS.set('mig0320', 1); again = true; } // 0.3.20: 숨은 줄 한자를 외국어로 센 요약을 한 번 다시 읽음
   if (!LS.get('mig0356j')) { const all = LS.get('sibJudge', {}); for (const x of Object.values(all)) for (const d of Object.values(x || {})) if (d) d.at = 0; LS.set('sibJudge', all); LS.set('sibTried', {}); LS.set('mig0356j', 1); } // 0.3.56: 예전 판정은 지문 앞뒤만 보고 한 거라 · 다음 판정 때 방마다 지문 통째로 다시 읽음
-  if (!LS.get('mig0500')) { const all = LS.get('sibJudge', {}); for (const x of Object.values(all)) for (const d of Object.values(x || {})) if (d && d.v === '찐빠 의심' && !(d.nb || []).length && oldOnly(d.j || [], d.n)) { d.v = '무난'; d.w = String(d.w || '').startsWith(d.w0 || '\0') ? OLD_ONLY + String(d.w).slice(d.w0.length) : OLD_ONLY; d.w0 = OLD_ONLY; } LS.set('sibJudge', all); LS.set('mig0500', 1); } // 긴 방이 옛 턴 몇 곳 때문에 찐빠 의심으로 남던 것을 저장된 판정에서 바로 고침(AI 다시 안 부름)
+  if (!LS.get('mig0501')) { const all = LS.get('sibJudge', {}); for (const x of Object.values(all)) for (const d of Object.values(x || {})) if (d && d.v === '찐빠 의심' && !(d.nb || []).length && oldOnly(d.j || [], d.n)) { d.v = '무난'; d.w = String(d.w || '').startsWith(d.w0 || '\0') ? OLD_ONLY + String(d.w).slice(d.w0.length) : OLD_ONLY; d.w0 = OLD_ONLY; } LS.set('sibJudge', all); LS.set('mig0501', 1); } // 긴 방이 옛 턴 몇 곳 때문에 찐빠 의심으로 남던 것을 저장된 판정에서 바로 고침(AI 다시 안 부름)
   if (!LS.get('mig0499')) { const all = LS.get('sibJudge', {}); for (const x of Object.values(all)) for (const d of Object.values(x || {})) if (d && /감싸지지 않고|외국어가 섞여|오타가 섞여|하오체 말투가 갑자기|끊겼어요|번역이 빠졌|텅 비어|평소와 다르게/.test(String(d.w || ''))) d.at = 0; LS.set('sibJudge', all); LS.set('mig0499', 1); } // 옛 턴 한두 번 튄 것으로 뒤집힌 판정은 한 번 다시 봄
   if (!LS.get('mig0353')) { const all = LS.get('sibJudge', {}); for (const x of Object.values(all)) for (const d of Object.values(x || {})) if (d && (d.j || []).some(y => y.k === '양식')) d.at = 0; LS.set('sibJudge', all); LS.set('mig0353', 1); } // 0.3.53: ` 글자를 지워 양식 깨짐으로 잘못 본 방은 다음 판정 때 다시 봄
   if (!again && Date.now() - (st[k] || 0) < 6 * 3600e3) return;
@@ -343,7 +343,7 @@ let sibJudge = '';
 const jparse = t => { t = String(t || '').replace(/^```(?:json)?|```$/g, '').trim(); try { return JSON.parse(t); } catch (_) {} // AI 답이 길어 잘려도 멈추지 않게: 마지막 온전한 항목까지 살려 봄
   for (let i = t.lastIndexOf('}'); i > 0; i = t.lastIndexOf('}', i - 1)) { const s = t.slice(0, i + 1), o = (s.match(/\[/g) || []).length - (s.match(/\]/g) || []).length, b = (s.match(/\{/g) || []).length - (s.match(/\}/g) || []).length; if (o < 0 || b < 0) continue; try { return JSON.parse(s + ']'.repeat(o) + '}'.repeat(b)); } catch (_) {} }
   return null; };
-const OLD_ONLY = '예전 턴에 튄 곳이 있지만 최근 100턴은 괜찮아요', oldOnly = (js, n) => { const f = js.filter(x => !(x.amb || x.a)); return n >= 150 && !f.some(x => x.t > n - 100) && f.length < Math.max(3, Math.ceil(n / 50)); }; // 긴 방: 확실한 찐빠가 최근 100턴에 없고 50턴에 하나꼴도 안 되면 방 전체를 찐빠로 안 봄
+const OLD_ONLY = '튄 곳이 몇 군데 있지만 되풀이되진 않아요', oldOnly = (js, n) => { const f = js.filter(x => !(x.amb || x.a)); return n >= 150 && f.filter(x => x.t > n - 100).length < 3 && f.length < Math.max(3, Math.ceil(n / 50)); }; // 긴 방: 확실한 찐빠가 최근 100턴에 세 번은 되풀이되거나 50턴에 하나꼴은 돼야 방 전체를 찐빠로 봄
 const JUDGE_CHUNK = 15; // 15턴씩 · 답 지문을 통째로 보냄(예전 80턴씩은 답마다 앞 120자·끝 60자만 가서 가운데 지문 찐빠를 못 봤음)
 const roomLine = (xs, from = 0, max = 32000) => { let u = 90, cap = Math.max(300, Math.floor(max / Math.max(1, xs.length)) - 110), out; // 턴마다 유저 글 앞부분 · AI 답 전체(길면 가운데만 줄임)
   do { out = xs.map((r, i) => (from + i + 1) + ') 유저: ' + (r.u || '').replace(/\s+/g, ' ').slice(0, u) + ' / AI: ' + (r.b.length > cap ? r.b.slice(0, cap * 0.75 | 0) + ' …(줄임)… ' + r.b.slice(-(cap * 0.25 | 0)) : r.b).replace(/\s+/g, ' ')).join('\n'); cap = cap * 0.85 | 0; u = u * 0.85 | 0; } while (out.length > max && cap > 200);
