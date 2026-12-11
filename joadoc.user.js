@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.177
+// @version      0.3.178
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.177', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.178', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -878,7 +878,7 @@ function profSend(force) {
   const romR = new RegExp('\\b(?:' + mineP.filter(n => n.length >= 2).flatMap(romVars).filter(r => r.length >= 2).map(r => r.replace(/[^a-z]/g, '')).join('|') + ')\\b', 'gi'); // 영어로 바꿔 부른 유저 이름(희수 → Huisu)
   const scrub = t => scrubUser(c.mine.reduce((a, n) => a.split(n).join('유저'), String(t)).replace(c.mine.length ? romR : /$^/, '유저'), c.mine.flatMap(n => n.split(/\s+/).length > 1 ? n.split(/\s+/).filter(w => !npcPart(w)) : /^[가-힣]{3}$/.test(n) && c.names.some(x => x[0] === n[0]) ? [n.slice(1)] : [n])), w = /* 「윤희수」처럼 결혼해서 인물 성이 붙은 이름은 이름 부분(희수)만 · 「윤희수」 같은 인물 이름을 잘못 가리지 않게 */ (() => { for (const [nn, nl] of [[12, 6], [12, 4], [8, 4], [6, 3]]) { const j = JSON.stringify(keep.slice(0, nn).map(x => [x.n, x.t.filter(y => { const n = nickIn(y?.x); return (!n || (peek('nickAsk', {})[k] || {})[n] === 1) && (peek('pfAsk', {})[k] || {})[x.n + '|' + String(y?.x || '').slice(0, 120)] !== -1; }).slice(0, nl).map(y => clipW(scrub(y.x), 160) + (nickIn(y?.x) || (peek('pfAsk', {})[k] || {})[x.n + '|' + String(y?.x || '').slice(0, 120)] === 1 ? ' (제작자 프롬)' : ''))]).filter(y => y[1].length)); if (j.length <= 5800) return j; } return JSON.stringify(keep.slice(0, 4).map(x => [x.n, x.t.slice(0, 3).map(y => clipW(scrub(y.x), 60))])); })(); // 게시판은 6,000자까지 받아서 넘치면 줄 수를 줄임
   const profs = LS.get('sibProf', {}); profs[k].tryAt = Date.now(); LS.set('sibProf', profs);
-  fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'prof', m: 'prof', c: peerKey(), p: pid, d: 'd' + hash(pid), n: c.pf.rooms, w }) }).then(x => x.json()).then(j => { if (j?.ok) { LS.set('pidD', j.d || 'd' + hash(pid)); const ps = LS.get('sibProf', {}); if (ps[k]) { ps[k].sentAt = ps[k].at; ps[k].sentSig = sig; ps[k].sentN = keep.length; LS.set('sibProf', ps); } if (open) render(); } }).catch(() => {});
+  fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'prof', m: 'prof', c: peerKey(), p: pid, d: 'd' + hash(pid), n: c.pf.rooms, w, ver: VER }) }).then(x => x.json()).then(j => { if (j?.ok) { LS.set('pidD', j.d || 'd' + hash(pid)); const ps = LS.get('sibProf', {}); if (ps[k]) { ps[k].sentAt = ps[k].at; ps[k].sentSig = sig; ps[k].sentN = keep.length; LS.set('sibProf', ps); } if (open) render(); } }).catch(() => {});
 }
 function mySave(text) { // 「내 캐릭터 이름」 칸 확인: 적은 이름은 막고 · 미리 채워 준 것 중 지운 이름은 「내 이름 아님」으로 기억
   const k = charKey(), pf = LS.get('sibProf', {})[k], typed = [...new Set(String(text || '').split(/[,，、\/·\n]+/).map(x => x.trim().slice(0, 20)).filter(x => x.length >= 2))].slice(0, 12), was = myNamesHere(pf);
@@ -1229,7 +1229,7 @@ function langHtml() {
 
 /* ---------- 게시판 ---------- */
 let B = null, bq = { p: 1, m: 'cur', s: 'like' }, bBusy = false;
-const boardPost = o => fetch(BOARD, { method: 'POST', body: JSON.stringify(o) }).catch(() => {});
+const boardPost = o => fetch(BOARD, { method: 'POST', body: JSON.stringify({ ...o, ver: VER }) }).catch(() => {});
 const whenAt = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; }; // 처방 모음 글 올린 때
 let statMem = null;
 async function boardLoad() {
