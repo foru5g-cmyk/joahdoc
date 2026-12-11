@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.174
+// @version      0.3.175
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.174', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.175', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1047,7 +1047,7 @@ async function takeCheck(R, rs, c) { const toast = () => {}; /* 확인 답은 �
   const r = rs.slice(-3).reverse().find(x => CHECK_RE.test(x.raw)), m = r && r.raw.match(CHECK_RE); if (!m) { const i = rs.findIndex(x => x.id === R.askId); if (R.askMode === 'amb' && R.ambQ && (i < 0 || rs.length - 1 - i >= 2)) { if (!R.ambQ.re) { R.ambAsk = { ...R.ambQ, re: 1 }; R.ambAt = 0; R.ambN = -99; } R.ambQ = null; R.askMode = ''; LS.set('c:' + c, R); dropAsk(c); } return; } /* 답이 끊겨 확인 줄이 안 왔으면(답 2개 지남) 질문을 지우고 한 번만 다시 물음 · 그대로 두면 다음 질문이 영영 막힘 */ // 지우기가 실패해 남은 줄도 다음에 다시 지움
   const say = (m[1] ?? m[2] ?? m[3] ?? "").replace(/\s+/g, ' ').replace(/^[:\s]+/, '').trim(), part = /^(일부|반만|부분)/.test(say), ok = !part && /^(맞|일치|부합|적합)/.test(say) && !/어긋|안\s*맞|맞지\s*않|불일치|부적합|틀|일부/.test(say), next = r.raw.replace(CHECK_RE, '');
   try { await api(c + '/messages/' + r.id, { method: 'PATCH', body: JSON.stringify({ message: next }) }); } catch (_) { return; }
-  setTimeout(() => dropAsk(c), 1500); { const aq = R.askMode === 'amb' && R.ambQ ? (R.ambQ.pfq === '@인물확인' ? '인물 있나' : R.ambQ.pfq || (R.ambQ.nick ? '호칭 「' + R.ambQ.nick + '」' : '') || R.ambQ.q || '') : ''; if (aq && charKey()) boardPost({ t: 'pqa', m: 'prof', c: peerKey(), n: String(R.ambQ.who || '').slice(0, 20), x: String(aq).slice(0, 120), a: ok ? '맞음' : part ? '일부만' : /^(모름|모르|알 수 없|프롬에 없|없)/.test(say) ? '프롬에 없음' : '어긋남' }); }
+  setTimeout(() => dropAsk(c), 1500); { const aq = R.askMode === 'amb' && R.ambQ ? (R.ambQ.pfq === '@인물확인' ? '인물 있나' : R.ambQ.pfq || (R.ambQ.nick ? '호칭 「' + R.ambQ.nick + '」' : '') || R.ambQ.q || '') : ''; if (aq && charKey()) boardPost({ t: 'pqa', m: 'prof', c: peerKey(), n: String(R.ambQ.who || '').slice(0, 20), x: String(aq).slice(0, 120), a: ok ? '맞음' : part ? '일부만' : /^(모름|모르|알 수 없|프롬에 없|없)/.test(say) ? '프롬에 없음' : '어긋남', j: VER }); }
   scrubCheck(); hideOn(30 * 60e3); /* 30분(2분으로 줄였더니 크랙이 다시 그릴 때 「조아닥 확인」 줄이 보였음) */ // 크랙은 고친 글을 새로고침 전까지 모름 · 다시 그릴 때 또 지움
   R.rxCheck = { ok, say: say.slice(0, 80), at: Date.now() };
   if (/^(모름|모르|알 수 없|프롬에 없|없음)/.test(say) && !(R.askMode === 'amb' && (R.ambQ?.pfq || R.ambQ?.fx))) { R.rxCheck = null; R.ambQ = null; R.askMode = ''; R.rxHeld = 0; LS.set('c:' + c, R); if (open) render(); return; } /* 찐빠·처방 확인에 「모름」(프롬에 그 내용이 없음)은 어긋남으로 안 봄 · 아무것도 안 바꿈 */ else if (R.askMode === 'amb' && R.ambQ?.pfq && R.ambQ.pfq !== '@인물확인' && /^(모름|모르|알 수 없|프롬에 없|없)/.test(say)) { /* 줄은 프롬에 없으면 중립 · 인물 확인은 프롬에 없음 = 빼기(아래로) */ const k = charKey(), pa = LS.get('pfAsk', {}); const hv = /버릇|습관/.test(R.ambQ.pfq) ? -1 : 0; /* 프롬에 없는 버릇 = 모델 글버릇이라 뺌 */ (pa[k] ||= {})[R.ambQ.who + '|' + R.ambQ.pfq] = hv; LS.set('pfAsk', capObj(pa, 60)); if (R.ambQ.shared) boardPost({ t: 'pcheck', m: 'prof', c: peerKey(), n: R.ambQ.who, x: R.ambQ.pfq, v: hv }); R.ambQ = null; R.askMode = ''; LS.set('c:' + c, R); if (open) render(); return; } else if (R.askMode === 'amb' && R.ambQ?.fx && /^(모름|모르|알 수 없|없)/.test(say)) { R.ambQ = null; R.askMode = ''; R.rxHeld = 0; toast('제작자 프롬에 그 이름이 없어서 확인 못 했어요 · 조아 노트는 그대로 둬요'); LS.set('c:' + c, R); if (open) render(); return; } // 이름은 프롬에 있을 때만 고침
