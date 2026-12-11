@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.180
+// @version      0.3.181
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.180', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.181', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1636,8 +1636,8 @@ function boardHtml() {
   if (B?.err) return '<p class="small">게시판을 못 불러왔어요</p><div class="acts"><button class="b" data-a="breload">다시</button></div>';
   const liked = LS.get('liked', {}), pages = B?.pages || 1, p = B?.p || 1, lo = Math.max(1, Math.min(p - 2, pages - 4)), hi = Math.min(pages, lo + 4);
   return `<div class="h"><span class="fl one"><button class="b${bq.m === 'cur' ? ' on' : ''}" data-a="bm" data-v="cur">이 모델</button><button class="b${bq.m === 'all' ? ' on' : ''}" data-a="bm" data-v="all">전체</button><button class="b${bq.m === 'mine' ? ' on' : ''}" data-a="bm" data-v="mine">내가 올린 것</button><button class="b sp" data-a="bs" data-v="${bq.s === 'like' ? 'new' : 'like'}" title="눌러서 순서 바꾸기">${bq.s === 'like' ? '추천순' : '최신순'} ⇅</button></span></div>
-${bq.m === 'mine' ? mineHtml() : bBusy ? '<p class="small">불러오는 중…</p>' : (B?.rx || []).length ? B.rx.map(x => { const [w, body] = splitWhen(x.t); return `<div class="jcard"><div class="tp"><b>${esc(modelName(x.m))}</b>${x.k.slice(0, 3).map(k => pill(k)).join('')}${x.at ? `<span class="small">${whenAt(x.at)}</span>` : ''}${1 ? `<button class="jqm" style="margin-left:auto;cursor:pointer" data-a="bwhen" data-v="${esc(x.id)}" aria-label="어떤 때 쓰는지">?</button>` : ''}</div>
-${bWhen === x.id ? `<div class="jnote" style="margin-top:8px"><b>어떤 때 쓰나</b><br>${noStory(w) ? '' : '올린 사람이 언제 쓰는지 안 적었어요 · 잡힌 버릇: ' + esc((x.k || []).map(k => CATS[k] || k).join(' · ') || '없음')}${esc(noStory(w))}</div>` : ''}<div class="pls">${storyOf(w) ? `<span class="pl" style="--c:#6B5BB0">${esc(storyOf(w))}</span>` : ''}<span class="pl" style="--c:${x.n >= 3 ? '#2E7D57' : '#8C869C'}">${x.n >= 3 ? `${x.b}% → ${x.a}% · ${x.n}턴` : '효과 기록 전'}</span></div>
+${bq.m === 'mine' ? mineHtml() : bBusy ? '<p class="small">불러오는 중…</p>' : (B?.rx || []).length ? B.rx.map(x => { const [w, body] = splitWhen(x.t); return `<div class="jcard"><div class="tp"><b>${esc(modelName(x.m))}</b>${x.k.slice(0, 3).map(k => pill(k)).join('')}${x.at ? `<span class="small">${whenAt(x.at)}</span>` : ''}</div>
+${bWhen === x.id ? `<div class="jnote" style="margin-top:8px"><b>어떤 때 쓰나</b><br>${noStory(w) ? '' : '올린 사람이 언제 쓰는지 안 적었어요 · 잡힌 버릇: ' + esc((x.k || []).map(k => CATS[k] || k).join(' · ') || '없음')}${esc(noStory(w))}</div>` : ''}<div class="pls">${storyOf(w) ? `<span class="pl" style="--c:#6B5BB0">${esc(storyOf(w))}</span>` : ''}<span class="pl" style="--c:${x.n >= 3 ? '#2E7D57' : '#8C869C'}">${x.n >= 3 ? `${x.b}% → ${x.a}% · ${x.n}턴` : '효과 기록 전'}</span><button class="jqm" style="margin-left:auto;cursor:pointer" data-a="bwhen" data-v="${esc(x.id)}" aria-label="어떤 때 쓰는지">?</button></div>
 ${bEdit === x.id ? `<textarea class="jw" data-k="redit" rows="10" maxlength="1500" style="margin-top:8px">${esc(x.t)}</textarea><div class="acts"><button class="b on" data-a="bsave" data-v="${esc(x.id)}">고친 대로 저장</button><button class="b" data-a="bedit" data-v="${esc(x.id)}">취소</button></div>` : `<div class="rx">${rxHtml(body)}</div>`}
 <div class="acts"><button class="b" data-a="bcopy" data-v="${esc(x.id)}">복사</button><button class="b" data-a="buse" data-v="${esc(x.id)}" aria-label="이 방에 쓰기">이 방에</button><button class="b" data-a="bjoa" data-v="${esc(x.id)}" aria-label="조아 고정 설정에 넣기">조아에</button><button class="b${liked[x.id] ? ' on' : ''}" style="margin-left:auto" data-a="blike" data-v="${esc(x.id)}" aria-pressed="${!!liked[x.id]}">♥ ${x.l}</button>${LS.get('admin', '') ? `<button class="b" data-a="bedit" data-v="${esc(x.id)}">고치기</button><button class="b" data-a="adel" data-v="${esc(x.id)}">지우기</button>` : ''}</div></div>`; }).join('') : '<p class="small">아직 올라온 처방전이 없어요.</p>'}
 ${pages > 1 && bq.m !== 'mine' ? `<div class="pg">${p > 1 ? `<button data-a="bp" data-v="${p - 1}">‹</button>` : ''}${Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map(n => `<button class="${n === p ? 'on' : ''}" data-a="bp" data-v="${n}">${n}</button>`).join('')}${p < pages ? `<button data-a="bp" data-v="${p + 1}">›</button>` : ''}</div>` : ''}`;
