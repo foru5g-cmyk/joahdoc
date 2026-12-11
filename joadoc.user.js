@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.179
+// @version      0.3.180
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.179', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.180', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -924,12 +924,12 @@ const MERGE_SYS = `[조아닥] 같은 캐릭터를 롤플한 여러 랙시(기�
 「(제작자 프롬)」이 붙은 줄은 그 랙시가 제작자 프롬에 물어 맞다고 확인한 것이라 한 기기만 있어도 남기고 그 표시를 그대로 붙임 · 특징 줄은 80자 안쪽 온전한 문장으로 끝까지 씀(…로 자르지 않음 · 입력 줄이 …로 잘려 있으면 뜻을 이어 완성).
 입력 줄에 어떤 인물의 닉네임·활동명·아이디가 다른 인물 이름과 같다고 적혀 있으면 같은 사람이니 본명 하나로 합침(기기 번호도 합쳐 셈).
 [출력] JSON 하나만: {"who":[{"n":"인물","t":[{"x":"특징 한 줄","d":[기기 번호]}]}]}`;
-const profSig = (ps, pc) => 'w1' + ps.length.toString(36) + 'z' + hash('m6' + JSON.stringify(ps) + JSON.stringify(Object.entries(pc || {}).filter(([k, v]) => v && !/@인물확인/.test(k)).sort())); /* 제작자 프롬 확인이 새로 들어와도 다시 합침 */ // 앞 = 합치기 판 + 랙시 수(새 랙시가 오거나 합치는 법이 바뀌면 다시 합침) // 앞 = 랙시 수(새 랙시가 오면 다시 합침) // m2: 기기 번호를 코드가 다시 세는 합치기(옛 합친 것은 한 번 다시 합침)
+const profSig = (ps, pc) => 'w2' + ps.length.toString(36) + 'z' + hash('m6' + JSON.stringify(ps) + JSON.stringify(Object.entries(pc || {}).filter(([k, v]) => v && !/@인물확인/.test(k)).sort())); /* 제작자 프롬 확인이 새로 들어와도 다시 합침 */ // 앞 = 합치기 판 + 랙시 수(새 랙시가 오거나 합치는 법이 바뀌면 다시 합침) // 앞 = 랙시 수(새 랙시가 오면 다시 합침) // m2: 기기 번호를 코드가 다시 세는 합치기(옛 합친 것은 한 번 다시 합침)
 async function peerMerge(k) { // 2명 넘게 같은 뜻으로 본 특징만 남김(한 명만 본 건 평균 아님) · AI 한 번 · 올라온 줄이 바뀔 때만
   const all = LS.get('peer', {}), pe = all[k], ps = pe?.profs || []; if (ps.length < PROF_MIN || peerMerge.on) return;
   if (Array.isArray(pe.sm?.merged) && pe.sm.sig === profSig(ps, pe.pc) && JSON.stringify(pe.merged) !== JSON.stringify(pe.sm.merged)) { pe.merged = pe.sm.merged; pe.mSig = pe.sm.sig; LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; } // 같은 판으로 합친 게 서버에 있으면 늘 서버 것(기기마다 똑같이 · 옛 것이 남아 보이지 않게)
   if (pe.mSig === profSig(ps, pe.pc)) return;
-  if (Array.isArray(pe.sm?.merged) && (pe.sm.sig === profSig(ps, pe.pc) || (String(pe.sm.sig).split('z')[0] === 'w1' + ps.length.toString(36) && Date.now() - (pe.sm.at || 0) < 3 * 864e5))) { pe.merged = pe.sm.merged; pe.mSig = profSig(ps, pe.pc); LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; } // 서버에 합친 게 있으면 그걸 그대로(다 같은 화면 · AI 안 부름) · 새 랙시가 와서 랙시 수가 바뀌면 바로 다시 합침 · 같은 랙시들이 줄만 고쳐 올린 건 3일에 한 번만 다시 합침(한 사람만 계속 돈 내지 않게)
+  if (Array.isArray(pe.sm?.merged) && (pe.sm.sig === profSig(ps, pe.pc) || (String(pe.sm.sig).split('z')[0] === 'w2' + ps.length.toString(36) && Date.now() - (pe.sm.at || 0) < 3 * 864e5))) { pe.merged = pe.sm.merged; pe.mSig = profSig(ps, pe.pc); LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; } // 서버에 합친 게 있으면 그걸 그대로(다 같은 화면 · AI 안 부름) · 새 랙시가 와서 랙시 수가 바뀌면 바로 다시 합침 · 같은 랙시들이 줄만 고쳐 올린 건 3일에 한 번만 다시 합침(한 사람만 계속 돈 내지 않게)
   if (!canAI()) { if (Array.isArray(pe.sm?.merged) && !pe.merged) { pe.merged = pe.sm.merged; LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); } return; } // AI 없는 기기는 서버에 있는 합친 것(조금 옛것이어도)을 씀
   const nd = {}; for (const who of ps) for (const n of new Set(who.map(w => w[0]))) nd[n] = (nd[n] || 0) + 1;
   const names = Object.keys(nd).filter(n => nd[n] >= 2 && !NOT_CHAR.test(n.trim())); if (!names.length) return;
