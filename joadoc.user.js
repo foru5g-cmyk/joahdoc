@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.170
+// @version      0.3.171
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.170', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.171', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -949,6 +949,8 @@ function peerProf(only) { // 랙시들 평균 모습: 인물 이름으로 묶음
   const by = {}; for (const who of ps) for (const [n, t0] of who) { if (NOT_CHAR.test(String(n).trim())) continue; const t = t0.filter(l => !/유저/.test(l) && !solo.some(o => o !== n && l.includes(o)) && !hid.includes(n + '|' + l)); if (only && !only.some(o => o.includes(n) || n.includes(o))) continue; const o = by[n] || (by[n] = { n, c: 0, t: [] }); o.c++; o.t.push(...t); }
   return Object.values(by).filter(x => x.c >= 2).filter(x => !(((pe.pc || {})[x.n + '|@랙시확인'] || 0) <= -3)).filter(x => !(((pe.pc || {})[x.n + '|@인물확인'] || 0) <= -2) /* 프롬에 없다고 두 번 나온 인물은 관리자 화면에서도 뺌 */).sort((a, b) => b.c - a.c).slice(0, 12).map((x, i) => { const v = ((pe.pc || {})[x.n + '|@인물확인'] || 0), l = (peek('pfAsk', {})[charKey()] || {})[x.n + '|@인물확인']; return { ...x, okp: v > 0 || l === 1, amb: v < 0 || l === -1 || (i > 0 && !statOk(x, (pe.profs || []).length) && !(((pe.pc || {})[x.n + '|@랙시확인'] || 0) >= 3) && !(v > 0 || l === 1)) }; }).map(x => ({ ...x, t: LS.get("admin", "") ? [...new Set(x.t)].map(l => ((pe.pc || {})[x.n + '|' + l] || 0) + ((peek('pfAsk', {})[charKey()] || {})[x.n + '|' + l] || 0) > 0 ? l + ' (제작자 프롬)' : l) : spread([...new Set(x.t)], 10) /* 관리자는 줄을 다 봄(밀려서 못 고치던 것) */ })); // 두 명 넘게 본 인물만
 }
+const nearName = (a, b) => { const k = h => { const c = h.charCodeAt(0) - 0xAC00; return c < 0 || c > 11171 ? h : Math.floor(c / 588) + '.' + c % 28; }; return a.length === b.length && a.length >= 3 && [...a].filter((h, i) => h !== b[i]).length === 1 && [...a].every((h, i) => k(h) === k(b[i])); }; // 한 글자의 모음만 다른 이름 = 같은 인물 표기 흔들림
+const oneName = ps => { const cnt = {}; for (const who of ps) for (const [n] of who) cnt[n] = (cnt[n] || 0) + 1; const ns = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || (a < b ? -1 : 1)), to = n => ns.find(m => m === n || nearName(m, n)); return ps.map(who => { const o = {}; for (const [n, t] of who) { const m = to(n); o[m] = [...(o[m] || []), ...t]; } return Object.entries(o); }); };
 let peerBusy = false;
 async function peerLoad(gap = 8 * 60e3) { // 8분에 한 번(다른 랙시가 받은 프롬 확인이 빨리 보이게) · 랙시들 비교 화면을 열 땐 1분 지났으면 바로
   const k = peerKey(), all = LS.get('peer', {}); if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < gap) return;
@@ -958,7 +960,7 @@ async function peerLoad(gap = 8 * 60e3) { // 8분에 한 번(다른 랙시가 �
     const pr0 = await gq('prof', `select E where A = '${k}' order by C desc limit 20`).catch(() => null), pr = pr0 || []; // 내가 올린 것도 같이(나까지 랙시)
     const pcr = await gq('pcheck', `select B,C,D,E where A = '${k}'`).catch(() => null), pc = pcr && Object.fromEntries(pcr.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[2]) || 0])), pcn = pcr && Object.fromEntries(pcr.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[3]) || 0])); // 물어본 수도(두 번 같은 답이면 확실) // 랙시들이 제작자 프롬에 물어본 결과(줄마다 맞음 +1 · 어긋남 -1 합)
     const sm = await gq('pmerge', `select B,C,D where A = '${k}'`).then(x => { try { const w = JSON.parse(x[0]?.[2] || 'null'); return Array.isArray(w) ? { sig: String(x[0][0]), at: Number(x[0][1]) || 0, merged: w.filter(y => y && typeof y.n === 'string' && Array.isArray(y.t)).map(y => ({ n: y.n.slice(0, 20), c: Number(y.c) || 0, t: y.t.map(z => String(z).slice(0, 220)).filter(z => !PEER_BAD.test(z)).slice(0, 10) })) } : null; } catch (_) { return null; } }).catch(() => null); // 서버에 하나만 있는 합친 캐릭터성
-    all[k] = { ...all[k], ...(sm ? { sm } : {}), ...(ms ? { ms } : {}), ...(pc ? { pc, pcn } : {}), at: rows0 && pr0 ? Date.now() : Date.now() - 25 * 60e3, rows: rows0 ? rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]) : all[k]?.rows || [], profs: !pr0 ? all[k]?.profs || [] : pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => clipW(scrubUser(z), 160)).filter(z => !PEER_BAD.test(z)).slice(0, 6)]).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean) }; LS.set('peer', capObj(all, 30)); if (open) render(); peerMerge(k); } catch (_) { all[k] = { ...all[k], at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 5분 뒤 다시(받아 둔 건 그대로)
+    all[k] = { ...all[k], ...(sm ? { sm } : {}), ...(ms ? { ms } : {}), ...(pc ? { pc, pcn } : {}), at: rows0 && pr0 ? Date.now() : Date.now() - 25 * 60e3, rows: rows0 ? rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]) : all[k]?.rows || [], profs: !pr0 ? all[k]?.profs || [] : oneName(pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => clipW(scrubUser(z), 160)).filter(z => !PEER_BAD.test(z)).slice(0, 6)]).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean)) }; LS.set('peer', capObj(all, 30)); if (open) render(); peerMerge(k); } catch (_) { all[k] = { ...all[k], at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 5분 뒤 다시(받아 둔 건 그대로)
   peerBusy = false; if (open && view === 'peer') render();
 }
 let peerWho = '', peerQ = false, pfAsk = '', pfEdit = ''; // 랙시들 비교 화면에서 펼친 인물 · ? 설명
