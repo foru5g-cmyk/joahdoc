@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.193
+// @version      0.3.194
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.193', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.194', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1546,7 +1546,7 @@ function sibHtml() { // 같은 캐릭터 방: 비교 결과 · 이 방 ★ · �
   const why = (id, v) => { const ds = peek('c:' + id, {}).diag?.sib || sibAIv(id); return ds?.v ? ds.w + (ds.same && ds.v !== '찐빠 의심' ? ' · 공통: ' + ds.same : '') : !ds && !v.g && !v.x && v.bad >= SIB_BAD ? `초반 20답 중 ${Math.round(v.bad * 20)}답 어긋남${v.bk ? '(' + v.bk + ')' : ''} · 글자로만 센 거라 유저 설정·단축어면 아닐 수 있어요` : ''; }; // 찐빠 의심 이유
   const row = (id, v, i) => { const t = tags(id, v), w = why(id, v); return `<div class="${useIds.has(id) ? '' : 'off'}"><b class="n">${i + 1}</b><div class="u"><div class="ut">${v.n ? `${v.n}턴${v.full ? '' : '+'} · ` : ''}${esc(v.u || '시작 모름')}</div></div><button class="b star${v.g ? ' on' : ''}" data-a="sibg" data-v="${esc(id)}" aria-pressed="${!!v.g}" aria-label="잘 뽑힌 방">★</button><button class="b" data-a="sibx" data-v="${esc(id)}">${v.x ? '넣기' : '빼기'}</button>${v.p ? `<a class="b" href="${esc(v.p)}" style="text-decoration:none">열기</a>` : ''}<div class="ud">${t ? `<div class="pls" style="margin-top:0">${t}</div>` : ''}${sibOpen === id ? (ds => `<div class="jnote" style="margin-top:6px">${ds?.v ? [`<b>${esc(ds.v)}</b>${ds.w ? ' · ' + esc(ds.w) : ''}`, ds.same && '공통 · ' + esc(ds.same), ds.diff && '이 방만 · ' + esc(ds.diff)].filter(Boolean).join('<br>') : '이유 기록이 없어요 · 「방 전체 판정」이나 그 방 AI 진단 뒤에 생겨요'}</div>`)(peek('c:' + id, {}).diag?.sib || sibAIv(id)) : w ? `<div class="small" style="margin-top:3px">왜 · ${esc(w)}</div>` : ''}${v.gud ? `<div class="small" style="margin-top:2px">굳은 버릇 · ${esc(v.gud)} · 찐빠 아님 · 처방으로 풀려요</div>` : ''}${v.us ? `<div class="small" style="margin-top:2px">설정 · ${esc(v.us.slice(0, 60))}${v.us.length > 60 ? '…' : ''}</div>` : ''}</div></div>`; };
   const meRow = S.rs.length < WARM ? '' : `<div class="me"><b class="n">이 방</b><div class="u"><div class="ut">${me?.n ? me.n + '턴' : '지금 방'}${me?.g ? ' · 잘 뽑힌 방으로 골랐어요' : ''}</div></div><button class="b star${me?.g ? ' on' : ''}" data-a="sgood" aria-pressed="${!!me?.g}" aria-label="이 방 잘 뽑힌 방">★</button></div>`;
-  return `${sibVerdict(true)}<p class="small" style="margin:10px 2px 0">${used >= SIB_MIN ? `${used}개와 비교` : `${used}개 · ${SIB_MIN}개부터 비교`} · ${sibBusy ? '보관함 읽는 중…' : '<button class="lnk" data-a="sibscan">다시 읽기</button>'}${canAI() ? ' · ' + (sibJudge ? '<span>판정 중</span>' : '<button class="lnk" data-a="sibjudge">방 전체 판정</button>' + ((n => n > 0 ? ` · <button class="lnk" data-a="sibjudgeall">나머지 ${n}방도 보기</button>` : '')(peek('sibRest', {})[charKey()] || 0))) : ''} <button class="jqm" style="cursor:pointer" data-a="sibq" aria-label="같은 캐릭터 방 설명" aria-expanded="${sibQ}">?</button></p>${sibQ ? `<div class="jnote" style="margin-top:8px">${SIB_NOTE} ★ = 잘 뽑힌 방 · 흐린 방은 이번 비교에 안 씀.</div>` : ''}${clues.length ? `<div class="jnote" style="margin-top:8px"><b>제작자 프롬 단서</b>${clues.map(x => `<div>· ${esc(x.w)}</div>`).join('')}</div>` : ''}
+  return `${sibVerdict(true)}<p class="small" style="margin:10px 2px 0">${used >= SIB_MIN ? `${used}개와 비교` : `${used}개 · ${SIB_MIN}개부터 비교`} · ${sibBusy ? '보관함 읽는 중…' : '<button class="lnk" data-a="sibscan">다시 읽기</button>'}${canAI() ? ' · ' + (sibJudge ? '<span>판정 중</span>' : '<button class="lnk" data-a="sibjudge">방 전체 판정</button>' + ((n => n > 0 ? ` · <button class="lnk" data-a="sibjudgeall">나머지 ${n}방도 보기</button>` : '')(peek('sibRest', {})[charKey()] || 0))) : ''} <button class="jqm" style="cursor:pointer" data-a="sibq" aria-label="같은 캐릭터 방 설명" aria-expanded="${sibQ}">?</button></p>${sibQ ? `<div class="jnote" style="margin-top:8px">${SIB_NOTE} ★ = 잘 뽑힌 방 · 흐린 방은 이번 비교에 안 씀.</div>` : ''}
 ${sibJudge || sibBusy ? `<div class="jbusy" role="status"><i></i><span data-jstat>${esc(sibJudge || '보관함 읽는 중…')}</span></div>` : ''}${judgeSum(k)}<div class="sib">${meRow}${others.map(([id, v], i) => row(id, v, i)).join('')}</div>${others.length ? '' : `<p class="small" style="margin:6px 2px 0">${sibBusy ? '찾는 중…' : '30턴 넘은 방이 아직 없어요'}</p>`}${peerRow()}`;
 }
 function markHtml() {
