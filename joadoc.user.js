@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.185
+// @version      0.3.186
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.185', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.186', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -840,9 +840,10 @@ const myNamesAll = (pf, chars = []) => { const not = LS.get('notMe', []), npc = 
 const NOT_CHAR = /^(당신|너|니|네|유저|사용자|user|you|그녀|그|그대|자기|나|본인|주인공|플레이어|pc|고개|엄지|검지|손가락|손끝|손바닥|손등|손목|손|발|발끝|눈|눈동자|눈빛|눈썹|입|입술|입꼬리|턱|목|목덜미|목소리|어깨|허리|가슴|등|팔|팔뚝|다리|무릎|머리|머리칼|얼굴|뺨|볼|귀|이마|코|혀|숨|시선|미소|표정|그림자|침묵|대장|중장|소장|준장|대령|중령|소령|대위|중위|소위|원사|상사|중사|하사|병장|상병|일병|이병|사령관|함장|선장|교관|대원|요원|부관)$/i; // 인물 이름이 아님(유저를 부르는 말 등)
 const nameLike = n => { n = String(n || '').trim(); return !NOT_CHAR.test(n) && n.length >= 2 && n.length <= 16 && n.split(/\s+/).length <= 3 && !/[\/,·|]/.test(n) && !/^(우리|자기|여보|공주|아가|애기|당신|그녀|그대|baby|honey|sweet|darling)/i.test(n) && !/^(대군|서방님?|마마|전하|마님|나리|도련님|아씨|부인|주인님?|오빠|형님?|누나|언니|선배님?|아저씨|아줌마|님|씨|군|양|아빠|엄마|딸|아들|아기|첫째|둘째|막내|대디|마미|파파|daddy|mommy|papa|자기야|허니|베이비)$/i.test(n) && !/[가-힣](님|씨)$/.test(n); }; /* 팀장님·사장님 같은 직함 호칭도 이름 아님 */ // 호칭(대군·서방님·마마 등)도 이름 아님 // 별명·호칭(자기야/여보·우리 강아지)은 이름 아님
 const myNamesHere = pf => { const not = LS.get('notMe', []), np0 = (n => n.length ? n : (S?.R?.pcs || []))(notePcs(S?.note)), npc = new Set([...(pf?.who || []).map(w => w.n), ...((peek('peer', {})[peerKey()]?.merged || []).map(x => x.n)), ...((S?.rs || []).slice(-30).flatMap(r => spkOf(r.b).map(([n]) => n)))].flatMap(n => [n, ...String(n).split(/\s+/)])); /* NPC: 캐릭터성 인물 · 랙시들 합친 인물 · 대사 이름표 */ const np = (a => a.length ? a : np0.filter(nameLike))(np0.filter(n => nameLike(n) && !npc.has(n))); /* 노트 유저(PC) 줄에 섞인 애칭·NPC도 뺌(다 빠지면 애칭만 뺀 것) */ return [...new Set([...(np.length ? np : [S?.R?.names?.user].filter(n => nameLike(n) && !npc.has(n))), ...LS.get('myNames', []).filter(n => nameLike(n) && !npc.has(n) && (S?.note || '').concat((S?.users || []).map(u => msgText(u)).join(' ')).includes(n))] /* 내가 적은 이름도 이 방 글·노트에 나오는 것만 · 이 방 것만: 조아 노트 유저(PC) → 없으면 이 방 진단이 찾은 이름(별명·NPC 빼고) · 다른 방 이름은 안 보여 줌(가리기엔 다 씀) */.map(x => String(x || '').trim()).filter(x => x.length >= 2 && !not.includes(x)))]; }; // 확인 칸에 미리 채워 줄 이름
+const TITLED = /(?:^|\s)(?:이병|일병|상병|병장|하사|중사|상사|원사|소위|중위|대위|소령|중령|대령|선생님?|교수님?|대리|과장|부장|팀장|사장님?|코치|마담|박사|형사|반장|감독|기자|간호사|집사|기사)(?:\s|$)/; // 직함 붙은 이름(오르티즈 상병·코치 김)이 방 하나에만 나오면 그 방 단역이라 안 올림
 function profCand(k = charKey()) { // 올릴 후보: { pf, mine(아는 유저 이름), who(걸러 낸 인물), names, auto(지금 올려도 되는 이름), hero }
   const pf = LS.get('sibProf', {})[k]; if (!pf?.who?.length || pf.safe !== 2 || pf.usn > pf.rooms / 2) return null; // 유저노트로 세계관 바꾼 방이 절반 넘으면 안 올림
-  const mine = myNamesAll(pf, (pf.who || []).map(x => x.n)), isMe = n => mine.some(m => n.includes(m) || m.includes(n)), who = pf.who.filter(x => x.n && x.n.length >= 2 && !isMe(x.n) && !NOT_CHAR.test(x.n.trim())).slice(0, 12), names = who.map(x => x.n);
+  const mine = myNamesAll(pf, (pf.who || []).map(x => x.n)), isMe = n => mine.some(m => n.includes(m) || m.includes(n)), who = pf.who.filter(x => x.n && x.n.length >= 2 && !isMe(x.n) && !NOT_CHAR.test(x.n.trim()) && !(TITLED.test(x.n.trim()) && (x.r || 0) <= 1)).slice(0, 12), names = who.map(x => x.n);
   const h = String(pf.hero || '').trim(), tt = String(pf.title || pf.hero || ''), inTitle = n => n.split(/\s+/).some(w => w.length >= 2 && tt.includes(w)) || (h.length >= 2 && (n.includes(h) || h.includes(n)));
   let hero = names.filter(inTitle); if (!hero.length && who.length) { const top = who.slice().sort((a, b) => (b.r || 0) - (a.r || 0))[0]; if ((top.r || 0) >= Math.max(2, pf.rooms * 0.8)) hero = [top.n]; } // 제목에 없으면 거의 모든 방에 나온 인물
   const sure = !!LS.get('myNamesOk', {})[k] || !!pf.pcAll || !!(pf.pnAll ?? pf.pns?.length); // 유저가 확인했거나 · 방마다 유저 이름(조아 노트 유저(PC)·유저노트·프로필 등)을 찾았음 → 그 이름만 빼고 인물 다 올림
