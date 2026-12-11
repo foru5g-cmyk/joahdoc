@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.192
+// @version      0.3.193
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.192', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.193', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1007,7 +1007,7 @@ function peerView() {
   const sv = sibRooms().length < SIB_MIN && SIB_TONE[S?.R?.diag?.sib?.v] ? S.R.diag.sib : null; // 내 방끼리 비교가 없을 때 랙시들 기준 판정
   return `${busy}${profAskHtml()}${sv ? `<div class="sibv" style="--c:${SIB_TONE[sv.v][0]};--bg:${SIB_TONE[sv.v][1]};margin:0 0 12px"><div class="r"><span class="k" style="white-space:nowrap">이 방</span><span><b>${esc(sv.v)}</b> · ${esc(sv.w)}</span></div>${sv.same ? `<div class="r"><span class="k">공통</span><span>${esc(sv.same)}</span></div>` : ''}${sv.diff ? `<div class="r"><span class="k" style="white-space:nowrap">이 방만</span><span>${esc(sv.diff)}</span></div>` : ''}</div>` : ''}<div class="pls" style="margin-top:0;align-items:center"><span class="pl d">방 ${c.n}개</span><span class="pl d">랙시 ${c.np}명</span>${myPill()}<button class="jqm" style="cursor:pointer" data-a="peerq" aria-label="랙시들 방과 비교 설명" aria-expanded="${peerQ}">?</button></div>${peerQ ? `<div class="jnote" style="margin-top:8px">${PEER_NOTE}</div>` : ''}
 <div class="h">롤플 질<span class="r">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span></div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="q4">${c.L.map(row).join('')}</div>${c.top.length ? `<div class="hweek" style="background:#FFF1F3"><b>이 방에서 자주 튀는 찐빠</b><div class="pls" style="margin-top:5px">${c.top.map(([k, x]) => pill(k, ' ' + x)).join('')}</div></div>` : ''}${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개 · 0.3.73부터 새로 모아요)</p>`}
-<div class="h">캐릭터성</div>${S && !S.note ? `<p class="small" style="margin:0 2px 8px;color:#C2752E">조아 정리가 없어 이 방은 안 올라가요</p>` : S && !notePcs(S.note).length ? `<p class="small" style="margin:0 2px 8px;color:#C2752E">조아 노트에 유저 카드가 없어 주인공만 올라가요</p>` : ''}${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : c.np >= PROF_MIN ? ((canAI() && !peerMerge.on && setTimeout(() => peerMerge(peerKey()), 0)), `<p class="small" style="margin:0">랙시 ${c.np}명 줄이 모였어요 · ${canAI() ? '지금 합치는 중이에요(잠깐 기다려요)' : 'AI를 연결한 랙시가 이 작품을 열면 합쳐져요 · 설정에서 AI를 연결하면 바로 합쳐요'}</p>`) : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}${peerModels()}`;
+<div class="h">캐릭터성</div>${S && !S.note ? `<p class="small" style="margin:0 2px 8px;color:#C2752E">조아 정리가 없어 이 방은 안 올라가요</p>` : ''}${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : c.np >= PROF_MIN ? ((canAI() && !peerMerge.on && setTimeout(() => peerMerge(peerKey()), 0)), `<p class="small" style="margin:0">랙시 ${c.np}명 줄이 모였어요 · ${canAI() ? '지금 합치는 중이에요(잠깐 기다려요)' : 'AI를 연결한 랙시가 이 작품을 열면 합쳐져요 · 설정에서 AI를 연결하면 바로 합쳐요'}</p>`) : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}${peerModels()}`;
 }
 const TRAITS = { 수위끌기: 'AI가 먼저 수위로', 시간점프: '시간 건너뜀', 영어대사: '영어 대사', 속마음: '속마음 묘사', 이모지: '이모지', 상태창: '상태창', 질문끝: '질문으로 끝맺음', 장면전환: '장면 전환', 신체묘사: '몸 묘사 과다', 아이생산: 'AI 아가 생산 중', 사건생성: 'AI가 사건 만듦', 음침전개: 'AI가 음침하게 틂', 사건커짐: '사건이 눈덩이처럼' }; // 모델 성향(버릇 아님 · 모델마다 얼마나 자주)
 const aiTr = (m, o) => { let n = 0, e = 0, g = 0; for (const x of (B?.st || [])) if (x.m === m + '.a3') { if (x.k === '_n') n += x.c; else if (x.k === '사건') e += x.c; else if (x.k === '음침') g += x.c; } if (n >= 30) { o.k.사건생성 = e / n * o.n; o.k.음침전개 = g / n * o.n; delete o.k.사건커짐; } return o; }; // AI가 읽은 답이 30개 넘는 모델은 사건·음침 성향을 AI 판정 비율로 바꿈(찐빠 「뜬금 사건」과 같은 기준)
