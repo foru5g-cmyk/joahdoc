@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.175
+// @version      0.3.176
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.175', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.176', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1415,7 +1415,7 @@ function closePop() { open = false; mark = null; view = 'main'; wipeAsk = false;
 function head() {
   if (view === 'mark' && mark) { const r = S.rs[S.rs.length - 1 - mark.back]; return `<div class="hd"><span class="ic">${ICON}</span><b>${esc(turnOf(r).replace(/ 답$/, ''))} 답</b><span class="sub">${esc(modelName(r.m))}</span><span style="margin-left:auto;display:flex;gap:4px"><button class="b" data-a="mback" ${mark.back >= Math.min(4, S.rs.length - 1) ? 'disabled' : ''}>‹</button><button class="b" data-a="mfwd" ${mark.back ? '' : 'disabled'}>›</button></span></div>`; }
   const sub = view === 'lang' ? '튄 글자 고치기' : view === 'share' ? '처방 모음에 올리기' : view === 'help' ? '사용법' : view === 'sib' ? '같은 캐릭터 방' : view === 'peer' ? '랙시들 방과 비교' : view === 'my' ? '내 기록' : 'v' + VER;
-  return `<div class="hd">${view === 'main' ? `<span class="ic">${ICON}</span>` : '<button class="bk" data-a="back" aria-label="뒤로">‹</button>'}<b data-a="secret" style="cursor:default">조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}${view === 'main' ? `<a class="sub" href="${RAW}" target="_blank" rel="noopener" title="눌러서 최신 판 받기">${sub}</a>${uvList().length ? '<button data-a="uvopen" style="background:#E5484D;color:#fff;border:0;border-radius:999px;padding:2px 9px;margin-left:6px;font-size:11px;font-weight:800;line-height:1.5;cursor:pointer">help!</button>' : ''}` : `<span class="sub">${sub}</span>`}${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="${esc(newVer)} 업데이트 받기">↑ ${esc(newVer)}</a>` : ''}<button class="x" data-a="close" aria-label="닫기">×</button></div>`
+  return `<div class="hd">${view === 'main' ? `<span class="ic">${ICON}</span>` : '<button class="bk" data-a="back" aria-label="뒤로">‹</button>'}<b data-a="secret" style="cursor:default">조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}${view === 'main' ? `<a class="sub" href="${RAW}" target="_blank" rel="noopener" title="눌러서 최신 판 받기">${sub}</a>${uvList().length ? '<button data-a="uvopen" style="background:#E5484D;color:#fff;border:0;border-radius:999px;padding:2px 9px;margin-left:6px;font-size:11px;font-weight:800;line-height:1.5;cursor:pointer">help!</button>' : ''}` : `<span class="sub">${sub}</span>`}${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="${esc(newVer)} 업데이트 받기">↑ ${esc(newVer)}</a>` : ''}<button class="q" data-a="reload" aria-label="다시 읽기" title="다시 읽기" style="margin-left:auto">↻</button><button class="x" data-a="close" aria-label="닫기" style="margin-left:4px">×</button></div>`
     + (view === 'main' ? `<div class="seg">${[['dx', '진단'], ['model', '통계'], ['board', '처방 모음'], ['set', '설정']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>` : '');
 }
 const emph = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<em>$1</em>');
@@ -1682,7 +1682,7 @@ function helpHtml() { // 사용법 · 칸마다 눌러서 펼침
   const sec = (id, t, body) => `<div class="hp${helpOpen === id ? ' on' : ''}"><button class="hsum" data-a="helpq" data-v="${id}" aria-expanded="${helpOpen === id}"><b>${t}</b><span class="small" style="margin-left:auto">${helpOpen === id ? '▴' : '▾'}</span></button>${helpOpen === id ? `<div class="hpb">${body}</div>` : ''}</div>`;
   const li = xs => '<ul>' + xs.map(x => `<li>${x}</li>`).join('') + '</ul>';
   return `<div class="hpi"><b>🩺 조아닥</b> · 조아메모리 자매품<br><span class="small">롤플 방이 굳어 가는 버릇을 찾아서, 그 방에 맞는 처방전을 다음 메시지에 살짝 넣어 줘요. 캐릭터 프롬이 늘 먼저예요.</span><br><span class="small" style="color:#D2546E;font-weight:700">⚠️ AI라 정확하지 않을 수 있어요 · 참고용으로만 써 주세요</span></div>`
-    + sec('start', '🚀 처음 시작', li(['설정 탭에서 <b>AI 키</b>(Gemini)를 넣고 연결 테스트 · 키가 없어도 기본 버릇은 잡아요', '진단 탭 <b>자동 관리</b>를 켜면 버릇이 보일 때 처방전이 알아서 들어가요', '처음 <b>15턴</b>은 그 방 성격을 알아 가느라 안 봐요', '설정의 <b>통계에 보태기</b>를 켜 두면 모두의 통계에 숫자와 인물 특징 줄만 보태요(대화 글은 안 보내요)']))
+    + sec('start', '🚀 처음 시작', li(['설정 탭에서 <b>AI 키</b>(Gemini)를 넣고 연결 테스트 · 키가 없어도 기본 버릇은 잡아요', '진단 탭 <b>자동 관리</b>를 켜면 버릇이 보일 때 처방전이 알아서 들어가요', '처음 <b>15턴</b>은 그 방 성격을 알아 가느라 안 봐요', '맨 위 <b>↻</b> = 페이지는 그대로 두고 조아닥만 다시 읽어요 · 바로 한 번 더 누르면 페이지 새로고침', '설정의 <b>통계에 보태기</b>를 켜 두면 모두의 통계에 숫자와 인물 특징 줄만 보태요(대화 글은 안 보내요)']))
     + sec('dx', '🔍 진단 탭', li(['<b>동그라미</b> = 최근 5턴 중 버릇 나온 턴 수', '<b>제작자 프롬 ✓/✕</b> = 2차 검증 · 처방이 캐릭터 설정에 맞는지 캐릭터 AI에게 짧게 물어본 답(20턴쯤마다 한 번)', '<b>조아 고정 설정 ✓/✕</b> = 내가 쓴 고정 설정을 최근 답이 지키는지 · 누르면 항목마다 보여요', '<b>찾은 것</b> ✓ 맞음 · ? 애매 · × 아님 — 애매는 다음 메시지 때 캐릭터 AI에게 물어보고 정해요 · 애매·아님은 통계에서도 빠져요', '<b>처방전</b> · 고정하기 · 올리기 · <b>조아 고정 설정에 넣기</b>(넣으면 조아가 매 턴 넣으니 조아닥은 따로 안 넣어요)', '<b>👎 거슬린 문장</b> = 거슬린 곳을 톡 눌러 알려 주면 다음 처방에 넣어요', '<b>지난 진단</b>은 접혀 있어요 · 눌러서 펼쳐요']))
     + sec('judge', '📏 판단 기준', li(['<b>버릇 아님</b> = 앞 흐름에 계기가 있는 싸움·분노 · 유저가 꺼낸 사건 · 유저노트 세계관 · 단축어·OOC 답 · 성격대로 풀어낸 세부 묘사', '<b>굳은 버릇</b> = 양자택일·같은 틀·반복·대행·같은 이모티콘·상태창 · 처방으로 풀려요 · 찐빠 아님(시간대에도 안 들어가요)', '<b>⚠️ 주의</b> = 한 번 튐(갑분 폭력·강압·피폐로 급변) · 다음 답까지 지켜보고, 이어지면 캐릭터 AI에게 성격인지 물어봐요', '<b>찐빠 의심</b> = 최근 10답 중 4답 넘게 캐붕·기억 엉킴(조아 노트와 어긋남)·지문 망가짐(앞뒤 안 맞음·주어 섞임·감정 튐)·문체 찐빠(이 방이 쓰던 문체가 달라짐 · 한 답만 확 바뀌어도)·문장 깨짐·맞춤법·말투·호칭 붕괴 · 턴마다 이어지는 방', '<b>방 바꾸기</b> = 처방 넣고 6턴 넘어도 그대로거나, 같은 캐릭터 다른 방보다 유독 높을 때 · 다른 방도 비슷하면 모델 탓 · 지금 시간대 랙시들도 많으면 서버 탓일 수 있어요']))
     + sec('sib', '🪞 같은 캐릭터 방', li(['보관함에서 이 캐릭터의 <b>30턴 넘은 방</b>을 알아서 모아 비교해요(6시간에 한 번 · 다시 읽기는 바로)', '<b>잘 뽑힘</b>(초록) = 프롬 맞다고 한 방·다른 방 공통 말투·성격과 맞고 어긋남 없음', '<b>무난</b>(파랑) = 크게 어긋난 건 없는데 잘 맞는다 할 근거는 아직 부족', '<b>찐빠 의심</b>(빨강) = 제작자 프롬과 다르게 나와 엉킨 방(캐붕·말투·호칭 붕괴·설정 무시·이상한 출력) · 굳은 버릇(반복·같은 틀)은 찐빠 아님', '<b>공통</b> = 여러 방에서 같은 모습 · <b>이 방만</b> = 이 방만 다른 점', '<b>★</b> = 잘 뽑힌 방 · <b>빼기</b> = 비교에서 뺌 · <b>프롬 ✓</b> = 캐릭터 AI가 여러 번 맞다고 한 방(가장 믿어요)', '초반은 초반끼리, 진행된 건 턴 수 비슷한 방끼리 · 시작 설정·서사 진행·내가 이끈 변화는 찐빠 아니에요', '분기한 방은 같은 갈래로 묶어 하나만 비교해요']))
@@ -1723,6 +1723,7 @@ pop.addEventListener('click', async e => {
   const a = t.dataset.a, v = t.dataset.v;
   if (a !== 'wipe') wipeAsk = false;
   if (a === 'close') return closePop();
+  if (a === 'reload') { if (Date.now() - (pop.reAt || 0) < 4000) return location.reload(); pop.reAt = Date.now(); toast('다시 읽는 중…'); await analyze(true).catch(() => {}); peerLoad(0); if (open) render(); return toast('다시 읽었어요 · 한 번 더 누르면 페이지 새로고침'); }
   if (a !== 'tip') tipAt = -1;
   if (a !== 'mdel') mDel = -1;
   if (a === 'tab') { tab = v; view = 'main'; pop.querySelector('.bd').scrollTop = 0; }
