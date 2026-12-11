@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.187
+// @version      0.3.188
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.187', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.188', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -926,17 +926,18 @@ const MERGE_SYS = `[조아닥] 같은 캐릭터를 롤플한 여러 랙시(기�
 인물마다 성격의 큰 방향(예: 거칠고 통제적 · 집착하며 지배적 · 위협하고 다그침 = 모두 「거칠게 통제하려 듦」 방향)이 두 기기 넘게 같으면 단어가 달라도 꼭 한 줄로 묶어 그 기기들을 d에 넣음 · 다시 쓸 때 두 기기 넘게 겹친 구체적인 내용(외모·머리색·눈색·직업·소속·포지션·별명·버릇 같은 것)은 깎지 말고 다 넣음(예: 기기1 「푸른 눈의 미식축구부 쿼터백」 + 기기2 「금발에 청안인 쿼터백이자 회장」 → 「금발에 푸른 눈의 미식축구부 쿼터백이다」 · 「푸른 눈을 지녔다」처럼 공통분모만 남기지 않음) · 한 기기에만 있는 세부(회장·31번 등)는 넣지 않음 · 외모 줄과 직업·역할 줄은 따로 묶어도 됨.
 「(제작자 프롬)」이 붙은 줄은 그 랙시가 제작자 프롬에 물어 맞다고 확인한 것이라 한 기기만 있어도 남기고 그 표시를 그대로 붙임 · 특징 줄은 80자 안쪽 온전한 문장으로 끝까지 씀(…로 자르지 않음 · 입력 줄이 …로 잘려 있으면 뜻을 이어 완성).
 입력 줄에 어떤 인물의 닉네임·활동명·아이디가 다른 인물 이름과 같다고 적혀 있으면 같은 사람이니 본명 하나로 합침(기기 번호도 합쳐 셈).
+성격·말투·버릇·외형·직업은 한 줄에 뭉치지 않고 따로 줄로 씀(인물마다 6줄까지) · 「앞서 합친 줄」이 있으면 지금 입력에서도 두 기기 넘게 맞는 줄은 문장 그대로 다시 쓰고 d를 새로 셈(줄 수를 줄이지 않음 · 더 겹친 게 있으면 줄을 더함 · 이제 안 맞는 줄만 뺌).
 [출력] JSON 하나만: {"who":[{"n":"인물","t":[{"x":"특징 한 줄","d":[기기 번호]}]}]}`;
-const profSig = (ps, pc) => 'w3' + ps.length.toString(36) + 'z' + hash('m6' + JSON.stringify(ps) + JSON.stringify(Object.entries(pc || {}).filter(([k, v]) => v && !/@인물확인/.test(k)).sort())); /* 제작자 프롬 확인이 새로 들어와도 다시 합침 */ // 앞 = 합치기 판 + 랙시 수(새 랙시가 오거나 합치는 법이 바뀌면 다시 합침) // 앞 = 랙시 수(새 랙시가 오면 다시 합침) // m2: 기기 번호를 코드가 다시 세는 합치기(옛 합친 것은 한 번 다시 합침)
+const profSig = (ps, pc) => 'w4' + ps.length.toString(36) + 'z' + hash('m6' + JSON.stringify(ps) + JSON.stringify(Object.entries(pc || {}).filter(([k, v]) => v && !/@인물확인/.test(k)).sort())); /* 제작자 프롬 확인이 새로 들어와도 다시 합침 */ // 앞 = 합치기 판 + 랙시 수(새 랙시가 오거나 합치는 법이 바뀌면 다시 합침) // 앞 = 랙시 수(새 랙시가 오면 다시 합침) // m2: 기기 번호를 코드가 다시 세는 합치기(옛 합친 것은 한 번 다시 합침)
 async function peerMerge(k) { // 2명 넘게 같은 뜻으로 본 특징만 남김(한 명만 본 건 평균 아님) · AI 한 번 · 올라온 줄이 바뀔 때만
   const all = LS.get('peer', {}), pe = all[k], ps = pe?.profs || []; if (ps.length < PROF_MIN || peerMerge.on) return;
   if (Array.isArray(pe.sm?.merged) && pe.sm.sig === profSig(ps, pe.pc) && JSON.stringify(pe.merged) !== JSON.stringify(pe.sm.merged)) { pe.merged = pe.sm.merged; pe.mSig = pe.sm.sig; LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; } // 같은 판으로 합친 게 서버에 있으면 늘 서버 것(기기마다 똑같이 · 옛 것이 남아 보이지 않게)
   if (pe.mSig === profSig(ps, pe.pc)) return;
-  if (Array.isArray(pe.sm?.merged) && (pe.sm.sig === profSig(ps, pe.pc) || (String(pe.sm.sig).split('z')[0] === 'w3' + ps.length.toString(36) && Date.now() - (pe.sm.at || 0) < 3 * 864e5))) { pe.merged = pe.sm.merged; pe.mSig = profSig(ps, pe.pc); LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; } // 서버에 합친 게 있으면 그걸 그대로(다 같은 화면 · AI 안 부름) · 새 랙시가 와서 랙시 수가 바뀌면 바로 다시 합침 · 같은 랙시들이 줄만 고쳐 올린 건 3일에 한 번만 다시 합침(한 사람만 계속 돈 내지 않게)
+  if (Array.isArray(pe.sm?.merged) && (pe.sm.sig === profSig(ps, pe.pc) || (String(pe.sm.sig).split('z')[0] === 'w4' + ps.length.toString(36) && Date.now() - (pe.sm.at || 0) < 3 * 864e5))) { pe.merged = pe.sm.merged; pe.mSig = profSig(ps, pe.pc); LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; } // 서버에 합친 게 있으면 그걸 그대로(다 같은 화면 · AI 안 부름) · 새 랙시가 와서 랙시 수가 바뀌면 바로 다시 합침 · 같은 랙시들이 줄만 고쳐 올린 건 3일에 한 번만 다시 합침(한 사람만 계속 돈 내지 않게)
   if (!canAI()) { if (Array.isArray(pe.sm?.merged) && !pe.merged) { pe.merged = pe.sm.merged; LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); } return; } // AI 없는 기기는 서버에 있는 합친 것(조금 옛것이어도)을 씀
   const nd = {}; for (const who of ps) for (const n of new Set(who.map(w => w[0]))) nd[n] = (nd[n] || 0) + 1;
   const names = Object.keys(nd).filter(n => nd[n] >= 2 && !NOT_CHAR.test(n.trim())); if (!names.length) return;
-  const inp = names.map(n => `▸${n}\n` + ps.map((who, i) => (who.find(w => w[0] === n)?.[1] || []).map(l => `  기기${i + 1}: ${l}`).join('\n')).filter(Boolean).join('\n')).join('\n');
+  const prevL = n => ((pe.sm?.merged || []).find(x => x.n === n)?.t || []).map(l => String(l).replace(/ \(\d+명\)$/, '').replace(/ \(제작자 프롬\)$/, '')).filter(Boolean), inp = names.map(n => `▸${n}\n` + (prevL(n).length ? '  앞서 합친 줄: ' + prevL(n).join(' / ') + '\n' : '') + ps.map((who, i) => (who.find(w => w[0] === n)?.[1] || []).map(l => `  기기${i + 1}: ${l}`).join('\n')).filter(Boolean).join('\n')).join('\n');
   peerMerge.on = 1;
   try { const known = [...(LS.get('clue', {})[charKey()] || []).map(x => x.w), ...Object.entries(pe.pc || {}).filter(([kk, v]) => v > 0 && !/@인물확인/.test(kk)).map(([kk]) => kk.replace('|', ' · ') + ' (맞음)'), ...Object.entries(pe.pc || {}).filter(([kk, v]) => v < 0 && !/@인물확인/.test(kk)).map(([kk]) => kk.replace('|', ' · ') + ' (어긋남 · 이 뜻으로 쓰지 않음)')].slice(0, 30); const o = jparse(await askAI(MERGE_SYS, (known.length ? '[제작자 프롬에 물어 확인된 것 · 합친 줄이 이와 어긋나면 고치거나 뺌 · 단서로만 쓰고 그대로 옮기지 않음]\n' + known.join('\n') + '\n\n' : '') + inp)); /* 받은 답(맞음·어긋남·실제 설정)을 다음 합치기에 씀 */ if (!Array.isArray(o?.who)) return;
     const a2 = LS.get('peer', {}); if (!a2[k]) return; const old = a2[k].merged; a2[k].mSig = profSig(ps, pe.pc); a2[k].merged = o.who.map(x => ({ ...x, n: names.includes(x?.n) ? x.n : names.find(m => nearName(m, String(x?.n || '')) || partName(m, String(x?.n || '')) || partName(String(x?.n || ''), m)) })) /* AI가 이름 표기를 고쳐 적어도(조슈야 → 조슈아) 같은 인물로 받음 · 안 그러면 인물째 빠짐 */.filter(x => x.n).map(x => ({ n: x.n, c: nd[x.n], t: (Array.isArray(x.t) ? x.t : []).map(y => ({ x: y?.x, c: new Set((Array.isArray(y?.d) ? y.d : []).map(Number).filter(i => ps[i - 1]?.some(w => w[0] === x.n && w[1].length))).size })).filter(y => y.x && (y.c >= Math.max(2, Math.ceil((nd[x.n] || 2) * 0.3)) || (/제작자 프롬/.test(y.x) && y.c >= 1))).sort((a, b) => b.c - a.c) /* 그 인물을 올린 랙시 중 30%(최소 2명) · 조연은 본 사람 안에서 평균 */.slice(0, 10).map(y => `${String(y.x).replace(/…$/, '').slice(0, 200)} (${y.c}명)`) /* 기기 수는 AI 말 대신 코드가 셈: 그 인물 줄이 실제로 있는 기기만 */ })).filter(x => x.t.length);
