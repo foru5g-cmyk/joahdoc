@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.197
+// @version      0.3.198
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.197', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.198', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -866,7 +866,7 @@ const romVars = n => { if (!/[가-힣]/.test(n)) return [n.toLowerCase()]; const
   for (const w of [n, ...(n.length === 3 ? [n.slice(1)] : [])]) { const r = romOf(w); out.add(r); for (const [a, b] of RS) out.add(r.replace(a, b)); out.add(RS.reduce((x, [a, b]) => x.replace(a, b), r)); out.add(r.replace(/peu$/, 'v').replace(/eu/g, '')); } return [...out]; }; // 흔한 영어 표기(Vera·Heesu·Yoon…) · 세 글자 이름은 성 뺀 이름도
 const clipW = (t, n) => { t = String(t).trim(); if (t.length <= n) return /[가-힣A-Za-z]$/.test(t) && t.length >= 58 && !/[다음함임됨짐듦봄줌씀둠춤]$/.test(t) ? t + '…' : t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(','), c.lastIndexOf('.')); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[s,.]+$/, '') + '…'; }; // 특징 줄 자르기: 낱말 가운데서 안 끊고 「…」 · 예전에 60자로 잘려 올라온 줄도 「…」
 function profSend(force) {
-  if (!LS.get('mig0484')) { const ps = LS.get('sibProf', {}); let n = 0; const rc = LS.get(SIBK, {}); for (const [kk, v] of Object.entries(ps)) if (Array.isArray(v?.who) && (v.pns || []).length) { delete v.safe; delete v.title; delete v.tryAt; for (const r of Object.values(rc[kk] || {})) r.at = 0; n++; } if (n) { LS.set('sibProf', ps); LS.set(SIBK, rc); LS.set('sibScan4', {}); } LS.set('mig0484', 1); } // 유저 이름을 잡았던 작품은 한 번 다시 뽑음(주인공이 유저로 잡혀 「유저」로 가려지던 것)
+  if (!LS.get('mig0498')) { const ps = LS.get('sibProf', {}); let n = 0; const rc = LS.get(SIBK, {}); for (const [kk, v] of Object.entries(ps)) if (Array.isArray(v?.who) && (v.pns || []).length) { delete v.safe; delete v.title; delete v.tryAt; for (const r of Object.values(rc[kk] || {})) r.at = 0; n++; } if (n) { LS.set('sibProf', ps); LS.set(SIBK, rc); LS.set('sibScan4', {}); } LS.set('mig0498', 1); } // 유저 이름을 잡았던 작품은 한 번 다시 뽑음(주인공이 유저로 잡혀 「유저」로 가려지던 것)
   if (!LS.get('mig0413')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object' && (!Array.isArray(v.who) || v.who.filter(x => !NOT_CHAR.test(String(x?.n || '').trim())).length <= 3)) { delete v.safe; delete v.title; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0413', 1); LS.set('sibScan4', {}); } // 「이름 ─」 이름표를 못 읽어 주인공이 빠졌을 수 있는 것(인물 2명 이하)만 다음 방 판정 때 다시 뽑음
   if (!LS.get('mig0409')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (Array.isArray(v?.who)) { const w = v.who.filter(x => !NOT_CHAR.test(String(x?.n || '').trim())); if (w.length !== v.who.length) { v.who = w; delete v.sentAt; delete v.sentSig; } } LS.set('sibProf', ps); LS.set('mig0409', 1); } // 고개·손가락 같은 몸 낱말을 인물로 뽑은 것 빼고 다시 올림(AI 안 씀)
   if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.107: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
@@ -1319,7 +1319,7 @@ css.textContent = `
 #jd-btn svg{width:17px;height:17px;display:block}#jd-btn.on{background:#221E2E!important;border-color:#221E2E!important;color:#fff!important}
 #jd-btn.jd-flash{animation:jd-flash 2.4s ease-in-out 1}@keyframes jd-flash{0%{transform:scale(1);filter:none}14%{transform:scale(1.18);filter:drop-shadow(0 0 6px rgba(123,97,217,1)) drop-shadow(0 0 14px rgba(157,140,235,.9))}28%{transform:scale(1.02);filter:drop-shadow(0 0 2px rgba(157,140,235,.5))}42%{transform:scale(1.18);filter:drop-shadow(0 0 6px rgba(123,97,217,1)) drop-shadow(0 0 14px rgba(157,140,235,.9))}100%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(157,140,235,0))}}@media (prefers-reduced-motion:reduce){#jd-btn.jd-flash{animation:none}}
 #jd-pop .h .fl.one{flex-wrap:nowrap;width:100%}#jd-pop .h .fl.one .b{white-space:nowrap;padding:6px 11px}
-#jd-pop{position:fixed;z-index:2147483645;background:#fff;color:#221E2E;border:1px solid #E6E1F0;border-radius:22px;box-shadow:0 14px 44px rgba(34,30,46,.16);font:400 14.5px/1.6 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.2px;display:flex;flex-direction:column;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+#jd-pop{-webkit-text-size-adjust:100%;position:fixed;z-index:2147483645;background:#fff;color:#221E2E;border:1px solid #E6E1F0;border-radius:22px;box-shadow:0 14px 44px rgba(34,30,46,.16);font:400 14.5px/1.6 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.2px;display:flex;flex-direction:column;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
 #jd-pop,#jd-pop *{box-sizing:border-box;touch-action:manipulation}
 #jd-pop button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 #jd-pop button[disabled]{opacity:.4;pointer-events:none}
@@ -1338,9 +1338,9 @@ css.textContent = `
 #jd-pop .h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#4A4558;margin:18px 0 8px}#jd-pop .h .r{margin-left:auto;font-weight:600;font-size:12px;color:#8C869C}
 #jd-pop .strip{display:grid;grid-template-columns:repeat(var(--n,15),1fr);gap:3px}#jd-pop .cell{height:22px;border-radius:5px;background:#F1EEF6}#jd-pop .cell.src{outline:2px solid #221E2E;outline-offset:1px}#jd-pop .cell.mk{box-shadow:inset 0 -3px 0 #221E2E}
 #jd-pop .axis{display:flex;justify-content:space-between;font-size:11.5px;color:#A9A4B5;margin-top:5px}
-#jd-pop .pl{display:inline-flex;align-items:center;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);white-space:nowrap}
+#jd-pop .pl{display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;letter-spacing:-.3px;border-radius:999px;padding:2px 8px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);white-space:nowrap}
 #jd-pop .pl.g{--c:#2E7D57}#jd-pop .pl.d{--c:#221E2E}#jd-pop .pl.m{--c:#8C869C}
-#jd-pop .pls{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#jd-pop .pls{display:flex;gap:4px 5px;flex-wrap:wrap;margin-top:8px}
 #jd-pop .it{padding:11px 13px;border-radius:14px;background:#F7F5FA;margin-bottom:8px}
 #jd-pop .it .tp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#jd-pop .it .tn{margin-left:auto;font-size:12px;color:#8C869C;font-weight:700}
 #jd-pop .it .fxs{display:inline-flex;gap:2px;margin-left:auto}.fx{color:#C9C4D3;font-size:16px;line-height:1;padding:2px 5px;border-radius:8px}.fx.on{color:#221E2E;background:#EEEBF3}#jd-pop .fx.on[data-a="fok"]{color:#fff;background:#2E7D57;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px}#jd-pop .fx.on[data-a="famb"]{color:#fff;background:#B07A2A;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px}#jd-pop .ba{margin-top:6px;display:grid;gap:4px;font-size:13px;line-height:1.5}.ba div{display:flex;gap:8px}.ba span{flex:none;font-size:11px;font-weight:700;color:#8C869C;padding-top:1px}.ba div+div span{color:#D2546E}.it .q{font-size:13.5px;margin-top:6px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
