@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.178
+// @version      0.3.179
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.178', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.179', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -957,10 +957,10 @@ async function peerLoad(gap = 8 * 60e3) { // 8분에 한 번(다른 랙시가 �
   const k = peerKey(), all = LS.get('peer', {}); if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < gap) return;
   { const ts = LS.get('ptSent', {}), tt = String(peek('sibProf', {})[charKey()]?.title || '').trim().slice(0, 60); /* 크랙 작품 정보의 공개 제목만(탭 제목은 유저가 바꾼 방 이름일 수 있어 안 씀) */ if (tt && ts[k] !== tt && LS.get('shareStats', true)) { ts[k] = tt; LS.set('ptSent', capObj(ts, 200)); boardPost({ t: 'ptitle', m: 'prof', c: k, n: tt }); } }
   peerBusy = true; if (open && view === 'peer') render(); // 받는 중 표시
-  try { const rows0 = await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => null), ms = rows0 && rows0.reduce((o, x) => { const mm = String(x[0] || '').replace(/\.v\d+\s*$/, ''); if (mm) o[mm] = (o[mm] || 0) + (Number(x[1]) || 0); return o; }, {}), rows = (rows0 || []).filter(x => /\.v5$/.test(String(x[0]))); /* .v5 = 롤플 질 숫자(0.3.73) ·  지문 비율 계산이 바뀐 뒤(.v4) 것만 */
-    const pr0 = await gq('prof', `select E where A = '${k}' order by C desc limit 20`).catch(() => null), pr = pr0 || []; // 내가 올린 것도 같이(나까지 랙시)
-    const pcr = await gq('pcheck', `select B,C,D,E where A = '${k}'`).catch(() => null), pc = pcr && Object.fromEntries(pcr.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[2]) || 0])), pcn = pcr && Object.fromEntries(pcr.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[3]) || 0])); // 물어본 수도(두 번 같은 답이면 확실) // 랙시들이 제작자 프롬에 물어본 결과(줄마다 맞음 +1 · 어긋남 -1 합)
-    const sm = await gq('pmerge', `select B,C,D where A = '${k}'`).then(x => { try { const w = JSON.parse(x[0]?.[2] || 'null'); return Array.isArray(w) ? { sig: String(x[0][0]), at: Number(x[0][1]) || 0, merged: w.filter(y => y && typeof y.n === 'string' && Array.isArray(y.t)).map(y => ({ n: y.n.slice(0, 20), c: Number(y.c) || 0, t: y.t.map(z => String(z).slice(0, 220)).filter(z => !PEER_BAD.test(z)).slice(0, 10) })) } : null; } catch (_) { return null; } }).catch(() => null); // 서버에 하나만 있는 합친 캐릭터성
+  try { const qP = gq('prof', `select E where A = '${k}' order by C desc limit 20`).catch(() => null), qC = gq('pcheck', `select B,C,D,E where A = '${k}'`).catch(() => null), qM = gq('pmerge', `select B,C,D where A = '${k}'`); qM.catch(() => {}); /* 넷을 한꺼번에 받아 빨리 뜨게 */ const rows0 = await gq('rooms', `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => null), ms = rows0 && rows0.reduce((o, x) => { const mm = String(x[0] || '').replace(/\.v\d+\s*$/, ''); if (mm) o[mm] = (o[mm] || 0) + (Number(x[1]) || 0); return o; }, {}), rows = (rows0 || []).filter(x => /\.v5$/.test(String(x[0]))); /* .v5 = 롤플 질 숫자(0.3.73) ·  지문 비율 계산이 바뀐 뒤(.v4) 것만 */
+    const pr0 = await qP, pr = pr0 || []; // 내가 올린 것도 같이(나까지 랙시)
+    const pcr = await qC, pc = pcr && Object.fromEntries(pcr.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[2]) || 0])), pcn = pcr && Object.fromEntries(pcr.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[3]) || 0])); // 물어본 수도(두 번 같은 답이면 확실) // 랙시들이 제작자 프롬에 물어본 결과(줄마다 맞음 +1 · 어긋남 -1 합)
+    const sm = await qM.then(x => { try { const w = JSON.parse(x[0]?.[2] || 'null'); return Array.isArray(w) ? { sig: String(x[0][0]), at: Number(x[0][1]) || 0, merged: w.filter(y => y && typeof y.n === 'string' && Array.isArray(y.t)).map(y => ({ n: y.n.slice(0, 20), c: Number(y.c) || 0, t: y.t.map(z => String(z).slice(0, 220)).filter(z => !PEER_BAD.test(z)).slice(0, 10) })) } : null; } catch (_) { return null; } }).catch(() => null); // 서버에 하나만 있는 합친 캐릭터성
     all[k] = { ...all[k], ...(sm ? { sm } : {}), ...(ms ? { ms } : {}), ...(pc ? { pc, pcn } : {}), at: rows0 && pr0 ? Date.now() : Date.now() - 25 * 60e3, rows: rows0 ? rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]) : all[k]?.rows || [], profs: !pr0 ? all[k]?.profs || [] : oneName(pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => clipW(scrubUser(z), 160)).filter(z => !PEER_BAD.test(z)).slice(0, 6)]).filter(y => y[1].length).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean), pc || all[k]?.pc) }; LS.set('peer', capObj(all, 30)); if (open) render(); peerMerge(k); } catch (_) { all[k] = { ...all[k], at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); } // 못 읽으면 5분 뒤 다시(받아 둔 건 그대로)
   peerBusy = false; if (open && view === 'peer') render();
 }
