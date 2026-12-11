@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.181
+// @version      0.3.182
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.181', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.182', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -937,7 +937,7 @@ async function peerMerge(k) { // 2명 넘게 같은 뜻으로 본 특징만 남�
   peerMerge.on = 1;
   try { const known = [...(LS.get('clue', {})[charKey()] || []).map(x => x.w), ...Object.entries(pe.pc || {}).filter(([kk, v]) => v > 0 && !/@인물확인/.test(kk)).map(([kk]) => kk.replace('|', ' · ') + ' (맞음)'), ...Object.entries(pe.pc || {}).filter(([kk, v]) => v < 0 && !/@인물확인/.test(kk)).map(([kk]) => kk.replace('|', ' · ') + ' (어긋남 · 이 뜻으로 쓰지 않음)')].slice(0, 30); const o = jparse(await askAI(MERGE_SYS, (known.length ? '[제작자 프롬에 물어 확인된 것 · 합친 줄이 이와 어긋나면 고치거나 뺌 · 단서로만 쓰고 그대로 옮기지 않음]\n' + known.join('\n') + '\n\n' : '') + inp)); /* 받은 답(맞음·어긋남·실제 설정)을 다음 합치기에 씀 */ if (!Array.isArray(o?.who)) return;
     const a2 = LS.get('peer', {}); if (!a2[k]) return; const old = a2[k].merged; a2[k].mSig = profSig(ps, pe.pc); a2[k].merged = o.who.filter(x => names.includes(x?.n)).map(x => ({ n: x.n, c: nd[x.n], t: (Array.isArray(x.t) ? x.t : []).map(y => ({ x: y?.x, c: new Set((Array.isArray(y?.d) ? y.d : []).map(Number).filter(i => ps[i - 1]?.some(w => w[0] === x.n && w[1].length))).size })).filter(y => y.x && (y.c >= Math.max(2, Math.ceil((nd[x.n] || 2) * 0.3)) || (/제작자 프롬/.test(y.x) && y.c >= 1))).sort((a, b) => b.c - a.c) /* 그 인물을 올린 랙시 중 30%(최소 2명) · 조연은 본 사람 안에서 평균 */.slice(0, 10).map(y => `${String(y.x).replace(/…$/, '').slice(0, 200)} (${y.c}명)`) /* 기기 수는 AI 말 대신 코드가 셈: 그 인물 줄이 실제로 있는 기기만 */ })).filter(x => x.t.length);
-    if (!a2[k].merged.length && old?.length) a2[k].merged = old; /* 새로 합친 게 비면 앞 것을 그대로 둠(새로고침하면 캐릭터성이 사라지던 것) */
+    if (!a2[k].merged.length && old?.length) a2[k].merged = old; for (const x of pe.sm?.merged || []) if (a2[k].merged.length < 12 && !NOT_CHAR.test(String(x.n).trim()) && !a2[k].merged.some(y => y.n === x.n || nearName(y.n, x.n) || partName(y.n, x.n) || partName(x.n, y.n))) a2[k].merged.push(x); /* 서버에 합쳐져 있던 인물은 새로 합칠 때 빠져도 그대로 둠(있다가 없다가 하지 않게 · 지울 땐 서버에서 지움) */ /* 새로 합친 게 비면 앞 것을 그대로 둠(새로고침하면 캐릭터성이 사라지던 것) */
     LS.set('peer', capObj(a2, 30)); if (open && view === 'peer') render(); if (a2[k].merged.length) boardPost({ t: 'pmerge', m: 'prof', c: k, s: a2[k].mSig, w: JSON.stringify(a2[k].merged).slice(0, 8000) }); } catch (_) {} finally { peerMerge.on = 0; } // 합친 걸 서버에 올려 다른 랙시들도 같은 걸 봄
 }
 function peerProf(only) { // 랙시들 평균 모습: 인물 이름으로 묶음 → [{ n, c(몇 명), t:[특징 줄들] }] · only = 이 이름들만
