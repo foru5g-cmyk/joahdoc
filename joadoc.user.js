@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.182
+// @version      0.3.183
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.182', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.183', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -268,7 +268,7 @@ async function readRoom(id) { // 방 전체 글(최신부터 60개씩 넘김 · 
   const rs = toRs(list).rs, cnt = {}; for (const r of rs.slice(-80)) for (const m of String(r.u || '').matchAll(/(?:^|[\s*"“(])([가-힣]{2,4})(?:은|는|이|가|를|을|의|에게)(?=[\s*.,!?])/g)) cnt[m[1]] = (cnt[m[1]] || 0) + 1; // 유저가 쓴 글에서 가장 많이 나온 이름(*이름은* 식으로 페르소나를 씀)
   const top = Object.entries(cnt).filter(([n]) => !/^(그녀|그는|그가|자신|우리|너희|이것|그것|저것|여기|거기|지금|오늘|내일|다시|모두|서로)$/.test(n)).sort((a, b) => b[1] - a[1])[0];
   const nm = list.find(m => NOTE_RE.test(msgText(m))), raw0 = nm ? (msgText(nm).match(NOTE_RE) || [])[1] || '' : '', sec = n => ((raw0.match(new RegExp('■\\s*' + n + '[^\\n]*\\n([\\s\\S]*?)(?=\\n\\s*■|$)')) || [])[1] || '').replace(/\s+/g, ' ').trim(), note = [['인물', 1200], ['현재상태', 300], ['세계관', 200]].map(([n, m]) => (t => t ? '■' + n + ' ' + t.slice(0, m) : '')(sec(n))).filter(Boolean).join(' ') || raw0.replace(/\s+/g, ' ').slice(0, 1500); // 그 방 조아 노트(최신 · 조아는 AI 답 속에 숨김) · 인물 카드(외형·성격·관계)부터 · AI가 잘못 나온 걸 그대로 정리했을 수 있음
-  const pcs0 = notePcs(raw0), un0 = String(c.story?.userNote?.content || '').match(/(?:ⓤ|\{\{user\}\}|유저|user)\s*[=:：(（]\s*([가-힣A-Za-z]{1,12})/i)?.[1], spk = new Set(rs.slice(-40).flatMap(r => spkOf(r.b).flatMap(([n]) => [n, ...n.split(/\s+/)]))), npcN = n => !!n && spk.has(String(n).trim()), top0 = !un0 && !pcs0.length && top?.[1] >= 3 && !npcN(top[0]) && nameLike(top[0]) ? top[0] : ''; // AI 답에 대사 이름표로 나오는 이름(사샤┃ 같은)은 NPC라 유저 이름으로 안 봄 // 유저 글에 많이 나온 이름은 유저노트·조아 노트 유저(PC)가 없을 때만(유저가 NPC 이름을 자주 써서 NPC를 유저로 보던 것)
+  const pcs0 = notePcs(raw0), un0 = String(c.story?.userNote?.content || '').match(/(?:ⓤ|\{\{user\}\}|유저|user)\s*[=:：(（]\s*([가-힣A-Za-z]{1,12})/i)?.[1], spk = new Set(rs.slice(-40).flatMap(r => spkOf(r.b).flatMap(([n]) => [n, ...n.split(/\s+/)]))), npcN = n => !!n && spk.has(String(n).trim()), top0 = !un0 && !pcs0.length && top?.[1] >= 3 && !npcN(top[0]) && !(raw0.includes('【' + top[0]) && top[0] !== c.chatProfile?.name && top[0] !== peek('c:' + id, {}).names?.user) /* 조아 노트에 인물 카드가 있는 이름은 NPC(유저 글에 자주 나와도 유저 이름 아님) */ && nameLike(top[0]) ? top[0] : ''; // AI 답에 대사 이름표로 나오는 이름(사샤┃ 같은)은 NPC라 유저 이름으로 안 봄 // 유저 글에 많이 나온 이름은 유저노트·조아 노트 유저(PC)가 없을 때만(유저가 NPC 이름을 자주 써서 NPC를 유저로 보던 것)
   const pns = (un0 || pcs0.length ? [un0, ...pcs0] : [top0 || [peek('c:' + id, {}).names?.user, c.chatProfile?.name].find(n => n && !npcN(n) && nameLike(n))]).map(x => String(x || '').trim().slice(0, 20)).filter(x => x.length >= 2); // 그 방 유저 이름은 가장 믿을 것 하나만(유저노트 ⓤ= · 조아 노트 유저(PC) · 없으면 글에 많이 나온 이름 > 진단 기록 > 프로필) · 예전엔 다 모아서 유저 PC 이름이 와장창 뜨던 것
   const pm = [un0, top0, peek('c:' + id, {}).names?.user, c.chatProfile?.name, ...pcs0].map(x => String(x || '').trim().slice(0, 20)).filter(x => x.length >= 2); // 가리기(올릴 때 유저 이름 빼기)는 넉넉히: 후보 다
   return { rs, full: !cur, us, note, fix: sec('고정 설정').slice(0, 1500), pns, pm, pcs: notePcs(raw0), pn:String(un0 || pcs0[0] || top0 || [peek('c:' + id, {}).names?.user, c.chatProfile?.name].find(n => n && !npcN(n) && nameLike(n)) || '').slice(0, 20) }; // 유저 캐릭터 이름: 그 방 유저노트(ⓤ=이름) > 그 방 진단에서 찾은 이름 > 프로필(프로필은 여러 방이 같이 써서 바뀔 수 있음)
@@ -864,6 +864,7 @@ const romVars = n => { if (!/[가-힣]/.test(n)) return [n.toLowerCase()]; const
   for (const w of [n, ...(n.length === 3 ? [n.slice(1)] : [])]) { const r = romOf(w); out.add(r); for (const [a, b] of RS) out.add(r.replace(a, b)); out.add(RS.reduce((x, [a, b]) => x.replace(a, b), r)); out.add(r.replace(/peu$/, 'v').replace(/eu/g, '')); } return [...out]; }; // 흔한 영어 표기(Vera·Heesu·Yoon…) · 세 글자 이름은 성 뺀 이름도
 const clipW = (t, n) => { t = String(t).trim(); if (t.length <= n) return /[가-힣A-Za-z]$/.test(t) && t.length >= 58 && !/[다음함임됨짐듦봄줌씀둠춤]$/.test(t) ? t + '…' : t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(','), c.lastIndexOf('.')); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[s,.]+$/, '') + '…'; }; // 특징 줄 자르기: 낱말 가운데서 안 끊고 「…」 · 예전에 60자로 잘려 올라온 줄도 「…」
 function profSend(force) {
+  if (!LS.get('mig0483')) { const ps = LS.get('sibProf', {}); let n = 0; const rc = LS.get(SIBK, {}); for (const [kk, v] of Object.entries(ps)) if (Array.isArray(v?.who) && v.who.some(x => (v.pns || []).includes(x.n))) { delete v.safe; delete v.title; delete v.tryAt; for (const r of Object.values(rc[kk] || {})) r.at = 0; n++; } if (n) { LS.set('sibProf', ps); LS.set(SIBK, rc); LS.set('sibScan4', {}); } LS.set('mig0483', 1); } // 인물로 뽑힌 이름이 유저 이름에도 든 작품만 다시 뽑음(주인공이 「유저」로 가려지던 것)
   if (!LS.get('mig0413')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object' && (!Array.isArray(v.who) || v.who.filter(x => !NOT_CHAR.test(String(x?.n || '').trim())).length <= 3)) { delete v.safe; delete v.title; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0413', 1); LS.set('sibScan4', {}); } // 「이름 ─」 이름표를 못 읽어 주인공이 빠졌을 수 있는 것(인물 2명 이하)만 다음 방 판정 때 다시 뽑음
   if (!LS.get('mig0409')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (Array.isArray(v?.who)) { const w = v.who.filter(x => !NOT_CHAR.test(String(x?.n || '').trim())); if (w.length !== v.who.length) { v.who = w; delete v.sentAt; delete v.sentSig; } } LS.set('sibProf', ps); LS.set('mig0409', 1); } // 고개·손가락 같은 몸 낱말을 인물로 뽑은 것 빼고 다시 올림(AI 안 씀)
   if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.107: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
