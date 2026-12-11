@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.194
+// @version      0.3.195
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.194', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.195', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -948,7 +948,7 @@ async function peerMerge(k) { // 2명 넘게 같은 뜻으로 본 특징만 남�
 function peerProf(only) { // 랙시들 평균 모습: 인물 이름으로 묶음 → [{ n, c(몇 명), t:[특징 줄들] }] · only = 이 이름들만
   const pe = peek('peer', {})[peerKey()] || {}, ps = pe.profs || []; if (ps.length < PROF_MIN) return [];
   if (!pe.merged && pe.sm?.merged && !LS.get('admin', '')) pe.merged = pe.sm.merged; // AI 없는 기기도 서버에 있는 합친 것을 봄
-  if (pe.merged && !LS.get('admin', '')) { const hid = LS.get('pfHide', []), pcs = pe.pc || {}, key = (n, l) => n + '|' + String(l).replace(/ \(\d+명\)$/, ''); const pa0 = peek('pfAsk', {})[peerKey()] || peek('pfAsk', {})[charKey()] || {}; return pe.merged.filter(x => !NOT_CHAR.test(String(x.n).trim()) && !((pcs[x.n + '|@인물확인'] || 0) <= -2) && !((pcs[x.n + '|@랙시확인'] || 0) <= -3)) /* 랙시 둘 넘게 「프롬에 없음」을 받은 인물만 뺌(AI 답 한 번은 틀릴 수 있음) */.filter(x => !only || only.some(o => o.includes(x.n) || x.n.includes(o))).map((x, i) => ({ ...x, amb: (pcs[x.n + '|@인물확인'] || 0) < 0 || pa0[x.n + '|@인물확인'] === -1 || (i > 0 && !statOk(x, (pe.profs || []).length) && !(((pe.pc || {})[x.n + '|@랙시확인'] || 0) >= 3) && !((pcs[x.n + '|@인물확인'] || 0) > 0 || pa0[x.n + '|@인물확인'] === 1)) /* 주인공(맨 앞) 말고 아직 프롬 확인이 안 된 인물도 ▲ */, okp: (pcs[x.n + '|@인물확인'] || 0) > 0 || pa0[x.n + '|@인물확인'] === 1, t: x.t.filter(l => !/유저/.test(l) /* 유저를 대하는 모습은 방마다 달라 평균이 안 됨 */ && !hid.includes(x.n + '|' + l) && !(((pcs[key(x.n, l)] || 0) + (pa0[key(x.n, l)] || 0)) < 0)).map(l => ((pcs[key(x.n, l)] || 0) + (pa0[key(x.n, l)] || 0)) > 0 && !/제작자 프롬/.test(l) ? String(l).replace(/( \(\d+명\))?$/, ' (제작자 프롬)$1') : l) })).filter(x => x.t.length).sort((a, b) => b.c - a.c).slice(0, 12); } // 합친 게 있으면 2명 넘게 본 줄만(줄 끝 「(3명)」) · 관리자는 원래 줄을 봐서 고칠 수 있게 · 새로 합치는 동안은 옛 합친 것을 그대로 씀(바뀌어 번쩍이지 않게)
+  if (pe.merged && !LS.get('admin', '')) { const hid = LS.get('pfHide', []), pcs = pe.pc || {}, key = (n, l) => n + '|' + String(l).replace(/ \(\d+명\)$/, ''); const pa0 = peek('pfAsk', {})[peerKey()] || peek('pfAsk', {})[charKey()] || {}; return pe.merged.filter(x => !NOT_CHAR.test(String(x.n).trim()) && !((pcs[x.n + '|@인물확인'] || 0) <= -2) && !((pcs[x.n + '|@랙시확인'] || 0) <= -3)) /* 랙시 둘 넘게 「프롬에 없음」을 받은 인물만 뺌(AI 답 한 번은 틀릴 수 있음) */.filter(x => !only || only.some(o => o.includes(x.n) || x.n.includes(o))).map((x, i) => ({ ...x, amb: (pcs[x.n + '|@인물확인'] || 0) < 0 || pa0[x.n + '|@인물확인'] === -1 || (i > 0 && !statOk(x, (pe.profs || []).length) && !(((pe.pc || {})[x.n + '|@랙시확인'] || 0) >= 3) && !((pcs[x.n + '|@인물확인'] || 0) > 0 || pa0[x.n + '|@인물확인'] === 1)) /* 주인공(맨 앞) 말고 아직 프롬 확인이 안 된 인물도 ▲ */, okp: (pcs[x.n + '|@인물확인'] || 0) > 0 || pa0[x.n + '|@인물확인'] === 1, t: x.t.filter(l => !/유저/.test(l) /* 유저를 대하는 모습은 방마다 달라 평균이 안 됨 */ && !hid.includes(x.n + '|' + l) && !(((pcs[key(x.n, l)] || 0) + (pa0[key(x.n, l)] || 0)) < 0)).map(l => ((pcs[key(x.n, l)] || 0) + (pa0[key(x.n, l)] || 0)) > 0 && !/제작자 프롬/.test(l) ? String(l).replace(/( \(\d+명\))?$/, ' (제작자 프롬)$1') : l).concat(Object.keys(pcs).filter(q => q.startsWith(x.n + '|') && pcs[q] > 0 && !/\|@|유저/.test(q)).map(q => q.slice(x.n.length + 1) + ' (제작자 프롬)')).filter((l, i, a) => a.findIndex(m => bareL(m) === bareL(l)) === i).slice(0, 10) /* 제작자 프롬에서 맞다고 확인된 줄은 AI가 합칠 때 빼먹어도 보여 줌 */ })).filter(x => x.t.length).sort((a, b) => b.c - a.c).slice(0, 12); } // 합친 게 있으면 2명 넘게 본 줄만(줄 끝 「(3명)」) · 관리자는 원래 줄을 봐서 고칠 수 있게 · 새로 합치는 동안은 옛 합친 것을 그대로 씀(바뀌어 번쩍이지 않게)
   if (!LS.get('admin', '')) return []; // 아직 안 합쳤으면 안 보여 줌: 원래 줄엔 한 명 방에만 있는 이름·아이·별명이 섞여 있음
   const nd = {}; for (const who of ps) for (const n of new Set(who.map(w => w[0]))) nd[n] = (nd[n] || 0) + 1; const solo = LS.get('admin', '') ? [] : Object.keys(nd).filter(n => nd[n] < 2 && n.length >= 2) /* 관리자는 다 보여서 고칠 수 있게 */, hid = LS.get('pfHide', []); // 한 기기에만 나온 인물(그 사람 서사로 만든 아이 등) · 관리자가 뺀 줄
   const by = {}; for (const who of ps) for (const [n, t0] of who) { if (NOT_CHAR.test(String(n).trim())) continue; const t = t0.filter(l => !/유저/.test(l) && !solo.some(o => o !== n && l.includes(o)) && !hid.includes(n + '|' + l)); if (only && !only.some(o => o.includes(n) || n.includes(o))) continue; const o = by[n] || (by[n] = { n, c: 0, t: [] }); o.c++; o.t.push(...t); }
