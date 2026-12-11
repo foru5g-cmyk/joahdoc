@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.203
+// @version      0.3.205
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.203', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.205', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -832,6 +832,7 @@ function roomNums(rs, min = 20) { // 롤플 질 [답 길이 · 찐빠%(판정이
   return [Math.min(5000, Math.round(xs.reduce((a, r) => a + r.b.length, 0) / xs.length)), pc(r => ks(r).some(k => JJIN.includes(k) && k !== '기타')), Math.round(100 - 100 * rep.reduce((a, x) => a + x, 0) / Math.max(1, rep.length)), pc(r => ks(r).some(k => k === '대행' || k === '사칭')), pc(r => ks(r).some(k => k === '반복' || k === '고착'))];
 }
 function sendRoom(R, rs, c, days = 3) { // 방마다 · 한 방에서 20답 넘게 쓴 모델은 모델마다 따로 한 번씩(모델 바꿔 가며 쓰는 방도 다 셈) · 서버는 캐릭터·모델마다 한 줄에 더해만 둠
+  { const k = peerKey(), ts = LS.get('ptSent', {}); if (LS.get('shareStats', true) && BOARD && charKey() && !ts[k] && !sendRoom.tt) { sendRoom.tt = 1; api(c).then(d => { const tt = String(d?.data?.story?.name || d?.data?.character?.name || '').trim().slice(0, 60); if (tt && peerKey() === k) { ts[k] = tt; LS.set('ptSent', capObj(ts, 200)); boardPost({ t: 'ptitle', m: 'prof', c: k, n: tt }); } }).catch(() => {}).then(() => { sendRoom.tt = 0; }); } } // 조아 없는 방도 작품 공개 제목을 한 번 보냄(통계 화면에 코드만 뜨던 것)
   if (!LS.get('shareStats', true) || !BOARD || !charKey() || Date.now() - (R.rmTry || 0) < 6 * 3600e3) return;
   if (!(rs[rs.length - 1]?.t > Date.now() - days * 864e5)) return; // 최근에 대화한 방만(보관함 방 읽을 땐 넉넉히)
   const last = rs[rs.length - 1]?.m, sent = R.rmSentM || (R.rmSent5 && last ? [last] : []), ms = [...new Set(rs.map(r => r.m).filter(Boolean))].filter(m => !sent.includes(m)).map(m => [m, roomNums(rs.filter(r => r.m === m), rs.filter(r => !r.ooc && !r.pro).length >= 20 ? 10 : 20)]).filter(([, v]) => v); /* 방이 20답 넘으면 모델마다 10답만 넘어도 셈(번갈아 쓰는 방) */
@@ -1122,6 +1123,7 @@ function tidyRx(t, users, rs, marked) { // AI가 양식을 어긴 줄을 방에 
     const m = l.match(/([가-힣]) ?것\.?$/);
     if (/^[()（）\s]*$/.test(l) || (m && (m[1].charCodeAt(0) - 0xAC00) % 28 === 8)) continue;
     l = l.replace(/^•\s+/, '- ');
+    if (/^(- )?시점\s*=/.test(l) && /인칭|user/i.test(l)) l = '시점 = 지금까지 써 온 시점 그대로'; // AI가 유저 1인칭·3인칭을 지어낸 줄(방 시점은 AI가 못 정함)
     if (/^금지\s*:/.test(l) && l.includes('「')) { l = l.replace(/「([^」]*)」/g, (a, q) => mine(q) || once(q) ? '' : a); if (!l.includes('「')) continue; }
     out.push(l);
   }
