@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.198
+// @version      0.3.199
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.198', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.199', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -277,6 +277,7 @@ async function scanSibs(again) { // 보관함의 내 방 전체에서 이 캐릭
   const k = charKey(); if (!k || sibBusy) return;
   const st = LS.get('sibScan4', {}); if (!LS.get('mig0320')) { const all = LS.get(SIBK, {}); for (const x of Object.values(all)) for (const v of Object.values(x)) v.at = 0; LS.set(SIBK, all); LS.set('mig0320', 1); again = true; } // 0.3.20: 숨은 줄 한자를 외국어로 센 요약을 한 번 다시 읽음
   if (!LS.get('mig0356j')) { const all = LS.get('sibJudge', {}); for (const x of Object.values(all)) for (const d of Object.values(x || {})) if (d) d.at = 0; LS.set('sibJudge', all); LS.set('sibTried', {}); LS.set('mig0356j', 1); } // 0.3.56: 예전 판정은 지문 앞뒤만 보고 한 거라 · 다음 판정 때 방마다 지문 통째로 다시 읽음
+  if (!LS.get('mig0499')) { const all = LS.get('sibJudge', {}); for (const x of Object.values(all)) for (const d of Object.values(x || {})) if (d && /감싸지지 않고|외국어가 섞여|오타가 섞여|하오체 말투가 갑자기|끊겼어요|번역이 빠졌|텅 비어|평소와 다르게/.test(String(d.w || ''))) d.at = 0; LS.set('sibJudge', all); LS.set('mig0499', 1); } // 옛 턴 한두 번 튄 것으로 뒤집힌 판정은 한 번 다시 봄
   if (!LS.get('mig0353')) { const all = LS.get('sibJudge', {}); for (const x of Object.values(all)) for (const d of Object.values(x || {})) if (d && (d.j || []).some(y => y.k === '양식')) d.at = 0; LS.set('sibJudge', all); LS.set('mig0353', 1); } // 0.3.53: ` 글자를 지워 양식 깨짐으로 잘못 본 방은 다음 판정 때 다시 봄
   if (!again && Date.now() - (st[k] || 0) < 6 * 3600e3) return;
   sibBusy = true; if (open && view === 'sib') render();
@@ -452,7 +453,7 @@ async function sibJudgeAll(every = false, profOnly = false, force = false) { // 
           if (!o || rank[oc.v] > rank[o.v]) o = oc; jumps.push(...oc.jumps); if (Array.isArray(oc.note)) notes.push(...oc.note.filter(x => x?.q)); }
         cdone++; prog(); };
       await Promise.all(starts.map(part)); // 조각은 한꺼번에(동시에 도는 수는 slot이 막음)
-      if (rm.fx?.length) { jumps.push(...rm.fx.map(x => ({ t: x.t, k: x.k, who: x.who || '', q: x.q }))); if (o?.v !== '찐빠 의심') o = { v: '찐빠 의심', w: rm.fx.some(x => x.k === '빈 답') ? 'AI 답이 텅 비어 나왔어요(서버 튐)' : rm.fx.some(x => x.k === '외형') ? '인물 키가 여러 방 평소와 다르게 나왔어요' : rm.fx.some(x => x.k === '양식') ? (q => /^영어/.test(q) ? '늘 붙던 영어 대사 한국어 번역이 빠졌어요' : /^지문/.test(q) ? '늘 *로 감싸던 지문이 감싸지지 않고 나왔어요' : '늘 나오던 이모지·속마음·상태창이 끊겼어요')(String(rm.fx.find(x => x.k === '양식').q || '')) : rm.fx.some(x => x.k === '외국어') ? '글자에 외국어가 섞여 나왔어요(서버 튐)' : rm.fx.some(x => x.k === '오타') ? '오타가 섞여 나왔어요(뜼밖에 같은 깨진 글자)' : '이 방에서 안 쓰던 하오체 말투가 갑자기 나왔어요' }; } // 외국어 튐·갑자기 하오체는 글자로 확실히 잡힘 · AI가 놓쳐도 넣음
+      if (rm.fx?.length) { jumps.push(...rm.fx.map(x => ({ t: x.t, k: x.k, who: x.who || '', q: x.q }))); if (o?.v !== '찐빠 의심' && (rm.fx.length >= 3 || rm.fx.some(x => x.t > (rm.n || 0) - 30))) /* 한참 전 턴에 한두 번 튄 것만으로는 방 판정을 안 뒤집음 */ o = { v: '찐빠 의심', w: rm.fx.some(x => x.k === '빈 답') ? 'AI 답이 텅 비어 나왔어요(서버 튐)' : rm.fx.some(x => x.k === '외형') ? '인물 키가 여러 방 평소와 다르게 나왔어요' : rm.fx.some(x => x.k === '양식') ? (q => /^영어/.test(q) ? '늘 붙던 영어 대사 한국어 번역이 빠졌어요' : /^지문/.test(q) ? '늘 *로 감싸던 지문이 감싸지지 않고 나왔어요' : '늘 나오던 이모지·속마음·상태창이 끊겼어요')(String(rm.fx.find(x => x.k === '양식').q || '')) : rm.fx.some(x => x.k === '외국어') ? '글자에 외국어가 섞여 나왔어요(서버 튐)' : rm.fx.some(x => x.k === '오타') ? '오타가 섞여 나왔어요(뜼밖에 같은 깨진 글자)' : '이 방에서 안 쓰던 하오체 말투가 갑자기 나왔어요' }; } // 외국어 튐·갑자기 하오체는 글자로 확실히 잡힘 · AI가 놓쳐도 넣음
       if (notes.length && o?.v !== '찐빠 의심') o = { v: '찐빠 의심', w: '조아 노트에 평균 모습과 다른 기록이 있어요 · 노트대로 계속 틀리게 나올 수 있어요' }; // 노트가 잘못 정리돼 굳은 경우
       let js = jumps.filter(x => x && x.t).sort((a, b) => a.t - b.t).slice(0, 8);
       const aiJ = js.filter(x => !rm.fx?.some(f => f.t === x.t && f.k === x.k)); // AI가 잡은 것만 다시 검토(글자로 잡은 외국어·하오체는 확실)
