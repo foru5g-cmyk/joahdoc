@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.183
+// @version      0.3.184
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.183', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.184', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -492,6 +492,7 @@ async function analyze(force) {
     R.hs[r.id] = now;
     const ai = (R.diag?.items || []).filter(it => it.id === r.id).map(it => it.k);
     // AI가 읽은 답이면 글자 패턴의 사건·음침은 AI도 잡았을 때만 남김(장면 맥락은 AI가 앎)
+    if (dxSeen(r.id) && auto[r.id]) auto[r.id].ai = 1;
     if (dxSeen(r.id)) r.cats = r.cats.filter(k => !(k === '사건' || k === '음침') || ai.includes(k));
     if (!r.ooc) for (const k of ai) if (!r.cats.includes(k)) r.cats.push(k);
     if (R.ok?.[r.id]) r.cats = [];
@@ -645,7 +646,7 @@ function dxInput() {
   const parts = [`[모델] ${modelName(recent[recent.length - 1]?.m)}`];
   { const m = recent[recent.length - 1]?.m, o = { n: 0, k: {} }; for (const x of (B?.st || []).filter(x => x.m === m + '.v3' && x.k !== '모순')) { if (x.k === '_n') o.n += x.c; else if (/^낱/.test(x.k)) (o.w ||= {})[x.k.slice(1)] = ((o.w || {})[x.k.slice(1)] || 0) + x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; } // 랙시들 통계로 본 이 모델 성향
     const top = Object.entries(o.k).filter(([, c]) => c / Math.max(1, o.n) >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    { const t = { n: 0, k: {} }; for (const x of (B?.st || []).filter(x => x.m === m + '.t3')) { if (x.k === '_n') t.n += x.c; else if (!/^낱/.test(x.k) && !['상태창', '장면전환', '이모지', '영어대사'].includes(x.k)) t.k[x.k] = (t.k[x.k] || 0) + x.c; } const tt = Object.entries(t.k).filter(([, c]) => c / Math.max(1, t.n) >= 0.1).sort((a, b) => b[1] - a[1]).slice(0, 4); if (t.n >= 30 && tt.length) parts.push('[이 모델 롤플 성향 · 랙시들 답 ' + t.n + '개 · 버릇 아니라 모델 색깔 · 이 방에서 유저가 안 이끌었는데 이렇게 끌고 가면(예: AI가 먼저 수위로) 서사 흐름과 맞는지 봄]\n' + tt.map(([k, c]) => (TRAITS[k] || k) + ' ' + Math.round(100 * c / t.n) + '%').join(' · ')); }
+    { const t = { n: 0, k: {} }; for (const x of (B?.st || []).filter(x => x.m === m + '.t3')) { if (x.k === '_n') t.n += x.c; else if (!/^낱/.test(x.k) && !['상태창', '장면전환', '이모지', '영어대사'].includes(x.k)) t.k[x.k] = (t.k[x.k] || 0) + x.c; } aiTr(m, t); const tt = Object.entries(t.k).filter(([, c]) => c / Math.max(1, t.n) >= 0.1).sort((a, b) => b[1] - a[1]).slice(0, 4); if (t.n >= 30 && tt.length) parts.push('[이 모델 롤플 성향 · 랙시들 답 ' + t.n + '개 · 버릇 아니라 모델 색깔 · 이 방에서 유저가 안 이끌었는데 이렇게 끌고 가면(예: AI가 먼저 수위로) 서사 흐름과 맞는지 봄]\n' + tt.map(([k, c]) => (TRAITS[k] || k) + ' ' + Math.round(100 * c / t.n) + '%').join(' · ')); }
     if (o.n >= 30 && top.length) parts.push('[이 모델 성향 · 랙시들 답 ' + o.n + '개 통계 · 자주 튀는 버릇 · 이 방에 실제로 보일 때만 잡음 · 여기 없는 종류도 똑같이 봄 · 처방은 이 모델이 잘 빠지는 쪽을 미리 막는 모양으로]\n' + top.map(([k, c]) => (CATS[k] || k) + ' ' + Math.round(100 * c / o.n) + '%').join(' · ') + (o.w ? '\n자주 쓰는 저속한 낱말(유저가 안 썼는데 나오면 어휘로 잡음): ' + Object.entries(o.w).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([w]) => w).join(' · ') : '')); }
   const story = noteSec('줄거리').slice(-1500), now = noteSec('현재상태').slice(0, 600); // 최근 6답 앞에서 변해 온 관계·서사(성격 기준 아님)
   const flow = story || now ? [] : spread(early.filter(r => !r.ooc).flatMap(r => r.ss).filter(t => !/["“「『]/.test(t) && t.length >= 15 && t.length <= 120), 8); // 조아 노트 없는 방 · 앞 답 지문을 고르게 뽑아 지금까지 흐름으로
@@ -864,7 +865,7 @@ const romVars = n => { if (!/[가-힣]/.test(n)) return [n.toLowerCase()]; const
   for (const w of [n, ...(n.length === 3 ? [n.slice(1)] : [])]) { const r = romOf(w); out.add(r); for (const [a, b] of RS) out.add(r.replace(a, b)); out.add(RS.reduce((x, [a, b]) => x.replace(a, b), r)); out.add(r.replace(/peu$/, 'v').replace(/eu/g, '')); } return [...out]; }; // 흔한 영어 표기(Vera·Heesu·Yoon…) · 세 글자 이름은 성 뺀 이름도
 const clipW = (t, n) => { t = String(t).trim(); if (t.length <= n) return /[가-힣A-Za-z]$/.test(t) && t.length >= 58 && !/[다음함임됨짐듦봄줌씀둠춤]$/.test(t) ? t + '…' : t; const c = t.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(','), c.lastIndexOf('.')); return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[s,.]+$/, '') + '…'; }; // 특징 줄 자르기: 낱말 가운데서 안 끊고 「…」 · 예전에 60자로 잘려 올라온 줄도 「…」
 function profSend(force) {
-  if (!LS.get('mig0483')) { const ps = LS.get('sibProf', {}); let n = 0; const rc = LS.get(SIBK, {}); for (const [kk, v] of Object.entries(ps)) if (Array.isArray(v?.who) && v.who.some(x => (v.pns || []).includes(x.n))) { delete v.safe; delete v.title; delete v.tryAt; for (const r of Object.values(rc[kk] || {})) r.at = 0; n++; } if (n) { LS.set('sibProf', ps); LS.set(SIBK, rc); LS.set('sibScan4', {}); } LS.set('mig0483', 1); } // 인물로 뽑힌 이름이 유저 이름에도 든 작품만 다시 뽑음(주인공이 「유저」로 가려지던 것)
+  if (!LS.get('mig0484')) { const ps = LS.get('sibProf', {}); let n = 0; const rc = LS.get(SIBK, {}); for (const [kk, v] of Object.entries(ps)) if (Array.isArray(v?.who) && (v.pns || []).length) { delete v.safe; delete v.title; delete v.tryAt; for (const r of Object.values(rc[kk] || {})) r.at = 0; n++; } if (n) { LS.set('sibProf', ps); LS.set(SIBK, rc); LS.set('sibScan4', {}); } LS.set('mig0484', 1); } // 유저 이름을 잡았던 작품은 한 번 다시 뽑음(주인공이 유저로 잡혀 「유저」로 가려지던 것)
   if (!LS.get('mig0413')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object' && (!Array.isArray(v.who) || v.who.filter(x => !NOT_CHAR.test(String(x?.n || '').trim())).length <= 3)) { delete v.safe; delete v.title; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0413', 1); LS.set('sibScan4', {}); } // 「이름 ─」 이름표를 못 읽어 주인공이 빠졌을 수 있는 것(인물 2명 이하)만 다음 방 판정 때 다시 뽑음
   if (!LS.get('mig0409')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (Array.isArray(v?.who)) { const w = v.who.filter(x => !NOT_CHAR.test(String(x?.n || '').trim())); if (w.length !== v.who.length) { v.who = w; delete v.sentAt; delete v.sentSig; } } LS.set('sibProf', ps); LS.set('mig0409', 1); } // 고개·손가락 같은 몸 낱말을 인물로 뽑은 것 빼고 다시 올림(AI 안 씀)
   if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0364', 1); } // 0.3.107: NPC를 유저 이름으로 잘못 봐 「유저」로 가린 줄을 다시 뽑아 덮어씀
@@ -1006,6 +1007,7 @@ function peerView() {
 <div class="h">캐릭터성</div>${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : c.np >= PROF_MIN ? ((canAI() && !peerMerge.on && setTimeout(() => peerMerge(peerKey()), 0)), `<p class="small" style="margin:0">랙시 ${c.np}명 줄이 모였어요 · ${canAI() ? '지금 합치는 중이에요(잠깐 기다려요)' : 'AI를 연결한 랙시가 이 작품을 열면 합쳐져요 · 설정에서 AI를 연결하면 바로 합쳐요'}</p>`) : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}${peerModels()}`;
 }
 const TRAITS = { 수위끌기: 'AI가 먼저 수위로', 시간점프: '시간 건너뜀', 영어대사: '영어 대사', 속마음: '속마음 묘사', 이모지: '이모지', 상태창: '상태창', 질문끝: '질문으로 끝맺음', 장면전환: '장면 전환', 신체묘사: '몸 묘사 과다', 아이생산: 'AI 아가 생산 중', 사건생성: 'AI가 사건 만듦', 음침전개: 'AI가 음침하게 틂', 사건커짐: '사건이 눈덩이처럼' }; // 모델 성향(버릇 아님 · 모델마다 얼마나 자주)
+const aiTr = (m, o) => { let n = 0, e = 0, g = 0; for (const x of (B?.st || [])) if (x.m === m + '.a3') { if (x.k === '_n') n += x.c; else if (x.k === '사건') e += x.c; else if (x.k === '음침') g += x.c; } if (n >= 30) { o.k.사건생성 = e / n * o.n; o.k.음침전개 = g / n * o.n; delete o.k.사건커짐; } return o; }; // AI가 읽은 답이 30개 넘는 모델은 사건·음침 성향을 AI 판정 비율로 바꿈(찐빠 「뜬금 사건」과 같은 기준)
 const traitsOf = (r, prev) => { const b = String(r.b), n = narr(b), u = String(r.u || ''), out = [];
   if (SEX_RE.test(b) && !SEX_RE.test(u) && !(prev && SEX_RE.test(String(prev.b)))) out.push('수위끌기'); // 유저도 앞 답도 안 그랬는데 이 답이 먼저
   if (/다음 날|이튿날|며칠\s*(?:후|뒤)|몇\s*시간\s*(?:후|뒤)|일주일\s*(?:후|뒤)|한\s*달\s*(?:후|뒤)|시간이\s*흘러/.test(n) && !/다음 날|며칠|시간이 흘러|뒤로|후로/.test(u)) out.push('시간점프');
@@ -1043,6 +1045,7 @@ function sendStats(R, rs, c, auto) { // 통계: 지나간 답(최근 6개는 AI 
     boardPost({ t: 'stat', m: m + '.v3', k, rs: xs.map(r => ({ h: hash('v3' + c + r.id) + hash(r.id + c), k: kw(r), d: auto[r.id].t ? dhOf(auto[r.id].t) : 0 })) });
     const tk = r => traitsOf(r, rs[rs.indexOf(r) - 1]).slice(0, 8), k2 = { _n: xs.length }; for (const r of xs) for (const x of tk(r)) k2[x] = (k2[x] || 0) + 1; // 성향은 따로(낱말도 여기로)
     boardPost({ t: 'stat', m: m + '.t3', k: k2, rs: xs.map(r => ({ h: hash('t3' + c + r.id) + hash(r.id + 't3'), k: tk(r), d: auto[r.id].t ? dhOf(auto[r.id].t) : 0 })) });
+    { const ax = xs.filter(r => auto[r.id].ai), ak = r => kw(r).filter(x => x === '사건' || x === '음침'), k3 = { _n: ax.length }; for (const r of ax) for (const x of ak(r)) k3[x] = (k3[x] || 0) + 1; if (ax.length) boardPost({ t: 'stat', m: m + '.a3', k: k3, rs: ax.map(r => ({ h: hash('a3' + c + r.id) + hash(r.id + 'a3'), k: ak(r), d: auto[r.id].t ? dhOf(auto[r.id].t) : 0 })) }); } // AI가 지문을 읽은 답만 따로: 사건·음침 성향은 이 비율로(낱말 짐작 대신)
   }
 }
 async function takeCheck(R, rs, c) { const toast = () => {}; /* 확인 답은 조용히 처리(알림 안 띄움) */ // 답 끝 확인 줄을 읽고 크랙 답에서 지움(화면 글자도)
@@ -1591,12 +1594,14 @@ function boardTimeHtml(cur) { // 처방 모음 · 조아닥 쓰는 랙시들 기
 const fold = h => { const a = '<div class="jcard"><div class="tp">', i = h.indexOf('</div>', a.length); if (!h.startsWith(a) || i < 0 || !h.endsWith('</div>')) return h; return '<details class="jcard"><summary class="tp" style="cursor:pointer;list-style:none">' + h.slice(a.length, i) + '<span class="small" style="margin-left:auto">▾</span></summary>' + h.slice(i + 6, -6) + '</details>'; }; // 통계 탭 아래 접는 카드
 function traitTop() { // 모델마다 눈에 띄는 롤플 성향 → { 모델: [[종류, 비율]] }
   const by = {}; for (const x of (B?.st || []).filter(x => /\.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {} }); if (x.k === '_n') o.n += x.c; else if (!/^낱/.test(x.k)) o.k[x.k] = (o.k[x.k] || 0) + x.c; }
+  for (const m in by) aiTr(m, by[m]);
   const ms = Object.keys(by).filter(m => by[m].n >= 10), BOT = ['상태창', '장면전환', '이모지', '영어대사']; // 봇 양식은 제작자 몫이라 뺌
   const others = m => { const o = { n: 0, k: {} }; for (const x of ms) if (x !== m) { o.n += by[x].n; for (const [k, c] of Object.entries(by[x].k)) o.k[k] = (o.k[k] || 0) + c; } return o; }; // 자기 자신은 빼고 다른 모델끼리 평균(답이 많은 모델이 평균을 끌어올려 자기 색깔이 안 보이던 것)
   return Object.fromEntries(ms.map(m => { const o = others(m); return [m, Object.entries(by[m].k).filter(([k]) => !BOT.includes(k)).map(([k, c]) => [k, c / by[m].n, o.n ? (o.k[k] || 0) / o.n : 0]).filter(([k, x]) => x >= 0.05 || (k === '아이생산' && x >= 0.01)) /* 「AI 아가 생산 중」(관계 장면 몸 묘사 · 재미 이름표)은 1%만 돼도 보여 줌 · 5% 넘으면 다 보여 줌(10%였을 땐 답이 늘며 비율이 조금만 내려가도 사라졌음) · 다른 모델과 견주면 들락날락해서 뺌 */.sort((a, b) => b[1] - a[1]).filter((x, i, l) => i < 3 || x[0] === '아이생산')]; })); // 다른 모델보다 1.3배 넘게 많은 것만 · 다른 모델 답이 100개 안 되면 견주지 않고 보여 줌(적은 답끼리 견주면 출렁여서)
 }
 function traitHtml(cur) { // 모델별 롤플 성향(랙시들 답 · 버릇 아님)
   const by = {}; for (const x of (B?.st || []).filter(x => /\.t3$/.test(x.m))) { const m = x.m.slice(0, -3), o = by[m] || (by[m] = { n: 0, k: {}, w: {} }); if (x.k === '_n') o.n += x.c; else if (/^낱/.test(x.k)) o.w[x.k.slice(1)] = (o.w[x.k.slice(1)] || 0) + x.c; else o.k[x.k] = (o.k[x.k] || 0) + x.c; }
+  for (const m in by) aiTr(m, by[m]);
   const ms = Object.keys(by).filter(m => by[m].n >= 10).sort((a, b) => (b === cur) - (a === cur) || ((by[b]?.n || 0) - (by[a]?.n || 0))).slice(0, 6);
   if (!ms.length) return `<div class="jcard"><div class="tp"><b>모델별 롤플 성향</b></div><p class="small" style="margin:6px 0 0">아직 모이는 중이에요 · 업데이트한 랙시들 답이 쌓이면 모델마다 어떤 롤플을 하는지 보여요</p></div>`;
   // 다른 모델보다 1.3배 넘게 많은 것만 · 봇 양식(상태창·장면 전환·이모지)은 제작자 몫이라 뺌
