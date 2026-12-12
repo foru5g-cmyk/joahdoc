@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.246
+// @version      0.3.247
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.246', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.247', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -486,6 +486,7 @@ async function analyze(force) {
   const R = room(c), auto = LS.get('auto', {}), user = LS.get('user', {});
   if (R.rxHeld && R.rx && !R.rxPin) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxAsk = false; } // 프롬 확인 중엔 옛 처방도 안 넣음(0.3.14 전에 남은 것까지)
   if (R.rx && !R.rxPin && R.rxAt) { const need = 6 + 6 * Math.min(R.back || 0, 2), aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt), ks = new Set((R.diag?.items || []).map(x => x.k)); if (aft.length >= 30 || aft.length >= need && !aft.slice(-need).some(r => r.cats.some(k => ks.has(k)) || R.marks?.[r.id]?.s?.length)) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; } } /* 처방 넣고 6턴(다시 넣을 때마다 +6 · 18턴까지) 그 버릇이 안 나오면 뺌 · AI 진단이 안 돌아도(AI 없음·수동) 남아 있지 않게 */
+  if (R.rx && !R.rxPin && R.rxAt) { const aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt).slice(-6); if (aft.length >= 6) { const txt = aft.map(r => r.b).join('\n'), hit = new Set(aft.flatMap(r => r.cats)), bs = R.rx.split(/\n(?=#)/), keep = bs.filter(x => { const h = x.split('\n')[0] || ''; if (!h.trim().startsWith('#')) return true; const qs = [...x.matchAll(/「([^」]{2,})」/g)].map(m => m[1]); if (qs.length) return qs.some(q => txt.includes(q)); if (/유저|user/i.test(h)) return hit.has('대행') || hit.has('사칭'); return true; }); if (keep.length < bs.length) { if (R === S?.R) sendRxFx(3, true); R.rx = keep.join('\n'); if (!R.rx.trim()) { R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; } } } } // 처방 묶음마다: 금지한 말이 최근 6답에 안 나오면(유저 몫은 대행·사칭이 없으면) 그 묶음만 뺌
   const di = R.diag ? rs.findIndex(r => r.id === (R.diag.last || R.diagAt)) : -1, dxSeen = id => { const i = rs.findIndex(r => r.id === id); return di >= 0 && i <= di && i > di - 6; };
   for (const r of rs) {
     if (!auto[r.id]) auto[r.id] = { m: r.m, c: r.cats, t: r.t, ...(r.t && r.t < Date.now() - 3 * 864e5 ? { s: 1 } : {}) }; // 3일 지난 답은 이미 보냈거나 지운 것 · 다시 안 보냄(통계 두 번 세기 막음) else if (r.t && !auto[r.id].t) auto[r.id].t = r.t;
