@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.232
+// @version      0.3.233
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.232', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.233', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1007,7 +1007,7 @@ function peerCalc() { // 롤플 질: 이 방과 랙시들 평균 · 줄마다 [�
   const odd = L.filter(x => x[4] && x[4] !== '비슷' && x[5]).map(x => x[0] === '찐빠' ? '찐빠 ' + x[4] : x[0] === '유저 대신 씀' ? '대신 씀 많음' : x[4]); // 나쁜 쪽만 한 줄에
   const au = peek('auto', {}), cnt = {}; for (const r of (S?.rs || []).filter(r => !r.ooc && !r.pro).slice(-60)) for (const k of new Set(au[r.id]?.c || r.cats || [])) if (JJIN.includes(k) && k !== '기타') cnt[k] = (cnt[k] || 0) + 1;
   const top = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 3); // 이 방에서 자주 튀는 찐빠
-  return { rows, n, np, me, ok, L, odd, top, pp: (pp => { if ((pe.profs || []).length < PROF_MIN) return pp; const nd = {}; for (const who of pe.profs) for (const n of new Set(who.map(w => String(w[0]).trim()))) if (n && !NOT_CHAR.test(n) && nameLike(n)) nd[n] = (nd[n] || 0) + 1; const pa1 = peek('pfAsk', {})[charKey()] || {}, miss = Object.entries(nd).filter(([n, k]) => k >= 2 && !pp.some(p => p.n.includes(n) || n.includes(p.n)) && !(((pe.pc || {})[n + '|@인물확인'] || 0) <= -2)).map(([n, k]) => ({ n, c: k, t: [] })); return [...pp, ...miss].sort((a, b) => b.c - a.c); })(peerProf()) /* 랙시 2명 넘게 올린 인물은 모습 줄이 안 겹쳐도 이름은 보여 줌 */, sameM: sn >= PEER_MIN ? cm : '' };
+  return { rows, n, np, me, ok, L, odd, top, pp: (pp => { if ((pe.profs || []).length < PROF_MIN) return pp; const nd = {}; for (const who of pe.profs) for (const n of new Set(who.map(w => String(w[0]).trim()))) if (n && !NOT_CHAR.test(n) && nameLike(n)) nd[n] = (nd[n] || 0) + 1; const pa1 = peek('pfAsk', {})[charKey()] || {}, miss = Object.entries(nd).filter(([n, k]) => k >= 2 && !pp.some(p => p.n.includes(n) || n.includes(p.n)) && !(((pe.pc || {})[n + '|@인물확인'] || 0) <= -2)).map(([n, k]) => ({ n, c: k, t: [], okp: ((pe.pc || {})[n + '|@인물확인'] || 0) > 0 || pa1[n + '|@인물확인'] === 1 })); return [...pp, ...miss].filter(x => x.okp && (x.c || 0) >= 2).sort((a, b) => b.c - a.c); })(peerProf()) /* 랙시들 통계엔 제작자 프롬에서 있다고 확인된 인물만 · 랙시 둘 넘게 본 인물만(조아 노트에 있어도) */ /* 랙시 2명 넘게 올린 인물은 모습 줄이 안 겹쳐도 이름은 보여 줌 */, sameM: sn >= PEER_MIN ? cm : '' };
 }
 function peerRow() { // 진단 탭·같은 캐릭터 방에 한 줄 · 눌러서 들어감
   if (!charKey()) return ''; const c = peerCalc(), has = c.ok || c.pp.length;
