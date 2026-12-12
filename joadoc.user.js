@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.208
+// @version      0.3.209
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.208', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.209', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1504,11 +1504,11 @@ function foundList(rs) { // 최근 15턴 · 이모티콘·상태창은 같은 �
 }
 const spanTurns = (a, b) => { const x = turnOf(a), y = turnOf(b), m = /^(\d+)턴$/; return m.test(x) && m.test(y) ? x.replace('턴', '') + '~' + y : x + ' ~ ' + y; };
 let fixOpen = false;
-const fixListHtml = d => fixOpen && d?.fix?.items?.length ? `<div class="jnote" style="margin-top:8px"><b>조아 고정 설정</b>${d.fix.items.map(x => `<div style="margin-top:4px"><b style="color:${x.ok ? '#2E7D57' : '#D2546E'}">${x.ok ? '✓' : '✕'} ${esc(x.r)}</b>${x.w ? `<br><span class="small">${esc(x.w)}</span>` : ''}</div>`).join('')}</div>` : '';
+const fixListHtml = d => fixOpen && d?.fix && !d.fix.items?.length ? `<div class="jnote" style="margin-top:8px"><b>조아 고정 설정</b><div style="margin-top:4px">${esc(d.fix.w || (d.fix.ok ? '어긋난 항목이 없어요' : '어긋난 데가 있어요'))}</div></div>` : fixOpen && d?.fix?.items?.length ? `<div class="jnote" style="margin-top:8px"><b>조아 고정 설정</b>${d.fix.items.map(x => `<div style="margin-top:4px"><b style="color:${x.ok ? '#2E7D57' : '#D2546E'}">${x.ok ? '✓' : '✕'} ${esc(x.r)}</b>${x.w ? `<br><span class="small">${esc(x.w)}</span>` : ''}</div>`).join('')}</div>` : '';
 function checkHtml(d) { // 제작자 프롬(캐릭터 AI가 프롬 보고 답함) · 조아 고정 설정(진단 AI가 봄)
   const cs = [d?.chk && ['제작자 프롬', d.chk.ok, d.chk.say.replace(/^어긋남\s*·?\s*/, '')], d?.fix && ['조아 고정 설정', d.fix.ok, d.fix.w]].filter(Boolean);
   if (!cs.length) return '';
-  return `<div class="pls" style="margin-top:6px">${cs.map(([n, ok]) => n === '조아 고정 설정' && d.fix.items?.length ? `<button class="pl" style="--c:${ok ? '#2E7D57' : '#D2546E'};border:0;cursor:pointer" data-a="fixq" aria-expanded="${fixOpen}">${n} ${ok ? '✓' : '✕'} ${fixOpen ? '▴' : '▾'}</button>` : `<span class="pl" style="--c:${ok ? '#2E7D57' : '#D2546E'}">${n} ${ok ? '✓' : '✕'}</span>`).join('')}</div>${cs.filter(c => !c[1] && c[2]).map(([n, , w]) => `<small style="color:#D2546E">${n} · ${esc(w)}</small>`).join('')}`;
+  return `<div class="pls" style="margin-top:6px">${cs.map(([n, ok]) => n === '조아 고정 설정' ? `<button class="pl" style="--c:${ok ? '#2E7D57' : '#D2546E'};border:0;cursor:pointer" data-a="fixq" aria-expanded="${fixOpen}">${n} ${ok ? '✓' : '✕'} ${fixOpen ? '▴' : '▾'}</button>` : `<span class="pl" style="--c:${ok ? '#2E7D57' : '#D2546E'}">${n} ${ok ? '✓' : '✕'}</span>`).join('')}</div>${cs.filter(c => !c[1] && c[2]).map(([n, , w]) => `<small style="color:#D2546E">${n} · ${esc(w)}</small>`).join('')}`;
 }
 function dxHtml() {
   const rs = S.rs, R = S.R; if (!rs.length) return '<p class="small">아직 AI 답이 없어요.</p>';
