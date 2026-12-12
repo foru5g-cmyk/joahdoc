@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.250
+// @version      0.3.251
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.250', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.251', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -662,6 +662,7 @@ function dxInput() {
   const me0 = !(story || now) && sibMe(); if (me0?.e?.j?.length && me0.n > rs.length) flow.unshift(...me0.e.j.map(t => '(방 처음) ' + t)); // 보관함에서 방 전체를 읽어 둔 방이면 맨 처음 지문도
   if (flow.length) parts.push('[앞 흐름 · 조아 노트 없는 방 · 앞 답 지문 처음~끝에서 고르게 · 관계·서사 흐름 참고 · 성격·말투 기준 아님]\n' + flow.join('\n'));
   if (story || now) parts.push('[조아 노트 · 관계·서사가 변해 온 기록 · 성격·말투 기준 아님]\n' + [story, now].filter(Boolean).join('\n'));
+  { const pcs = notePcs(S.note), cards = noteSec('인물').split('【').slice(1).filter(b => pcs.includes(b.split('】')[0].replace(/\s*[(（].*$/, '').trim())).map(b => '【' + b.replace(/\s+/g, ' ').trim().slice(0, 400)); if (cards.length) parts.push('[유저 캐릭터 · 조아 노트 인물 카드 · 국적·배경·생활 습관 판단에 씀(유저 캐릭터에 맞춘 음식·호칭은 세계관 어긋남 아님)]\n' + cards.slice(0, 2).join('\n')); }
   { const nc = [...new Set(noteSec('인물').match(/「[^」]{1,12}」/g) || [])].slice(0, 30); if (nc.length) parts.push('[조아 노트에 정리된 호칭·별명 · 서사로 굳은 것 · 이렇게 부른 건 호칭 바뀜·이름 틀림 아님]\n' + nc.join(' ')); } // 서사 연속성
   // 다른 방 비교는 지난 비교 뒤 15답 지났거나 비교할 방이 바뀌었을 때만(돈 아낌)
   const sib = sibRooms(), si = S.rs.findIndex(r => r.id === S.R.sibAt), sibDue = !S.R.diag?.sib || si < 0 || S.rs.length - 1 - si >= 15 || sib.length !== S.R.diag.sib.n; if (sib.length >= SIB_MIN && sibDue) parts.push(`[같은 캐릭터 다른 방 ${sib.length}개 · 방마다 턴 수·시작·초반 15턴·최근 15턴 대사·지문 · [이 방]도 같은 방식]\n기준 = 시작 비슷한 방끼리 공통 말투·성격 · ✓프롬(캐릭터 AI가 여러 번 프롬과 맞다고 한 방) 가장 믿음 · ★(유저가 고른 방) 다음 · ✕프롬 = 찐빠 쪽\n비교 = 유저 설정 같은 방끼리 성격·말투가 다르면 뽑기 차이(찐빠 쪽) · 초반은 초반끼리 · 최근은 턴 수 비슷한 방끼리 · [이 방]이 초반이면 초반끼리만\n뽑기 차이 아님 = 시작 설정 차이 · 유저 설정(유저노트·프로필로 정한 시대·배경·관계) 차이 · 서사 진행(관계·사건) · 유저가 이끈 변화 · 서사로 바뀐 습관(예: 아기 생겨 담배 끊음) · 한 방에만 드러난 설정(없음 ≠ 다름 · 반대일 때만 다름)\n알림 = ★·✓프롬 방이 다른 방 대부분과 다르면 dx 끝에 「고른 N번 방이 다른 방들과 달라요 · 찐빠일 수도」 · 다른 점은 대사·지문 근거로 말투·습관·행동·태도 중 무엇인지]\n[이 방] ${sibText(sibMe())}\n` + sib.map(([id, v], i) => { const pv = sibPv(id).v; return (i + 1) + ')' + (pv === 1 ? ' ✓프롬' : pv === -1 ? ' ✕프롬' : '') + (v.g ? ' ★ ' : ' ') + sibText(v); }).join('\n'));
