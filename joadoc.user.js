@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.218
+// @version      0.3.219
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.218', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.219', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -597,13 +597,13 @@ async function askAI(system, input) {
     if (app && dbg) { if (fbTok.id !== proj + app + dbg || Date.now() > fbTok.exp) { const t = await fetch(`https://content-firebaseappcheck.googleapis.com/v1/projects/${encodeURIComponent(proj)}/apps/${encodeURIComponent(app)}:exchangeDebugToken?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ debugToken: dbg }) }); const tj = await t.json().catch(() => null); if (!t.ok || !tj?.token) throw new Error('App Check 토큰 교환 실패 ' + t.status); fbTok = { id: proj + app + dbg, t: tj.token, exp: Date.now() + 50 * 60e3 }; } fbH = { 'X-Firebase-AppCheck': fbTok.t }; } }
   const vx = pv === 'vertex';
   const r = await fetch(pv === 'firebase' ? `https://firebasevertexai.googleapis.com/v1beta/projects/${encodeURIComponent(String(LS.get('fproj', '')).trim())}/locations/global/publishers/google/models/${m}:generateContent` : vx ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent` : `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key, ...fbH },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8192 } /* 새 모델은 temperature를 막기도 해서 뺌 */,
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 65536, ...(/^gemini-(3|4)/.test(m) ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) } /* 생각하는 모델은 생각이 답 한도를 먹어 8192로는 답이 비어 왔음 */ /* 새 모델은 temperature를 막기도 해서 뺌 */,
       safetySettings: ['HARASSMENT', 'HATE_SPEECH', 'SEXUALLY_EXPLICIT', 'DANGEROUS_CONTENT'].map(c => ({ category: 'HARM_CATEGORY_' + c, threshold: 'BLOCK_NONE' })) }) });
   const j = await r.json().catch(() => null);
   if (!r.ok) throw bad(r.status, j?.error?.message);
   spend(system, j?.usageMetadata);
-  const text = (j?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-  if (!text) throw new Error(j?.promptFeedback?.blockReason ? '구글 필터가 막았어요' : 'AI 답이 비었어요');
+  const text = (j?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+  if (!text) throw new Error(j?.promptFeedback?.blockReason || /SAFETY|PROHIBITED|BLOCK/.test(j?.candidates?.[0]?.finishReason || '') ? '구글 필터가 막았어요' : j?.candidates?.[0]?.finishReason === 'MAX_TOKENS' ? 'AI 답이 길어서 잘렸어요' : 'AI 답이 비었어요' + (j?.candidates?.[0]?.finishReason ? ' (' + j.candidates[0].finishReason + ')' : ''));
   return text;
 }
 const WON = 1450; // 1달러 원 · 어림
