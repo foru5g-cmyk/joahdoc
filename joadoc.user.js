@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.217
+// @version      0.3.218
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.217', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.218', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -555,7 +555,7 @@ const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는
 -장면: 직전 턴 자리·시간 → 한 걸음 · 계기 없는 점프✕
 [출력] JSON 하나만: {"dx":"지금 이 방 상태 1~2문장 · 해요체 · 유저 지침·규칙(NSFW 등) 준수 평가·언급 안 함 · 찾은 버릇을 구체적으로(「점검해야」 같은 막연한 말 안 씀 · 제작자 캐릭터 설정은 못 보므로 「설정에 부합·어긋남」이라 말하지 않고 근거는 「이 방 앞쪽 모습」「지문에 드러난 성격·관계」로) · 폭력·어두운 장면인데 문제없다고 볼 땐 무엇 때문인지 한 마디(앞 흐름의 어느 일에서 이어짐 · 유저가 이끎 · 유저 설정 · 제작자 프롬 확인 중 실제로 본 것만) · 찾은 것만 말함 · 앞으로 어떻게 해야 한다·톤(비극적·밝게 등) 권고 안 씀 · 강조할 말은 **로","from":굳기 시작한 답 번호 또는 0,"items":[{"n":답 번호,"k":"종류","q":"원문 그대로 짧게","w":"k가 기타일 때만 · 이 답에서 실제로 무엇이 어떻게 튀었는지 그 장면의 말로 14자 안쪽(「서사 무시」「성격 급변」처럼 뭉뚱그린 이름표를 되풀이하지 않음 · 「나간 인물이 다시 있음」「밤인데 점심 식사」「존댓말이 반말로」처럼 그 답에서 본 것 · 위에서 정한 머리말(설정 · 지문 · 기억 · 이름 틀림)은 그대로 붙임)","b":"강압·기타·급호감·표독일 때만 · 튀기 바로 전 모습 원문 짧게(계기 없음을 보여 줌)","fx":{"from":"[조아 노트]에 틀리게 적힌 인물 이름·성 그대로(노트에 있는 글자만)","to":"맞는 이름"}}],"why":[{"t":"dx 안 **강조한 말** 그대로","w":"그 말의 근거 1~2문장 · 해요체 · 실제로 본 것(몇 번째 답·어느 지문)만 · 평가 말(연극적·과장된 등) 말고 실제 한 행동·말 그대로"}],"rx":"처방전 · 줄바꿈은 \\n · 문제 없으면 빈 문자열","names":{"user":"유저 캐릭터 이름","chars":["AI가 연기하는 인물 이름들"]},"fix":{"ok":"[조아 고정 설정] 있을 때만 true·false · 없으면 null","w":"지키는지 한 줄 · 해요체 · 어긋나면 어느 항목·몇 번째 답","items":[{"i":"항목 번호(목록에 있는 번호만)","ok":"true·false · 드러날 일 없던 항목은 뺌","w":"근거 한 줄 · 해요체 · 어느 답에 어떻게 드러났는지"}]},"sib":{"v":"[같은 캐릭터 다른 방]이나 [랙시들 방 인물별 평균 모습]이 있을 때만 잘 뽑힘·무난·찐빠 의심 중 하나 · 없으면 빈 문자열 · 잘 뽑힘 = ✓프롬 방·다른 방 공통 말투·성격과 맞고 어긋남 없음(찾은 것에 큰 튐·주의가 있으면 잘 뽑힘 안 줌) · 무난 = 크게 어긋난 건 없지만 잘 맞는다 할 근거는 부족 · 찐빠 = 제작자 프롬과 다르게 나와 엉킨 방(캐붕 · 말투·호칭 붕괴 · 설정 무시 · 이상한 출력) · 반복·틀 굳음·끝맺음 버릇은 찐빠 아님","same":"여러 방 공통 말투·습관·성격 한 줄 · 해요체","diff":"이 방만 다른 점 한 줄 · 해요체 · 어느 대사·지문 · 없으면 「크게 다른 점 없어요」","w":"이 방 한 줄 평 · 해요체 · 찐빠 의심이면 앞에 무엇이 어긋났는지(캐붕·말투·호칭·설정·튐 중) · 대사·지문 근거만(처방·지침 얘기 안 함)"}}`;
 
-let aiBusy = false, aiSt = '';
+let aiBusy = false, aiSt = '', aiErr = null;
 const PROVS = { gemini: ['Gemini', 'key', 'AIza…', 'Google AI Studio'], vertex: ['Vertex', 'vkey', 'AQ.…', '구글 클라우드 콘솔'], firebase: ['Firebase', 'fkey', 'AIza… 웹 API 키', 'Firebase 콘솔 › 프로젝트 설정'], claude: ['Claude', 'ckey', 'sk-ant-…', 'Anthropic 콘솔'], gpt: ['OpenAI', 'okey', 'sk-…', 'OpenAI 플랫폼'], sub: ['ChatGPT 구독', '', '', '조아메모리 ChatGPT 로그인'] }; // sub = 키 없이 조아메모리에 로그인된 구독을 빌려 씀
 const PROV_MODELS = { claude: [['claude-haiku-5-5', 'Haiku 5.5'], ['claude-sonnet-5-5', 'Sonnet 5.5'], ['claude-opus-5-5', 'Opus 5.5']], gpt: [['gpt-5-mini', 'GPT-5 mini'], ['gpt-5', 'GPT-5'], ['gpt-6.1-terra', 'GPT-6.1 Terra'], ['gpt-6.1-sol', 'GPT-6.1 Sol'], ['gpt-4.1', 'GPT-4.1']], sub: [['chatgpt', '조아메모리에서 고른 GPT 모델']] };
 const provNow = () => { const v = LS.get('prov', ''); if (PROVS[v]) return v; return /^AQ\./.test(String(LS.get('key', '')).trim()) ? 'vertex' : 'gemini'; }; // 예전엔 키 하나(AIza·AQ.)
@@ -699,7 +699,7 @@ async function diagnose(why) {
   S.R.diagAt = recent[recent.length - 1].id; LS.set('c:' + c, S.R); if (open) render();
   try {
     const raw = await Promise.race([askAI(DX_SYS, text), new Promise((_, rej) => setTimeout(() => rej(new Error('AI 답이 너무 늦어요 · 다시 눌러 주세요')), provNow() === 'sub' ? 310e3 : 120e3))]); // 답이 안 오면 「AI가 보는 중」이 안 풀렸음
-    const o = jparse(raw); if (!o) throw new Error('AI 답을 못 읽었어요');
+    const o = jparse(raw); if (!o) throw new Error('AI 답을 못 읽었어요'); aiErr = null;
     if (!S || S.c !== c) return;
     const R = S.R;
     const pick = n => recent[Math.max(0, Math.min(recent.length - 1, (Number(n) || 1) - 1))];
@@ -739,7 +739,7 @@ async function diagnose(why) {
     if (o.names && typeof o.names === 'object') R.names = { user: String(o.names.user || '').slice(0, 30), chars: (Array.isArray(o.names.chars) ? o.names.chars : []).map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 12) };
     LS.set('c:' + c, R);
     await analyze(true).catch(() => {});
-  } catch (e) { if (why === 'manual' || open) toast('진단 못 했어요 · ' + (e.message || '')); else flashBtn(); }
+  } catch (e) { aiErr = { t: String(e.message || '까닭 모름').slice(0, 80), at: Date.now() }; if (why === 'manual' || open) toast('진단 못 했어요 · ' + (e.message || '')); else flashBtn(); } /* 실패하면 옛 진단 글이 그대로 남아 멈춘 것처럼 보여서 까닭을 카드에 남김 */
   finally { aiBusy = false; if (open) render(); }
 }
 function maybeDiagnose() {
@@ -1525,7 +1525,7 @@ function dxHtml() {
   const rx = currentRx(), eff = rx.text && R.rxAt ? effectText() : '', effBad = /다시 걸린/.test(eff);
   const nums = shareNums();
   return `<div class="hero" style="--hb:${tone[0]};--rc:${tone[1]};--rb:${tone[2]};--p:${bad5 * 20}"><div class="top"><span>최근 5턴 진단</span><span>${d && fresh ? esc(d.turn) + ' AI 진단' : ''}</span></div><div class="ring"><span>${bad5}<i>/ 5</i></span></div><div class="t"><b>${title}</b>${d && fresh && Array.isArray(d.why) ? tipHtml(d.why) : ''}
-<small>${fromR ? `${esc(turnOf(fromR))} 답부터 굳었어요 · <button class="lnk" data-a="goto" data-v="${fromR.id}">그 답 보기</button>` : (warm ? `${peerProf().length ? `새 방이라 랙시들 방 모습을 기준으로 5턴부터 봐요` : `처음 ${WARM}턴은 버릇을 안 봐요`} · 지금 ${rs.length}턴` : `최근 5턴 중 ${bad5}턴에 버릇`)}</small></div><div class="foot">${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join('')}</div>` : ''}${checkHtml(d && fresh ? d : null)}</div></div>${fixListHtml(d && fresh ? d : null)}
+<small>${fromR ? `${esc(turnOf(fromR))} 답부터 굳었어요 · <button class="lnk" data-a="goto" data-v="${fromR.id}">그 답 보기</button>` : (warm ? `${peerProf().length ? `새 방이라 랙시들 방 모습을 기준으로 5턴부터 봐요` : `처음 ${WARM}턴은 버릇을 안 봐요`} · 지금 ${rs.length}턴` : `최근 5턴 중 ${bad5}턴에 버릇`)}</small></div><div class="foot">${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join('')}</div>` : ''}${checkHtml(d && fresh ? d : null)}</div></div>${aiErr ? `<p class="small" style="margin:8px 2px 0;color:#D2546E">마지막 AI 진단이 안 됐어요 · ${esc(aiErr.t)} · ${new Date(aiErr.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} · 위 글은 그 전 진단이에요</p>` : ''}${fixListHtml(d && fresh ? d : null)}
 <div class="jcard auto"><div class="jrow"><div class="t"><span class="kick">AUTO CARE</span><b>자동 관리</b><small>버릇이 보이면 이 방에 맞는 처방전을 다음 메시지에 조용히 넣어요</small></div><button class="sw${rxOn ? ' on' : ''}" data-a="auto" role="switch" aria-checked="${rxOn}" aria-label="자동 관리"></button></div></div>
 <div class="h"><i class="no">01</i>최근 ${strip.length}턴<span class="r">${aiBusy ? 'AI가 보는 중…' : canAI() ? '<button class="lnk" data-a="dxnow">지금 AI 진단</button>' : '<button class="lnk" data-a="tab" data-v="set">AI 진단 켜기</button>'}</span></div>
 <div class="strip" style="--n:${strip.length}">${strip.map((r, j) => `<div class="cell${off + j === src ? ' src' : ''}${R.marks[r.id] ? ' mk' : ''}" style="${r.cats.length ? 'background:' + col(r.cats[0]) + 'C0' : ''}" title="${esc(turnOf(r) + ' ' + r.cats.map(k => CATS[k]).join(', '))}"></div>`).join('')}</div>
