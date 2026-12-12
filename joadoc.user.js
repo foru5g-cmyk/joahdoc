@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.252
+// @version      0.3.253
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.252', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.253', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -1282,7 +1282,7 @@ async function boardLoad() {
   if (open && (tab === 'board' || tab === 'model')) render();
   try {
     const where = 'where J is null' + (/^[\w.-]+$/.test(m) ? ` and C = '${m}'` : '') + (bq.m === 'story' ? ` and E contains "《${st0}》"` : ''), order = bq.s === 'new' ? 'order by B desc' : 'order by I desc, B desc';
-    const sp = !statMem || Date.now() - statMem.at > 5 * 60e3 ? Promise.all([gq('stats', 'select A,B,C').catch(() => []), gq('fb', 'select A,B,C,D,E').catch(() => []), gq('hours', `select A,B,C,D where B >= ${dayOf(6) * 100}`).catch(() => []), gq('rooms', 'select B,sum(C),sum(D),sum(E),sum(F),sum(G),sum(H) group by B').catch(() => [])]).then(([st, fbr, hr, rmr]) => { if (st.length) statMem = { at: Date.now(), rm: rmr.map(r => [String(r[0]), ...r.slice(1).map(Number)]), fb: fbr.map(r => ({ m: r[0], k: r[1], ok: Number(r[2]) || 0, amb: Number(r[3]) || 0, no: Number(r[4]) || 0 })), hr: hr.map(r => ({ m: r[0], dh: Number(r[1]) || 0, k: r[2], c: Number(r[3]) || 0 })), st: st.map(r => ({ m: r[0], k: r[1], c: Number(r[2]) || 0 })) }; }).catch(() => {}) : Promise.resolve(); // 통계는 5분에 한 번만 받고 메모리에 둠(탭 열 때마다 다시 받아 느리던 것)
+    const t3 = tab === 'model', sp = !statMem || Date.now() - statMem.at > 5 * 60e3 || (t3 && !statMem.t3) ? Promise.all([gq('stats', 'select A,B,C').catch(() => []), gq('fb', 'select A,B,C,D,E').catch(() => []), gq('hours', `select A,B,C,D where B >= ${dayOf(6) * 100}${t3 ? '' : " and not A ends with '.t3'"}`).catch(() => []), gq('rooms', 'select B,sum(C),sum(D),sum(E),sum(F),sum(G),sum(H) group by B').catch(() => [])]).then(([st, fbr, hr, rmr]) => { if (st.length) statMem = { at: Date.now(), t3, rm: rmr.map(r => [String(r[0]), ...r.slice(1).map(Number)]), fb: fbr.map(r => ({ m: r[0], k: r[1], ok: Number(r[2]) || 0, amb: Number(r[3]) || 0, no: Number(r[4]) || 0 })), hr: hr.map(r => ({ m: r[0], dh: Number(r[1]) || 0, k: r[2], c: Number(r[3]) || 0 })), st: st.map(r => ({ m: r[0], k: r[1], c: Number(r[2]) || 0 })) }; }).catch(() => {}) : Promise.resolve(); // 통계는 5분에 한 번만 받고 메모리에 둠(탭 열 때마다 다시 받아 느리던 것)
     const [rows, cnt] = await Promise.all([gq('rx', `select A,B,C,D,E,F,G,H,I ${where} ${order} limit 10 offset ${(bq.p - 1) * 10}`), gq('rx', `select count(A) ${where}`).catch(() => [[0]])]);
     const total = Number(cnt[0]?.[0]) || 0, pages = Math.max(1, Math.ceil(total / 10)), old = statMem || mem[ck] || {};
     if (boardLoad.ck !== ck) return;
