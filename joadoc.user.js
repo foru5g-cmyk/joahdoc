@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.224
+// @version      0.3.225
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.224', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.225', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -719,7 +719,7 @@ async function diagnose(why) {
     R.waitSwerve = ''; for (const it of items) if (big(it) && !/기억|이름/.test(it.w || '') && (it.id === lastId || it.watch) && !R.seenSwerve?.[it.id]) { it.wait = 1; R.waitSwerve = it.id; } // 한 답 더 보고 정함
     R.seenSwerve = Object.fromEntries(items.filter(big).map(it => [it.id, 1]));
     const qOf = it => it.fx ? `이름 「${it.fx.from}」 → 「${it.fx.to}」` : /기억/.test(it.w || '') ? it.q.slice(0, 60) : (it.w || CATS[it.k]).slice(0, 40), seenQ = it => (R.askedQ || []).includes(qOf(it)) || (!it.fx && /기억/.test(it.w || '')) /* 방에서 있었던 일은 제작자 프롬이 모름 · 이름 엉킴만 물음 */ || /[│|]|\d{4}\.\s?\d{1,2}\.\s?\d{1,2}|\d+턴/.test(qOf(it)); // 한 번 물은 것·날짜/상태창 줄은 안 물음(같은 질문이 턴마다 되풀이됐음)
-    const hold = rx && !R.rxPin && items.find(it => big(it) && !it.wait && !seenQ(it));
+    const hold = rx && !R.rxPin && items.find(it => it.fx && big(it) && !it.wait && !seenQ(it)); /* 프롬엔 조아 노트 이름이 틀렸을 때만 물음 · 「갑자기 강압적」「서사 무시」「이름 틀림」 같은 진단 이름표는 안 물음(롤플이 만든 것이라 프롬이 답할 수 없음) */
     if (hold) { R.rxHeld = 1; R.ambAsk = hold.fx ? { ids: [hold.id], ks: [hold.k], q: `이름 「${hold.fx.from}」 → 「${hold.fx.to}」`, mem: 1, ans: [], fx: hold.fx } : /기억/.test(hold.w || '') ? { ids: [hold.id], ks: [hold.k], q: hold.q.slice(0, 60), mem: 1, ans: [] } : { ids: [hold.id], ks: [hold.k], q: (hold.w || CATS[hold.k]).slice(0, 40), trait: 1 }; if (!R.rxPin) { const keep = rx.split(/\n(?=#)/).filter(b => !/기준\s*=/.test(b)).join('\n').trim(); if (keep !== R.rx) { R.rx = keep; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = false; } } } // 처방은 프롬 답을 받은 뒤 · 그동안 인물 쪽(기준 줄)은 안 넣고 글 버릇 처방만 넣음
     else if (rx) { R.rxHeld = 0; if (!R.rx && R.dropped) { R.back = (R.back || 0) + 1; R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { if (R === S?.R) sendRxFx(3, true); R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); R.rxAsk = [...items.map(it => it.k), ...recent.slice(-3).flatMap(x => x.cats)].some(k => ASK_KINDS.includes(k)); R.rxCheck = null; } } R.clean = 0; }
     else if (R.rx && !R.rxPin && (R.quiet || ++R.clean >= 2 + 2 * Math.min(R.back || 0, 2))) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; }
