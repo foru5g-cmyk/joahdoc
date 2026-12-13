@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.258
+// @version      0.3.259
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.258', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.259', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1278,13 +1278,13 @@ async function boardLoad() {
   if (open && (tab === 'board' || tab === 'model')) render();
   try {
     const where = 'where J is null' + (/^[\w.-]+$/.test(m) ? ` and C = '${m}'` : '') + (bq.m === 'story' ? ` and E contains "《${st0}》"` : ''), order = bq.s === 'new' ? 'order by B desc' : 'order by I desc, B desc';
-    const t3 = tab === 'model', sp = !statMem || Date.now() - statMem.at > 5 * 60e3 || (t3 && !statMem.t3) ? Promise.all([gq('stats', 'select A,B,C').catch(() => []), gq('fb', 'select A,B,C,D,E').catch(() => []), gq('hours', `select A,B,C,D where B >= ${dayOf(6) * 100}${t3 ? '' : " and not A ends with '.t3'"}`).catch(() => []), gq('rooms', 'select B,sum(C),sum(D),sum(E),sum(F),sum(G),sum(H) group by B').catch(() => [])]).then(([st, fbr, hr, rmr]) => { if (st.length) statMem = { at: Date.now(), t3, rm: rmr.map(r => [String(r[0]), ...r.slice(1).map(Number)]), fb: fbr.map(r => ({ m: r[0], k: r[1], ok: Number(r[2]) || 0, amb: Number(r[3]) || 0, no: Number(r[4]) || 0 })), hr: hr.map(r => ({ m: r[0], dh: Number(r[1]) || 0, k: r[2], c: Number(r[3]) || 0 })), st: st.map(r => ({ m: r[0], k: r[1], c: Number(r[2]) || 0 })) }; }).catch(() => {}) : Promise.resolve();
+    const spGo = () => !statMem || Date.now() - statMem.at > 5 * 60e3 ? Promise.all([gq('stats', 'select A,B,C').catch(() => []), gq('fb', 'select A,B,C,D,E').catch(() => []), gq('hours', `select A,B,C,D where B >= ${dayOf(6) * 100} and (not A ends with '.t3' or C starts with '낱')`).catch(() => []), gq('rooms', 'select B,sum(C),sum(D),sum(E),sum(F),sum(G),sum(H) group by B').catch(() => [])]).then(([st, fbr, hr, rmr]) => { if (st.length) statMem = { at: Date.now(), rm: rmr.map(r => [String(r[0]), ...r.slice(1).map(Number)]), fb: fbr.map(r => ({ m: r[0], k: r[1], ok: Number(r[2]) || 0, amb: Number(r[3]) || 0, no: Number(r[4]) || 0 })), hr: hr.map(r => ({ m: r[0], dh: Number(r[1]) || 0, k: r[2], c: Number(r[3]) || 0 })), st: st.map(r => ({ m: r[0], k: r[1], c: Number(r[2]) || 0 })) }; }).catch(() => {}) : Promise.resolve();
     const [rows, cnt] = await Promise.all([gq('rx', `select A,B,C,D,E,F,G,H,I ${where} ${order} limit 10 offset ${(bq.p - 1) * 10}`), gq('rx', `select count(A) ${where}`).catch(() => [[0]])]);
     const total = Number(cnt[0]?.[0]) || 0, pages = Math.max(1, Math.ceil(total / 10)), old = statMem || mem[ck] || {};
     if (boardLoad.ck !== ck) return;
     B = { rm: old.rm || [], fb: old.fb || [], st: old.st || [], hr: statMem?.hr || LS.get('bhr', []), rx: rows.map(r => ({ id: String(r[0]), at: Number(r[1]) || 0, m: r[2], k: String(r[3] || '').split(',').filter(Boolean), t: String(r[4] || ''), b: Number(r[5]) || 0, a: Number(r[6]) || 0, n: Number(r[7]) || 0, l: Number(r[8]) || 0 })).filter((x, i, xs) => { const k = rxBody(x.t), f = xs.find(y => rxBody(y.t) === k); if (f === x) return true; f.k = [...new Set([...f.k, ...x.k])]; return false; }), p: Math.min(bq.p, pages), pages, total };
     bBusy = false; if (open && (tab === 'board' || tab === 'model')) render();
-    await sp; if (boardLoad.ck !== ck) return;
+    const sp = spGo(); await sp;  if (boardLoad.ck !== ck) return;
     if (statMem) { B = { ...B, rm: statMem.rm, fb: statMem.fb, st: statMem.st, hr: statMem.hr }; LS.set('bhr', statMem.hr.length <= 1500 ? statMem.hr : []);  }
     mem[ck] = { ...B, hr: undefined }; LS.set('bcache', capObj(mem, 3));
   } catch (_) { if (boardLoad.ck !== ck) return; if (!mem[ck]) B = { err: 1 }; }
@@ -1479,7 +1479,7 @@ async function openPop() {
 function closePop() { open = false; mark = null; view = 'main'; wipeAsk = false; btn.classList.remove('on'); pop.remove(); }
 function head() {
   if (view === 'mark' && mark) { const r = S.rs[S.rs.length - 1 - mark.back]; return `<div class="hd"><span class="ic">${ICON}</span><b>${esc(turnOf(r).replace(/ 답$/, ''))} 답</b><span class="sub">${esc(modelName(r.m))}</span><span style="margin-left:auto;display:flex;gap:4px"><button class="b" data-a="mback" ${mark.back >= Math.min(4, S.rs.length - 1) ? 'disabled' : ''}>‹</button><button class="b" data-a="mfwd" ${mark.back ? '' : 'disabled'}>›</button></span></div>`; }
-  const sub = view === 'lang' ? '튄 글자 고치기' : view === 'share' ? '처방 모음에 올리기' : view === 'help' ? '사용법' : view === 'sib' ? '같은 캐릭터 방' : view === 'peer' ? '랙시들 방과 비교' : view === 'my' ? '내 기록' : view === 'day' ? '하루 통계' : 'v' + VER;
+  const sub = view === 'lang' ? '튄 글자 고치기' : view === 'share' ? '처방 모음에 올리기' : view === 'help' ? '사용법' : view === 'sib' ? '같은 캐릭터 방' : view === 'peer' ? '랙시들 방과 비교' : view === 'my' ? '내 기록' : view === 'day' ? '통계' : 'v' + VER;
   return `<div class="hd">${view === 'main' ? `<span class="ic">${ICON}</span>` : '<button class="bk" data-a="back" aria-label="뒤로">‹</button>'}<b data-a="secret" style="cursor:default">조아닥</b>${view === 'main' ? '<button class="q" data-a="help" aria-label="사용법">?</button>' : ''}${view === 'main' ? `<a class="sub" href="${RAW}" target="_blank" rel="noopener" title="눌러서 최신 판 받기">${sub}</a>${uvList().length ? '<button data-a="uvopen" style="background:#E5484D;color:#fff;border:0;border-radius:999px;padding:2px 9px;margin-left:6px;font-size:11px;font-weight:800;line-height:1.5;cursor:pointer">help!</button>' : ''}${S?.R?.habitOut?.length ? '<button data-a="hbopen" style="background:#E5484D;color:#fff;border:0;border-radius:999px;padding:2px 9px;margin-left:6px;font-size:11px;font-weight:800;line-height:1.5;cursor:pointer">노트 확인!</button>' : ''}` : `<span class="sub">${sub}</span>`}${hasUpdate() ? `<a class="up" href="${RAW}" target="_blank" rel="noopener" title="${esc(newVer)} 업데이트 받기">↑ ${esc(newVer)}</a>` : ''}<button class="q" data-a="reload" aria-label="다시 읽기" title="다시 읽기" style="margin-left:auto;display:grid;place-items:center;padding:0"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button><button class="x" data-a="close" aria-label="닫기" style="margin-left:4px">×</button></div>`
     + (view === 'main' ? `<div class="seg">${[['dx', '진단'], ['model', '통계'], ['board', '처방 모음'], ['set', '설정']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}</div>` : '');
 }
@@ -1711,7 +1711,7 @@ const DAY = (() => {
   return { html, click };
 })();
 function modelHtml() {
-  const my = '<p class="small" style="margin:18px 0 2px;text-align:center"><button class="small" data-a="daystat">하루 통계</button> · <button class="small" data-a="mystat">내 기록</button></p>';
+  const my = '<p class="small" style="margin:18px 0 2px;text-align:center"><button class="small" data-a="daystat">통계</button> · <button class="small" data-a="mystat">내 기록</button></p>';
   if (!BOARD) return my;
   if (!B && !bBusy) boardLoad();
   if (!B) return '<p class="small">불러오는 중…</p>' + my;
