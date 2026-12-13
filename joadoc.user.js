@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.274
+// @version      0.3.275
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.274', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.275', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1251,20 +1251,22 @@ async function langOpen(id) {
   lang.busy = false; if (view === 'lang') render();
 }
 const TFIX_W = /^(지문|번역|맞춤법|문장 깨짐)/;
-const TFIX_SYS = '[조아닥] 롤플 답에서 앞뒤가 어긋난 곳만 고친다. 이야기를 이어 쓰지 않는다.\n[출력] JSON 하나만: {"list":[{"s":"[이번 답]에 있는 그대로 복사한 고칠 부분(한 문장 이하)","fixed":"고친 것","why":"무엇이 어긋났는지 · 한국어 15자 안"}]}\n[고치는 법] [찐빠]에 적힌 것만 · [찐빠]의 인용 문장은 근처 다른 문장일 수 있음 · 무엇이 어긋났는지(앞 설명)를 보고 [이번 답] 전체에서 실제로 어긋난 낱말을 찾아 고침 · 어긋난 낱말·구절만 [앞 답 끝]·앞 문장에 맞게 바꿈(지문 어긋남 = 앞에 나온 복장·자세·자리·시간·사람에 맞춤 · 번역 = 직역 말고 [이 방 인물 최근 대사]에 보이는 그 인물 말투(반말·존댓말·어미·말버릇) 그대로 구어로·관용구는 뜻대로 · 맞춤법 = 맞는 글자로) · 나머지 글자·줄바꿈·기호는 한 글자도 안 바꿈 · s는 [이번 답]에서 글자 그대로 복사 · 고칠 게 확실하지 않으면 list 빈 배열';
+const TFIX_SYS = '[조아닥] 롤플 답에서 앞뒤가 어긋난 곳만 고친다. 이야기를 이어 쓰지 않는다.\n[출력] JSON 하나만: {"list":[{"a":고칠 곳이 있는 답 번호,"s":"그 답에 있는 그대로 복사한 고칠 부분(한 문장 이하)","fixed":"고친 것","why":"무엇이 어긋났는지 · 한국어 15자 안"}]}\n[고치는 법] [찐빠]에 적힌 것만 · [찐빠]의 인용 문장은 근처 다른 문장일 수 있음 · 무엇이 어긋났는지(앞 설명)를 보고 [답 N]들 전체에서 실제로 어긋난 낱말을 찾아 고침(진단이 짚은 답이 아니라 그 앞 답에 있을 수 있음 · 앞 답과 비교해 틀린 쪽을 고침) · 어긋난 낱말·구절만 앞 답·앞 문장에 맞게 바꿈(지문 어긋남 = 앞에 나온 복장·자세·자리·시간·사람에 맞춤 · 번역 = 직역 말고 [이 방 인물 최근 대사]에 보이는 그 인물 말투(반말·존댓말·어미·말버릇) 그대로 구어로·관용구는 뜻대로 · 맞춤법 = 맞는 글자로) · 나머지 글자·줄바꿈·기호는 한 글자도 안 바꿈 · s는 그 답에서 글자 그대로 복사 · 고칠 게 확실하지 않으면 list 빈 배열';
 const tfixNz = t => String(t).replace(/[\s*_"“”「」『』❝❞'‘’.,…!?~—-]/g, '');
 const tfixIts = id => (S?.rs.some(x => x.id === id) ? (S.R.diag?.items || []) : []).filter(x => x.id === id && (TFIX_W.test(String(x.w || '')) || x.k === '서사' && /지문|복장|차림|옷|신발|운동화|구두|자세|자리|잘못|어긋/.test(String(x.w || '') + String(x.q || ''))));
 async function tfixOpen(id) {
-  const i = S.rs.findIndex(x => x.id === id), rr = S.rs[i]; if (!rr) return;
+  const i = S.rs.findIndex(x => x.id === id); if (i < 0) return;
   const its = tfixIts(id);
   view = 'lang'; lang = { id, busy: true, err: '', list: [], kind: 'fix' }; render();
-  if (!its.length) { lang.busy = false; lang.err = '이 답엔 그 문장이 없어요 · 진단이 잘못 짚었거나 이미 고쳐진 것 같아요'; return render(); }
-  const prev = S.rs.slice(0, i).reverse().find(x => !x.ooc);
+  if (!its.length) { lang.busy = false; lang.err = '고칠 곳을 못 찾았어요'; return render(); }
+  const cand = [S.rs[i], ...S.rs.slice(Math.max(0, i - 6), i).reverse().filter(x => !x.ooc).slice(0, 3)];
   try {
-    const o = JSON.parse(String(await askAI(TFIX_SYS, '[찐빠]\n' + its.map(x => { const d = x.w || x.q, q = String(x.q || ''), inR = q && x.w && tfixNz(rr.raw || rr.b).includes(tfixNz(q).slice(0, 15)) && (String(x.w).match(/[가-힣]{2,}/g) || []).slice(1).some(k => q.includes(k.slice(0, 2))); return d + (inR ? ' · ' + q : ''); }).join('\n') + (prev ? '\n\n[앞 답 끝]\n' + prev.raw.slice(-1200) : '') + (tl => tl.length ? '\n\n[이 방 인물 최근 대사 · 말투 참고]\n' + tl.join('\n') : '')(talkOf(S.rs.filter(x => !x.ooc).slice(-6).map(x => x.b)).slice(-10).map(([n, l]) => n + ': ' + l)) + '\n\n[이번 답]\n' + rr.raw)).replace(/^```(?:json)?|```$/g, '').trim());
-    lang.list = (o.list || []).map(x => ({ s: String(x.s || ''), w: String(x.why || '').slice(0, 30), mean: '', fixed: String(x.fixed || '').trim() }))
-      .filter(x => x.s && x.fixed && x.fixed !== x.s && rr.raw.includes(x.s)).slice(0, 4);
-    if (!lang.list.length) lang.err = '이 답엔 고칠 곳이 없어요 · 진단이 잘못 짚었거나 이미 고쳐진 것 같아요';
+    const o = JSON.parse(String(await askAI(TFIX_SYS, '[찐빠]\n' + its.map(x => { const d = x.w || x.q, q = String(x.q || ''), inR = q && x.w && tfixNz(S.rs[i].raw || S.rs[i].b).includes(tfixNz(q).slice(0, 15)) && (String(x.w).match(/[가-힣]{2,}/g) || []).slice(1).some(k => q.includes(k.slice(0, 2))); return d + (inR ? ' · ' + q : ''); }).join('\n') + (tl => tl.length ? '\n\n[이 방 인물 최근 대사 · 말투 참고]\n' + tl.join('\n') : '')(talkOf(S.rs.filter(x => !x.ooc).slice(-6).map(x => x.b)).slice(-10).map(([n, l]) => n + ': ' + l)) + cand.slice().reverse().map((r, k, all) => '\n\n[답 ' + (all.length - k) + (r === S.rs[i] ? ' · 진단이 짚은 답' : '') + ']\n' + r.raw).join(''))).replace(/^```(?:json)?|```$/g, '').trim());
+    const ls = (o.list || []).map(x => ({ r: cand[(Number(x.a) || 1) - 1], s: String(x.s || ''), w: String(x.why || '').slice(0, 30), mean: '', fixed: String(x.fixed || '').trim() }))
+      .map(x => x.r && x.r.raw.includes(x.s) ? x : { ...x, r: cand.find(r => x.s && r.raw.includes(x.s)) }).filter(x => x.r && x.s && x.fixed && x.fixed !== x.s);
+    const at = ls[0]?.r; lang.id = at?.id || id; lang.list = ls.filter(x => x.r === at).slice(0, 4).map(({ r, ...x }) => x);
+    if (at && at !== S.rs[i]) lang.note = turnOf(at) + ' 답에 있어요';
+    if (!lang.list.length) lang.err = '근처 답에서도 고칠 곳을 못 찾았어요 · 이미 고쳐졌거나 진단이 잘못 짚은 것 같아요';
   } catch (e) { lang.err = '못 했어요 · ' + (e.message || ''); }
   lang.busy = false; if (view === 'lang') render();
 }
@@ -1305,7 +1307,7 @@ async function langFix() {
 function langHtml() {
   if (lang.busy) return `<p class="small">${lang.kind === 'fix' ? 'AI가 앞뒤를 보는 중…' : 'AI가 뜻을 보는 중…'}</p>`;
   if (lang.err) return `<p class="small">${esc(lang.err)}</p>`;
-  return `<div class="h" style="margin-top:0">${lang.kind === 'fix' ? '어긋난 곳' : '튄 글자'} ${lang.list.length}곳 · 넣기 누르면 답을 고쳐요</div>${lang.list.map(x => `<div class="it"><div class="tp"><span class="tn" style="margin-left:0">${esc(x.w)}${x.mean ? ' = ' + esc(x.mean) : ''}</span></div><div class="q">${esc(x.s)}</div><div class="q" style="margin-top:6px;color:#2E7D57">→ ${esc(x.fixed)}</div></div>`).join('')}
+  return `<div class="h" style="margin-top:0">${lang.kind === 'fix' ? '어긋난 곳' : '튄 글자'} ${lang.list.length}곳${lang.note ? ' · ' + esc(lang.note) : ''} · 넣기 누르면 답을 고쳐요</div>${lang.list.map(x => `<div class="it"><div class="tp"><span class="tn" style="margin-left:0">${esc(x.w)}${x.mean ? ' = ' + esc(x.mean) : ''}</span></div><div class="q">${esc(x.s)}</div><div class="q" style="margin-top:6px;color:#2E7D57">→ ${esc(x.fixed)}</div></div>`).join('')}
 <div class="jnote">${lang.kind === 'fix' ? '어긋난 곳만' : '튄 글자만'} 바꾸고 나머지는 그대로예요 · 고친 뒤 진단 탭에서 되돌릴 수 있어요</div>`;
 }
 
