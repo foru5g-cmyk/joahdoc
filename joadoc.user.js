@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.270
+// @version      0.3.271
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.270', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.271', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -209,7 +209,7 @@ const modelName = id => {
 };
 
 let S = null;
-const room = c => LS.get('c:' + c, { hs: {}, marks: {}, undo: null, diag: null, hist: [], rx: '', rxAt: 0, rxPin: false, clean: 0, diagN: 0 });
+const room = c => { const d = { hs: {}, marks: {}, undo: null, diag: null, hist: [], rx: '', rxAt: 0, rxPin: false, clean: 0, diagN: 0 }, r = LS.get('c:' + c, null); if (!r) return d; for (const k in d) if (r[k] == null) r[k] = d[k]; return r; };
 const saveRoom = () => { if (S) LS.set('c:' + S.c, S.R); };
 function pruneRooms() {
   const ks = Object.keys(localStorage).filter(k => k.startsWith('joadoc:c:')); if (ks.length <= 30) return;
