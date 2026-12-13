@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.273
+// @version      0.3.274
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.273', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.274', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -700,7 +700,7 @@ async function diagnose(why) {
     if (!S || S.c !== c) return;
     const R = S.R;
     const pick = n => recent[Math.max(0, Math.min(recent.length - 1, (Number(n) || 1) - 1))];
-    const TONE_W = /톤|분위기|연출|피폐|과장|과해|비극|처절|감정 과잉|자학|번민/; const items = (Array.isArray(o.items) ? o.items : []).filter(x => CATS[x.k] && x.k !== '모순').slice(0, 8).map(x => ({ id: pick(x.n).id, k: x.k, q: String(x.q || '').slice(0, 120), ...((x.k === '기타' || x.k === '문체') && x.w ? { w: String(x.w).slice(0, 16) } : {}), ...(x.b && HOLD_KINDS.includes(x.k) ? { b: String(x.b).slice(0, 80) } : {}), ...(h => /^[^|]{1,20}\|[^|]{2,30}$/.test(h) && !/유저|user/i.test(h) ? { h, hs: /랙시/.test(x.hs) ? '랙시' : /노트/.test(x.hs) ? '노트' : '없음' } : {})(String(x.h || '').replace(/\s*\|\s*/g, '|').trim()), ...(x.k === '기타' && TONE_W.test(String(x.w || '')) ? { watch: 1 } : {}), ...(fx => x.k === '기타' && fx.from.length >= 2 && fx.to.length >= 2 && fx.from !== fx.to && !fx.to.includes(fx.from) && String(S.note || '').includes(fx.from) ? { fx, w: '이름 틀림' } : {})({ from: String(x.fx?.from || '').trim().slice(0, 30), to: String(x.fx?.to || '').trim().slice(0, 30) }) })).map(it => it.k === '기타' && /^(지문|설정)/.test(it.w || '') ? { ...it, k: '서사' } : it).filter(it => { if (!TFIX_W.test(it.w || '') || !it.q) return true; const nz = t => String(t).replace(/[\s*_"“”「」『』❝❞'‘’.,…!?~—-]/g, ''), r = S.rs.find(x => x.id === it.id); return !r || nz(r.raw || r.b).includes(nz(it.q).slice(0, 15)); });  
+    const TONE_W = /톤|분위기|연출|피폐|과장|과해|비극|처절|감정 과잉|자학|번민/; const items = (Array.isArray(o.items) ? o.items : []).filter(x => CATS[x.k] && x.k !== '모순').slice(0, 8).map(x => ({ id: pick(x.n).id, k: x.k, q: String(x.q || '').slice(0, 120), ...((x.k === '기타' || x.k === '문체' || x.k === '서사') && x.w ? { w: String(x.w).slice(0, 16) } : {}), ...(x.b && HOLD_KINDS.includes(x.k) ? { b: String(x.b).slice(0, 80) } : {}), ...(h => /^[^|]{1,20}\|[^|]{2,30}$/.test(h) && !/유저|user/i.test(h) ? { h, hs: /랙시/.test(x.hs) ? '랙시' : /노트/.test(x.hs) ? '노트' : '없음' } : {})(String(x.h || '').replace(/\s*\|\s*/g, '|').trim()), ...(x.k === '기타' && TONE_W.test(String(x.w || '')) ? { watch: 1 } : {}), ...(fx => x.k === '기타' && fx.from.length >= 2 && fx.to.length >= 2 && fx.from !== fx.to && !fx.to.includes(fx.from) && String(S.note || '').includes(fx.from) ? { fx, w: '이름 틀림' } : {})({ from: String(x.fx?.from || '').trim().slice(0, 30), to: String(x.fx?.to || '').trim().slice(0, 30) }) })).map(it => it.k === '기타' && /^(지문|설정)/.test(it.w || '') ? { ...it, k: '서사' } : it) 
     { const near = new Set(S.rs.slice(-15).map(r => r.id)); for (const x of R.diag?.items || []) if (near.has(x.id) && !items.some(y => y.id === x.id && y.k === x.k) && !R.nok?.[x.id]?.includes(x.k)) { const { wait, ...y } = x; items.push(y); } }
     const pgOn = !!joaPreg(), pgBody = x => pgOn && /^(대행|사칭)$/.test(x?.k) && PREG_BODY.test(String(x?.q || '')) || pgOn && PREG_N.test(String(x?.q || '') + String(x?.t || '')); for (let i = items.length; i--;) if (pgBody(items[i])) items.splice(i, 1);
     const from = Number(o.from) > 0 ? pick(o.from).id : '';
@@ -1252,7 +1252,8 @@ async function langOpen(id) {
 }
 const TFIX_W = /^(지문|번역|맞춤법|문장 깨짐)/;
 const TFIX_SYS = '[조아닥] 롤플 답에서 앞뒤가 어긋난 곳만 고친다. 이야기를 이어 쓰지 않는다.\n[출력] JSON 하나만: {"list":[{"s":"[이번 답]에 있는 그대로 복사한 고칠 부분(한 문장 이하)","fixed":"고친 것","why":"무엇이 어긋났는지 · 한국어 15자 안"}]}\n[고치는 법] [찐빠]에 적힌 것만 · [찐빠]의 인용 문장은 근처 다른 문장일 수 있음 · 무엇이 어긋났는지(앞 설명)를 보고 [이번 답] 전체에서 실제로 어긋난 낱말을 찾아 고침 · 어긋난 낱말·구절만 [앞 답 끝]·앞 문장에 맞게 바꿈(지문 어긋남 = 앞에 나온 복장·자세·자리·시간·사람에 맞춤 · 번역 = 직역 말고 [이 방 인물 최근 대사]에 보이는 그 인물 말투(반말·존댓말·어미·말버릇) 그대로 구어로·관용구는 뜻대로 · 맞춤법 = 맞는 글자로) · 나머지 글자·줄바꿈·기호는 한 글자도 안 바꿈 · s는 [이번 답]에서 글자 그대로 복사 · 고칠 게 확실하지 않으면 list 빈 배열';
-const tfixIts = id => { const r = S?.rs.find(x => x.id === id), nz = t => String(t).replace(/[\s*_"“”「」『』❝❞'‘’.,…!?~—-]/g, ''); return !r ? [] : (S.R.diag?.items || []).filter(x => x.id === id && TFIX_W.test(String(x.w || '')) && (!x.q || nz(r.raw || r.b).includes(nz(x.q).slice(0, 15)))); };
+const tfixNz = t => String(t).replace(/[\s*_"“”「」『』❝❞'‘’.,…!?~—-]/g, '');
+const tfixIts = id => (S?.rs.some(x => x.id === id) ? (S.R.diag?.items || []) : []).filter(x => x.id === id && (TFIX_W.test(String(x.w || '')) || x.k === '서사' && /지문|복장|차림|옷|신발|운동화|구두|자세|자리|잘못|어긋/.test(String(x.w || '') + String(x.q || ''))));
 async function tfixOpen(id) {
   const i = S.rs.findIndex(x => x.id === id), rr = S.rs[i]; if (!rr) return;
   const its = tfixIts(id);
@@ -1260,7 +1261,7 @@ async function tfixOpen(id) {
   if (!its.length) { lang.busy = false; lang.err = '이 답엔 그 문장이 없어요 · 진단이 잘못 짚었거나 이미 고쳐진 것 같아요'; return render(); }
   const prev = S.rs.slice(0, i).reverse().find(x => !x.ooc);
   try {
-    const o = JSON.parse(String(await askAI(TFIX_SYS, '[찐빠]\n' + its.map(x => x.w + ((String(x.w).match(/[가-힣]{2,}/g) || []).slice(1).some(k => String(x.q).includes(k.slice(0, 2))) ? ' · ' + x.q : '')).join('\n') + (prev ? '\n\n[앞 답 끝]\n' + prev.raw.slice(-1200) : '') + (tl => tl.length ? '\n\n[이 방 인물 최근 대사 · 말투 참고]\n' + tl.join('\n') : '')(talkOf(S.rs.filter(x => !x.ooc).slice(-6).map(x => x.b)).slice(-10).map(([n, l]) => n + ': ' + l)) + '\n\n[이번 답]\n' + rr.raw)).replace(/^```(?:json)?|```$/g, '').trim());
+    const o = JSON.parse(String(await askAI(TFIX_SYS, '[찐빠]\n' + its.map(x => { const d = x.w || x.q, q = String(x.q || ''), inR = q && x.w && tfixNz(rr.raw || rr.b).includes(tfixNz(q).slice(0, 15)) && (String(x.w).match(/[가-힣]{2,}/g) || []).slice(1).some(k => q.includes(k.slice(0, 2))); return d + (inR ? ' · ' + q : ''); }).join('\n') + (prev ? '\n\n[앞 답 끝]\n' + prev.raw.slice(-1200) : '') + (tl => tl.length ? '\n\n[이 방 인물 최근 대사 · 말투 참고]\n' + tl.join('\n') : '')(talkOf(S.rs.filter(x => !x.ooc).slice(-6).map(x => x.b)).slice(-10).map(([n, l]) => n + ': ' + l)) + '\n\n[이번 답]\n' + rr.raw)).replace(/^```(?:json)?|```$/g, '').trim());
     lang.list = (o.list || []).map(x => ({ s: String(x.s || ''), w: String(x.why || '').slice(0, 30), mean: '', fixed: String(x.fixed || '').trim() }))
       .filter(x => x.s && x.fixed && x.fixed !== x.s && rr.raw.includes(x.s)).slice(0, 4);
     if (!lang.list.length) lang.err = '이 답엔 고칠 곳이 없어요 · 진단이 잘못 짚었거나 이미 고쳐진 것 같아요';
