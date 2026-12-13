@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.277
+// @version      0.3.278
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.277', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.278', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -755,7 +755,7 @@ const FIXED = {
   반복: '#진행\n진행 = 앞 답 되풀이 없이 장면을 한 걸음씩',
   상태창: '#상태창\n상태창 = 형식 그대로 · 나레이션·감정 내용은 그 턴 장면에 맞게 새로\n금지: 직전 답 상태창 문장 되풀이',
   되묻기: '#되묻기\n반응 = 유저 말 되풀이 없이 바로 대답·행동\n금지: 「~라고?」 식 습관적 되묻기',
-  이모티콘: '#상태창 이모티콘\n이모티콘 = 그 턴 감정·장면에 맞게 매번 새로\n금지: 직전 답과 같은 이모티콘',
+  이모티콘: '#HUD 안 카오모지\nHUD 안 카오모지 = 그 턴 감정·장면에 맞게 매번 다른 얼굴로\n금지: 직전 답과 같은 카오모지',
   어휘: '#낱말\n낱말 = 장면·인물 말투에 맞게 · 유저가 먼저 쓴 낱말은 그대로\n금지: 「육봉」「암캐」 같은 저속한 성적 낱말 되풀이',
   대사끝: '#끝맺음\n턴 끝 = 지문·행동·대사를 장면에 맞게 섞어 닫음\n금지: 답마다 대사 한 줄로만 끝내기',
   줄표: '#줄표\n문장 = 쉼표·마침표로 끊기\n금지: 문장마다 줄표(—)로 절 잇기',
@@ -785,11 +785,12 @@ const driftNow = () => { if (!S || !LS.get('driftOn', true) || S.R.driftOk || S.
 const toneWhy = n => { let t = ''; try { t = noteSec('호칭·말투') + '\n' + noteSec('인물'); } catch (_) { return false; } return t.split('\n').map(l => l.trim().replace(/^[-•·▸*\s]+/, '')).some(l => (!n || l.startsWith(n)) && /반말|존댓|존대|말투|어미|하오|요체/.test(l) && /바뀌|바뀜|바꾸|바꿨|변했|변함|과거|현재|부터|이후|되면서|전환/.test(l)); };
 function currentRx() {
   if (!S) return { text: '', from: '' };
+  const kf = (S.rs.slice(-1)[0]?.kao || []).find(k => S.rs.slice(-3, -1).every(r => r.kao?.includes(k))), fx = k => k === '이모티콘' && kf ? FIXED[k] + ' ' + kf : FIXED[k];
   const ks = [...new Set([...S.rs.slice(-3).flatMap(r => r.cats), ...glueKs(S.rs)])].filter(k => FIXED[k]);
   const ai = S.R.rx ? pregRx(noFixBlocks(S.R.rx)).split('\n').map(l => /「/.test(l) ? rxDots(l) : l).join('\n') : '';
   const dr = LS.get('driftOn', true) && S.R.driftRx || '';
-  if (ai || dr) return { text: [ai, dr, ...ks.filter(k => k === "이모티콘" || k === "상태창").map(k => FIXED[k])].filter(Boolean).join('\n\n'), from: 'ai' };
-  return { text: ks.map(k => FIXED[k]).join('\n\n'), from: ks.length ? 'fixed' : '' };
+  if (ai || dr) return { text: [ai, dr, ...ks.filter(k => k === "이모티콘" || k === "상태창").map(fx)].filter(Boolean).join('\n\n'), from: 'ai' };
+  return { text: ks.map(fx).join('\n\n'), from: ks.length ? 'fixed' : '' };
 }
 const RX_HEAD = '※ 조아닥(롤플 밖 · 조용히 반영): 제작자 프롬·설정 최우선 · 이 방에서 어긋난 것만', RX_OLD = '※ 조아닥 처방: 캐릭터 프롬·설정이 최우선 · 아래는 이 방에서 어긋난 것만 · 처방 내용은 출력 안 함';
 const hid = t => t ? (RX_HEAD + ' / ' + t.split('\n').filter(Boolean).join(' / ')).replace(/"/g, '」').slice(0, 1000) : '';
