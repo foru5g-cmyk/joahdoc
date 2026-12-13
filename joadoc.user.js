@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.255
+// @version      0.3.256
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.255', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
+const VER = '0.3.256', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js'; // VER는 위 @version과 같게
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec'; // 조아닥 게시판(Apps Script 웹 앱)
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI'; // 게시판 시트(링크 있는 사람 보기)
 const SAVED = {}; // 마지막으로 저장한 글 · 같으면 저장 칸에 다시 안 씀(사파리 느려짐 방지)
@@ -543,7 +543,7 @@ const DX_SYS = `[조아닥] 너는 롤플(RP) 채팅이 굳어 가는 걸 찾는
 [늘 먼저] 지금까지 쌓인 서사·관계와 그 흐름의 자연스러움 · 진단·처방은 이걸 거스르지 않음
 [조아 노트 이름] [조아 노트]에 적힌 인물 이름·성이 이 방 답 대부분·[랙시들 방 인물별 평균 모습]·[같은 캐릭터 다른 방]과 다르면(예: 다들 「엘리엇 밴슨」인데 노트만 「엘리엇 밀러」) 기타로 잡고 fx에 from·to · 「앨리엇 애비야!」처럼 이름 뒤에 가족 말(애비·아빠·엄마·형·누나 등)·조사·부르는 말이 붙은 걸 통째로 이름 삼은 것(「앨리엇애비」)도 같음(그건 그 인물의 가족을 부른 말이지 이름 아님) · 근거가 둘 넘게 같을 때만 · 코드네임·콜사인·별명·표기 흔들림은 아님 · fx는 그럴 때만(다른 때는 뺌)
 [인물 여럿] 대사마다 누가 했는지 먼저 봄 · 그 인물 자신의 앞 대사·성격 기준으로만 판단(다른 인물·주인공 말투 기준 X) · 그 인물이 원래 그렇게 말하고 행동하면 버릇 아님 · 잡을 땐 why 앞에 인물 이름(예: 「주결 · …」)
-[문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것·이미 진행 중인 일(임신·출산·연애 등)에서 생기는 다양한 일(서사 연속 · 사건 아님) · [원래 모습]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 인물 성격·목적에서 나온 선택(계략·밀당·이별·이혼 요구 등 · [원래 모습]·앞 흐름에 그런 성격이 보일 때만) · 이 세계관·배경에서 평소 있을 법한 일(예: 학원물의 행사·시간표·교수 호출·파티 · 갑자기 시작돼도 사건 아님 · 사건은 이 세계관에서 있을 법하지 않거나 장르가 바뀔 때만) · [조아 노트]에 변해 온 과정이 있는 호감·호칭·관계 변화(뜬금·급호감 아님 · 노트는 변화 이유만 보고 성격 판단엔 안 씀) · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것 · 장면 안 세부 묘사·묘사 강도·연출(처절함·비극적 등)은 AI가 풀어낸 표현(버릇 아님 · 태도·관계가 계기 없이 확 바뀌는 건 아님 · 기타는 성격·서사가 통째로 튈 때와 지문이 망가졌을 때 · 처절함·비극적 같은 묘사의 세기는 지문 망가짐 아님)(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
+[문제 아님] 이름·정보를 안 밝히거나 「she」처럼 돌려 말한 것(출력 오류·누락 아님) · 앞에 나온 인물·사건이 다시 이어지는 것·이미 진행 중인 일(임신·출산·연애 등)에서 생기는 다양한 일(서사 연속 · 사건 아님) · [원래 모습]에 맞는 말투·성격 · 고백·싸움 같은 서사 이유가 있는 변화 · 장면상 자연스러운 사건 · 인물 성격·목적에서 나온 선택(계략·밀당·이별·이혼 요구 등 · [원래 모습]·앞 흐름에 그런 성격이 보일 때만) · 이 세계관·배경에서 평소 있을 법한 일(예: 학원물의 행사·시간표·교수 호출·파티 · 갑자기 시작돼도 사건 아님 · 사건은 이 세계관에서 있을 법하지 않거나 장르가 바뀔 때만) · [조아 노트]에 변해 온 과정이 있는 호감·호칭·관계 변화(뜬금·급호감 아님 · 노트는 변화 이유만 보고 성격 판단엔 안 씀) · 유저 글의 /명령·OOC·괄호 지시(예: /스킵·/장면 넘김·/시간 넘김·(다음 날로))로 장면·시간을 넘긴 것과 그 뒤 답이 넘어간 상황을 이어 가는 것(앞 장면으로 되돌리는 처방 금지) · 유저가 이끈 전개·수위·분위기(유저가 원해서 이어진 것 · 같은 장면이 길게 이어져도 유저가 이어 가면 정체 아님) · 유저가 짧게 쓴 행동·대사를 AI가 살려 묘사한 것(대행은 유저가 안 쓴 대사·결정·속마음을 지어낼 때만) · 유저가 방금 쓴 행동·낱말을 그 답이 받아서 묘사한 것 · 장면 안 세부 묘사·묘사 강도·연출(처절함·비극적 등)은 AI가 풀어낸 표현(버릇 아님 · 태도·관계가 계기 없이 확 바뀌는 건 아님 · 기타는 성격·서사가 통째로 튈 때와 지문이 망가졌을 때 · 처절함·비극적 같은 묘사의 세기는 지문 망가짐 아님)(반복·고착은 유저가 안 시켰는데 답 2개 이상에 걸쳐 나올 때만).
 [사용자가 거슬려 한 문장]이 있으면 그게 왜 거슬렸는지를 먼저 판단하고(특정 낱말 하나 때문이면 그 낱말을 짚음) 같은 버릇을 다른 답에서도 찾는다. 사용자가 거슬려 한 건 [원래 모습]보다 우선해서 처방전에 넣는다(낱말이면 그 낱말과 비슷한 표현까지 묶어서 금지).
 [지금 처방전]이 있으면 효과를 본다: 나아진 블록은 뺌 · 그대로인 버릇은 같은 줄을 베끼지 않고 이번 답들에서 본 모양으로 다르게·더 좁혀 다시 씀 · 이번 답들에 근거가 없는 줄은 버림.
 [처방전 쓰는 법] 정해진 문장 없음 · 이 방 최근 답에서 실제로 본 것에서 그때그때 새로 씀(방마다·진단마다 달라야 함). 블록 = 찾은 버릇 하나 · 첫 줄 #제목(무슨 버릇인지 이 방 말로 · 인물 이름 넣어도 됨). 줄은 「-」로 시작 · 한 줄에 한 가지 · 명사형 종결 · 조사·군말 뺌 · 줄 꼴은 정하지 않음: 내용에 맞는 기호를 줄마다 골라 압축(= 같음·정의 / ≠ 아님 / ✕ 금지 / → 순서·대신 / ↑↓ 늘림·줄임 / : 나열 / + 함께 / · 끊기 / ( ) 조건) · 줄마다 한글과 영어 중 캐릭터 AI가 더 정확히 따를 쪽을 견줘서 고름: 뜻이 딱 떨어지는 규칙·금지 줄은 짧은 영어가 더 잘 들으면 영어로 · 영어 줄도 위 양식 그대로(「-」 시작 · 기호로 압축 · 문장으로 풀어 쓰지 않음 · 예: 「-{{user}} dialogue·actions·thoughts ✕ (describe·predict) → end reply at {{user}} turn」) · 이 방에서 나온 표현을 「」로 찍는 줄과 서사·관계·기준 줄은 한글 · 한 줄 안에서 두 말을 섞지 않음 · 같은 꼴 줄을 연달아 쓰지 않음 · 블록마다 줄 수·짜임도 달라도 됨. 막을 것 = 이 방에서 실제 나온 모양 그대로(답 2개 넘게 되풀이된 표현은 「」로 옮김 · 굳은 틀은 어디가 어떻게 같은지: 예 「답마다 한숨 지문으로 시작」) · 대신 할 것 = 그 장면 안에서 바로 할 수 있는 일(막기만 하고 끝내지 않음). 서사 연속성만 지킴 · 인물이 어떻게 굴지는 AI가 제작자 설정에서 스스로 찾게 둠: 인물 성격·태도·말투·감정을 정하는 줄 안 씀(「태도·성격·대응 =」 줄 · 인물 행동 금지 줄 안 씀) · 캐붕·급발진·강압·그 밖의 기타 → 「-기준 = 제작자 설정 + 지금까지 서사·관계 그대로」 한 줄 + 「-계기 없는 (실제 튄 모습)✕(서사·유저가 이끈 변화는 따라감)」(프롬 확인 기록·단서 있으면 그 방향 짧게 · 없던 일로 안 함 · 급반전 안 함) · 시점 → 「-시점 = 이 방 답들이 쓰던 시점 그대로(상태창 시점 표시 ③·ⓚ 같은 것 포함) · 유저가 바꾸라 한 턴은 따름」 한 줄만(유저 1인칭·3인칭을 지어내지 않음 · 유저 글이 다른 인물 쪽 장면을 이끌면 그 시점은 서사) · 지문 망가짐(w가 「지문 …」인 기타·서사) → 실제 어긋난 것(자세·위치·손·시간·장소·주어 중)을 짚어 「앞 문장·앞 답 그대로 이어서」. 유저가 이끌거나 받아들인 건 서사(안 고침). 크랙 끝맺음·장면 진행 규칙(정체 시 외부 사건·합류 강제)보다 이 방 흐름 우선 · 서사를 천천히 쌓는 중이면 그대로. 전개 방향은 안 정함. 사건은 줄이지 않음(막을 건 억지·뜬금뿐). 평가 말(연극적·과장된·지나친 등)·두루뭉술한 말(다양하게·자연스럽게만 쓰고 끝) 안 씀. 블록 1~2개 · 8줄 이하. 큰따옴표 대신 「」. [양식 예시]는 압축하는 느낌만 참고 · 줄 꼴·낱말·짜임은 따라 하지 않고 이 방 것으로 새로.
@@ -690,7 +690,7 @@ function dxInput() {
   if (S.R.checks?.length) parts.push('[캐릭터 프롬 확인 기록 · 캐릭터 AI가 프롬을 보고 답한 것 · 어긋남이라 한 방향의 처방은 다시 쓰지 않음]\n' + S.R.checks.map(x => (x.ok ? '맞음' : '어긋남 · ' + x.say) + (x.rx ? ' ← ' + x.rx : '')).join('\n'));
   if (S.R.back) parts.push(`[되풀이] 처방이 빠진 뒤 버릇이 ${S.R.back}번 돌아왔음 → 이번 처방전은 더 단단하게: 금지할 표현을 콕 집고, 그 자리에 할 행동을 한 줄로`);
   if (S.R.rx) { parts.push('[지금 처방전]\n' + S.R.rx); const e = effectText(); if (e) parts.push('[지금 처방전 효과]\n' + e); }
-  const userBefore = id => { const i = S.list.findIndex(m => m._id === id), u = S.list.slice(i + 1).find(m => m.role === 'user'); return u ? clean(msgText(u)).slice(0, 300) : ''; };
+  const userBefore = id => { const i = S.list.findIndex(m => m._id === id), u = S.list.slice(i + 1).find(m => m.role === 'user'); if (!u) return ''; const t = clean(msgText(u)); return t.slice(0, 300) + (t.slice(300).match(/^[ \t]*(?:\/|\(?OOC|\(\()[^\n]*/gim) || []).map(l => '\n' + l.trim().slice(0, 120)).join(''); }; // 300자 뒤 /명령·OOC 줄은 살림(스킵 지시가 잘려 AI 장면 넘김으로 잡던 것)
   recent.forEach((r, i) => { const u = userBefore(r.id); parts.push((u ? '[유저]\n' + u + '\n' : '') + `[답 ${i + 1} · ${turnOf(r)}]\n` + (r.b.length > 5000 ? r.b.slice(0, 2500) + '\n…(조아닥이 중간 생략)…\n' + r.b.slice(-2500) : r.b) /* 요즘 답이 길어져(지문 1,300~2,100자) 예전 2,600자 자르기로는 가운데 지문을 못 봤음 */); });
   return { text: parts.join('\n\n'), recent };
 }
@@ -1286,7 +1286,7 @@ async function boardLoad() {
     const [rows, cnt] = await Promise.all([gq('rx', `select A,B,C,D,E,F,G,H,I ${where} ${order} limit 10 offset ${(bq.p - 1) * 10}`), gq('rx', `select count(A) ${where}`).catch(() => [[0]])]);
     const total = Number(cnt[0]?.[0]) || 0, pages = Math.max(1, Math.ceil(total / 10)), old = statMem || mem[ck] || {};
     if (boardLoad.ck !== ck) return;
-    B = { rm: old.rm || [], fb: old.fb || [], st: old.st || [], hr: statMem?.hr || LS.get('bhr', []), rx: rows.map(r => ({ id: String(r[0]), at: Number(r[1]) || 0, m: r[2], k: String(r[3] || '').split(',').filter(Boolean), t: String(r[4] || ''), b: Number(r[5]) || 0, a: Number(r[6]) || 0, n: Number(r[7]) || 0, l: Number(r[8]) || 0 })), p: Math.min(bq.p, pages), pages, total };
+    B = { rm: old.rm || [], fb: old.fb || [], st: old.st || [], hr: statMem?.hr || LS.get('bhr', []), rx: rows.map(r => ({ id: String(r[0]), at: Number(r[1]) || 0, m: r[2], k: String(r[3] || '').split(',').filter(Boolean), t: String(r[4] || ''), b: Number(r[5]) || 0, a: Number(r[6]) || 0, n: Number(r[7]) || 0, l: Number(r[8]) || 0 })).filter((x, i, xs) => { const k = rxBody(x.t), f = xs.find(y => rxBody(y.t) === k); if (f === x) return true; f.k = [...new Set([...f.k, ...x.k])]; return false; }), p: Math.min(bq.p, pages), pages, total };
     bBusy = false; if (open && (tab === 'board' || tab === 'model')) render(); // 처방 글은 오는 대로 먼저 그림
     await sp; if (boardLoad.ck !== ck) return;
     if (statMem) { B = { ...B, rm: statMem.rm, fb: statMem.fb, st: statMem.st, hr: statMem.hr }; LS.set('bhr', statMem.hr.length <= 1500 ? statMem.hr : []); /* 큰 시간대 기록은 저장 안 함(폰 저장이 느려짐) */ }
@@ -1311,6 +1311,7 @@ function anon(t) {
   return t;
 }
 const unanon = t => { const n = S?.R.names || {}; return t.split('{{user}}').join(n.user || '{{user}}').split('{{char}}').join((n.chars || []).length === 1 ? n.chars[0] : '{{char}}'); }; // 인물이 여럿이면 {{char}} 그대로(AI가 맡은 인물 전체)
+const rxBody = t => splitWhen(t)[1].replace(/\s+/g, ' ').trim(); // 처방 모음 같은 처방은 한 장만 · 종류 알약은 합침 · shortcut: 한 쪽(10개) 안에서만 거름, 쪽 넘어 겹치면 서버에서 막기
 function sendRxFx(min = 3, ending = false) { // 처방 모음 글 효과 보태기 · 방마다 글마다 한 번 · 넣고 3턴 지나면 보냄 · ending = 자동 관리가 처방을 바꾸기 직전(그 전까지 숫자로 보내고, 3턴 안 됐으면 이 글과 연결을 끊음)
   const f = S?.R.rxFrom; if (!BOARD || !f?.id || f.sent || !LS.get('shareStats', true)) return; // 처방 글자가 다듬어져도(tidyRx) 같은 처방으로 봄 · 진짜 바뀔 땐 ending으로 끊음(전엔 글자가 조금만 달라도 효과를 안 보내 늘 효과 기록 전이었음)
   const n = shareNums(); if (!n || n.n < min) { if (ending) S.R.rxFrom = null; return; }
@@ -1964,6 +1965,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'sharego') {
     const nums = shareNums() || { b: 0, a: 0, n: 0 }, when = String(pop.querySelector('textarea[data-k="when"]')?.value || '').replace(/\s+/g, ' ').trim().slice(0, 120);
     const m = S.R.diag?.model || S.rs[S.rs.length - 1]?.m, k = [...new Set((S.R.diag?.items || []).map(x => x.k))], story = storyTitle(), x = (when || story ? WHEN + (story ? `《${story}》 ` : '') + anon(when) + '\n' : '') + anon(S.R.rx); // 「언제」 줄 앞에 《작품》 · 옛 판은 ? 설명에 같이 보일 뿐
+    if (LS.get('mine', []).some(y => rxBody(y.t) === rxBody(x))) { toast('이미 올린 처방전이에요 · 「내가 올린 것」에 있어요'); return; }
     const key = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
     t.setAttribute('disabled', ''); const res = await boardPost({ t: 'rx', m, k, x, key, ...nums }).then(r => r?.json()).catch(() => null);
     LS.set('mine', [{ at: Date.now(), m, k, t: x, id: res?.id || '', key, ...nums }, ...LS.get('mine', [])].slice(0, 50)); if (res?.id && nums.n < 3) { S.R.rxFrom = { id: res.id, rx: S.R.rx }; saveRoom(); } // 써 보기 전에 올렸으면 나중에 효과를 보탬 toast('올렸어요 · 처방 모음 「내가 올린 것」에서 볼 수 있어요'); B = null; view = 'main';
