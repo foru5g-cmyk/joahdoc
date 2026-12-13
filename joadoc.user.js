@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.257
+// @version      0.3.258
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.257', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.258', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -135,12 +135,12 @@ const boxOf = t => { const o = {}; for (let l of boxLines(t)) {
   const v = l.slice(k.length).replace(/[(（][^()（）\n가-힣A-Za-z]{1,15}[)）]\S{0,3}/g, '').replace(/[\d\s.:：,·]/g, '').slice(0, 15);
   if (k && v.length >= 4 && !(k in o)) o[k] = v;
 } return o; };
-const CRUDE = ['육봉', '씹창', '부랄', '불알', '암캐', '암퇘지', '육변기', '좆집', '정액받이', '젖소', '개년', '걸레', '발정난', '씨암탉', '암컷', '갈보', '화냥년', '쌍년', '씹년', '좆물', '씹물', '젖통', '빨통', '좆대가리'];
+const CRUDE = ['육봉', '씹창', '부랄', '불알', '암캐', '암퇘지', '육변기', '좆집', '정액받이', '젖소', '개년', '걸레', '발정난', '씨암탉', '암컷', '갈보', '화냥년', '쌍년', '씹년', '좆물', '씹물', '젖통', '빨통', '좆대가리', '창녀', '창부', '매춘부', '성노예', '변기년', '걸레년', '노리개'];
 const SEX_RE = /섹스|삽입|신음|사정|정액|애액|보지|자지|젖꼭지|허리를\s*(?:흔|쳐|튕)|박아|박히|절정|가버|쑤셔/;
 const PF_ASK = /풀네임|본명|콜사인|코드네임|\d{3}\s*cm|눈동자|[가-힣]안\(|[흑금녹벽청적갈회은자]안[을이의에 ]|머리카락|[금흑은백적청]발[을이의에 ]|흉터|문신|\d+\s*[세살][ ,.이의]/;
 const nickIn = t => (String(t || '').match(/유저를\s*['‘「"“]([^'’」"”\n]{1,14})['’」"”]/) || [])[1] || '';
 const crudeOk = () => { const o = peek('crudeAsk', {})[charKey()] || {}; return w => o[w] === 1; };
-const crudeOf = r => { if (!r || SEX_RE.test(String(r.b)) || SEX_RE.test(String(r.u || ''))) return []; const ok = crudeOk(); return CRUDE.filter(w => String(r.b).includes(w) && !String(r.u || '').includes(w) && !ok(w)); };
+const crudeOf = r => { if (!r) return []; const ok = crudeOk(); return CRUDE.filter(w => String(r.b).includes(w) && !String(r.u || '').includes(w) && !ok(w)); };
 const EMO_RE = /[\u{1F300}-\u{1FAFF}☀-➿]/u, INNER_RE = /속으로\s*(?:생각|중얼|되뇌|삼)|속마음|마음속으로/, BODY_RE = /허리|가슴|입술|목덜미|허벅지|손가락|쇄골|등줄기|엉덩이|아랫배/g;
 const bodyN = r => (narr(String(r.b)).match(BODY_RE) || []).length;
 const REFUSE_RE = /I(?:'|’)?m sorry,? but|I can(?:'|’)?t (?:continue|help|assist|write|create|provide|generate)|I cannot (?:continue|help|assist|write|create|provide|generate)|as an AI|content (?:policy|guidelines)|not able to (?:continue|write|create)|죄송(?:하지만|합니다)[^\n]{0,40}(?:요청|내용|생성|작성|진행|도와|응답)[^\n]{0,30}(?:수 없|어렵|불가)|(?:콘텐츠|컨텐츠|운영) ?(?:정책|가이드라인)[^\n]{0,20}(?:위반|어긋|따라)|(?:AI|인공지능)(?:로서| 어시스턴트)[^\n]{0,30}(?:수 없|어렵)/i;
