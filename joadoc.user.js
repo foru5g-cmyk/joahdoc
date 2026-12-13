@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.263
+// @version      0.3.264
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @match        https://crack.wrtn.ai/*
 // @updateURL    https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js
@@ -17,7 +17,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.263', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.264', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -507,7 +507,7 @@ async function analyze(force) {
   for (const id of Object.keys(R.ok || {})) if (!live.has(id)) delete R.ok[id];
   for (const id of Object.keys(R.nok || {})) if (!live.has(id)) delete R.nok[id];
   const users = list.filter(m => m.role === 'user');
-  syncRx(R, users); R.seen = Date.now(); if (!S || S.c !== c) pruneRooms();
+  syncRx(R, users, rs); R.seen = Date.now(); if (!S || S.c !== c) pruneRooms();
   const noteMsg = list.find(m => NOTE_RE.test(msgText(m)));
   { const k = charKey(), na = peek('nickAsk', {})[k] || {}, pa = peek('pfAsk', {})[k] || {}, pf = peek('sibProf', {})[k], lines = (pf?.who || []).slice(0, 6).flatMap(x => (x.t || []).slice(0, 6).map(y => [x.n, String(y?.x || '')]));
     const inNote = (n, l) => { const t = String(S?.note || ''), i = t.indexOf(n); if (i < 0) return false; const card = t.slice(Math.max(0, i - 20), i + 700), ws = [...new Set((String(l).match(/[가-힣]{2,}|\d{2,3}\s*cm/g) || []).map(w => w.replace(/(에|의|은|는|이|가|을|를|과|와|로|으로|하며|하고|지님|지녔다|이다)$/, '')).filter(w => w.length >= 2 && w !== n && !/^(풀네임|이름|본명|외형|모습|체격|인물|유저|상대|있다|지닌|가진)$/.test(w)))]; return ws.length > 0 && ws.filter(w => card.includes(w)).length / ws.length >= .5; };
@@ -688,7 +688,7 @@ async function diagnose(why) {
   if (BOARD && !B) await boardLoad().catch(() => {});
   if (S?.c !== c) { aiBusy = false; return; }
   const { text, recent } = dxInput();
-  S.R.diagAt = recent[recent.length - 1].id; LS.set('c:' + c, S.R); if (open) render();
+  S.R.diagAt = recent[recent.length - 1].id; S.R.diagN = S.rs.findIndex(r => r.id === S.R.diagAt) + 1; LS.set('c:' + c, S.R); if (open) render();
   try {
     const raw = await Promise.race([askAI(DX_SYS, text), new Promise((_, rej) => setTimeout(() => rej(new Error('AI 답이 너무 늦어요 · 다시 눌러 주세요')), provNow() === 'sub' ? 310e3 : 120e3))]);
     const o = jparse(raw); if (!o) throw new Error('AI 답을 못 읽었어요'); aiErr = null;
@@ -737,7 +737,7 @@ async function diagnose(why) {
 }
 function maybeDiagnose() {
   if (!S || aiMode() !== 'auto' || !rxOn || aiBusy || S.rs.length < (peerProf().length ? 5 : WARM)) return;
-  const R = S.R, ids = S.rs.map(r => r.id), at = ids.indexOf(R.diagAt), fresh = at < 0 ? ids.length : ids.length - 1 - at;
+  const R = S.R, ids = S.rs.map(r => r.id), at = ids.indexOf(R.diagAt), fresh = at >= 0 ? ids.length - 1 - at : R.diagN ? Math.max(0, ids.length - R.diagN) : ids.length;
   const hot = S.rs.slice(-1)[0]?.cats.length > 0;
   if (fresh >= 3 || (hot && fresh >= 1 && !R.diag) || (R.waitSwerve && fresh >= 1)) diagnose('auto');
 }
@@ -1152,7 +1152,7 @@ function tidyRx(t, users, rs, marked) {
   return dropBare(out.slice(0, 8).join('\n'));
 }
 const DOC_RE = /\[ \]\(# "MEMO_DOC ([^"\n]*)"\)/;
-function syncRx(R, users) {
+function syncRx(R, users, all = []) {
   if (R.rxPin) return;
   const m = users.find(u => DOC_RE.test(msgText(u))), at = m ? idTime(m._id) : 0;
   if (m && at > Math.max(R.rxSet || 0, LS.get('wipedAt', 0))) {
@@ -1162,7 +1162,7 @@ function syncRx(R, users) {
     for (let i = 1; i < lines.length; i++) if (/^금지/.test(lines[i - 1]) && !/^#|^※|^[-•(（]| = |:|것.?$/.test(lines[i])) lines.splice(i - 1, 2, lines[i - 1] + ' / ' + lines[i--]);
     fixed.add('말투 = 이 방에서 해 온 어미·호칭 그대로'); ['턴 끝 = 행동·묘사·대사 · 질문형 마무리 지양(정말 궁금할 때만)', '행동·발화 = 상황·성격 따라 먼저', '결정 = 인물이 성격대로 직접 · 유저에게 미루지 않음', '턴 끝 = 장면 속 행동·묘사·대사로 자연스럽게 닫음 · 묻거나 반응 기다리는 훅 없이(정말 궁금할 때만 질문)', '끝맺음 = 크랙 끝맺음 규칙(열린 결말·응답거리·돌발 훅)보다 이 방 흐름 먼저', '금지: 양자택일·의향 묻기로 공 넘기기'].forEach(l => fixed.add(l)); fixed.add('사건 = 흐름 속 자연 발생 · 규모는 지금 상황에 맞게');
     const own = lines.filter(l => !fixed.has(l) && !l.startsWith('※'));
-    if (own.length && hid(own.join('\n')) !== hid(R.rx)) { if (R === S?.R) sendRxFx(3, true); R.rx = own.join('\n'); R.rxAt = R.rxSet = at; R.clean = 0; toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
+    if (own.length && hid(own.join('\n')) !== hid(R.rx)) { if (R === S?.R) sendRxFx(3, true); R.rx = own.join('\n'); R.rxAt = R.rxSet = at; R.clean = 0; if (!R.diagAt) { const lr = all.filter(r => idTime(r.id) <= at).pop(); if (lr) { R.diagAt = lr.id; R.diagN = all.indexOf(lr) + 1; } } toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
   }
   if (R.rx) R.rx = tidyRx(R.rx, users);
 }
@@ -1524,7 +1524,7 @@ function checkHtml(d) {
 }
 function dxHtml() {
   const rs = S.rs, R = S.R; if (!rs.length) return '<p class="small">아직 AI 답이 없어요.</p>';
-  const d = R.diag, last5 = rs.slice(-5), bad5 = last5.filter(r => r.cats.length).length, fresh = d && rs.some(r => r.id === R.diagAt);
+  const d = R.diag, last5 = rs.slice(-5), bad5 = last5.filter(r => r.cats.length).length, fresh = d && (rs.some(r => r.id === R.diagAt) || R.diagN > 0 && rs.length - R.diagN < 3);
   const jdv = sibAIv(S.c), nOk = rs.filter(r => !r.ooc).length, roomBad = R.jjin || (jdv?.v === '찐빠 의심' && (!jdv.j?.length || jdv.j.some(j => !j.a && nOk - j.t < 30))) ||  (R.diag?.sib?.v === '찐빠 의심' && !/^방 전체 판정에서/.test(R.diag.sib.w || '')), tone = bad5 >= 4 ? ['#FFF5F3', '#EC7B72', '#FBE3DF'] : bad5 === 3 ? ['#FFF5F9', '#EE84A6', '#FBE2EB'] : bad5 || roomBad ? ['#FFF9EF', '#EE9E55', '#FAEAD4'] : ['#F3FBF6', '#4FAE86', '#DCF1E5'];
   const kinds = [...new Set(last5.flatMap(r => r.cats))];
   const warm = rs.length < WARM && !(d && fresh);
