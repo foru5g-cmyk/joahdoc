@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.299
+// @version      0.3.300
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -18,7 +18,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.299', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.300', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -189,6 +189,7 @@ function baseOf(rs) {
 }
 const phr = r => r._ph || (r._ph = new Set((() => { const out = []; for (const l of String(r.b).replace(/```[\s\S]*?```/g, '').split('\n')) { if (/^\s*[^가-힣A-Za-z\s"“「『*]/.test(l) || /[가-힣]{1,6}\s*[:：]/.test(l)) continue; const w = unQ(l).replace(/[(（][^)）\n]*[)）]/g, ' ').match(/[가-힣]{2,}/g) || []; for (let i = 0; i + 2 < w.length; i++) out.push(w[i] + ' ' + w[i + 1] + ' ' + w[i + 2]); } return out; })()));
 const stuckPhrase = (r, near) => { if (near.length < 3) return ''; for (const x of phr(r)) if (near.filter(n => phr(n).has(x)).length >= 3) return x; return ''; };
+const kaoRep = (r, near) => (r.kao || []).find(k => near.filter(n => n?.kao?.includes(k)).length >= 2) || '';
 function judge(r, prev, prev2, base, all, near = []) {
   const out = [], last = r.ss[r.ss.length - 1] || '';
   const endOf = x => x ? x.ss[x.ss.length - 1] || '' : '', pick = x => endsQ(endOf(x)) && RE_PICK.test(endOf(x));
@@ -208,7 +209,7 @@ function judge(r, prev, prev2, base, all, near = []) {
   if (prev && echoQ(r) && (echoQ(prev) || (prev2 && echoQ(prev2)))) out.push('되묻기');
   { const nb = r.b.replace(/!?\[[^\]\n]*\]\([^)\s]*\)|https?:\/\/\S+/g, ''), e = engRate(nb); if ((nb.replace(/\s/g, '').length > 80 && e > 0.8 && (!base || e > base.eng + 0.25)) || (r.b.length < 600 && REFUSE_RE.test(r.b) && (!base || base.eng < 0.5))) out.push('검열'); }
   { const cw = crudeOf(r); if (cw.length && cw.some(w => crudeOf(prev).includes(w) || crudeOf(prev2).includes(w))) out.push('어휘'); }
-  if (prev && prev2 && r.kao.some(k => prev.kao.includes(k) && prev2.kao.includes(k))) out.push('이모티콘');
+  if (kaoRep(r, near.length ? near : [prev, prev2])) out.push('이모티콘');
   if (base && prev && prev2 && Object.entries(r.box).some(([k, v]) => !/📍|📌|🗺|🏠|📅|🕒|⏰|장소|위치|시간|날짜/.test(k) && (base.box[k] || 0) >= 0.9 && v.length >= 6 && !/[｜|]/.test(v) && prev.box[k] === v && prev2.box[k] === v)) out.push('상태창');
   { const nl = x => narr(x.b).replace(/\s/g, '').length; if (base && base.nlen >= 200 && prev && prev2 && [r, prev, prev2].every(x => nl(x) < base.nlen * 0.4)) out.push('문체'); else if (base && base.nlen >= 200 && prev && nl(prev) >= base.nlen * 0.6 && nl(r) < base.nlen * 0.25 && r.b.replace(/\s/g, '').length >= 80 && !/짧게|간단히|대사만|요약|줄여/.test(r.u || '')) out.push('문체'); }
   return out;
@@ -537,7 +538,7 @@ async function analyze(force) {
 
 const DX_TOOLS = ["show-don't-tell", 'verb-led', 'objective correlative', 'synesthesia', 'material transfer (feeling seeps into objects)', 'ambient noise', 'texture', 'scent', 'temperature', 'light·shadow', 'sound', 'micro-gesture', 'subtext', 'negative space (leave it unsaid)', 'rhythm shift (short↔long)', 'close-up→wide', 'pathetic fallacy', 'scent: whose + mixed with what', 'senses threaded into action·gaze', 'dissonant sense (against the mood)', 'near-touch pause (gap before·after contact)', 'scene-object metaphor (renew on scene change)'];
 const codeOf = r => { const c = (clean(r.raw || '').match(/```[\s\S]*?```|`[^`\n]+`/g) || []).map(b => b.replace(/```\w*|`/g, '').trim()).filter(Boolean).join('\n').slice(0, 500); return c && c.replace(/\s/g, '').length < r.b.replace(/\s/g, '').length ? '(` 안 · HUD·상태창 원문)\n' + c + '\n(본문)\n' : ''; };
-const hudStuck = () => { const [r, p1, p2] = S.rs.slice(-3).reverse(); if (!p2) return ''; const kf = (r.kao || []).find(k => p1.kao?.includes(k) && p2.kao?.includes(k)), bx = Object.entries(r.box || {}).find(([k, v]) => v.length >= 6 && p1.box?.[k] === v && p2.box?.[k] === v); if (!kf && !bx) return ''; const hud = t => { const ls = clean(t.raw || t.b).split('\n'); return [...new Set([...boxLines(t.raw || t.b), ...ls.filter(l => kf && l.includes(kf))].map(l => l.trim()).filter(Boolean))].slice(0, 6).join('\n'); }; return `\n\n[글자로 잡은 굳음] ${[kf && 'HUD 카오모지 ' + kf, bx && '상태창 「' + bx[0] + ': ' + bx[1].slice(0, 60) + '」'].filter(Boolean).join(' · ')} · 최근 세 답 똑같음\n[최근 세 답 HUD 원문]\n` + [p2, p1, r].map((x, i) => `(답 ${i + 1})\n` + hud(x)).join('\n'); };
+const hudStuck = () => { const [r, p1, p2] = S.rs.slice(-3).reverse(); if (!p2) return ''; const kf = kaoRep(r, S.rs.slice(-6, -1)), bx = Object.entries(r.box || {}).find(([k, v]) => v.length >= 6 && p1.box?.[k] === v && p2.box?.[k] === v); if (!kf && !bx) return ''; const hud = t => { const ls = clean(t.raw || t.b).split('\n'); return [...new Set([...boxLines(t.raw || t.b), ...ls.filter(l => kf && l.includes(kf))].map(l => l.trim()).filter(Boolean))].slice(0, 6).join('\n'); }; return `\n\n[글자로 잡은 굳음] ${[kf && 'HUD 카오모지 ' + kf, bx && '상태창 「' + bx[0] + ': ' + bx[1].slice(0, 60) + '」'].filter(Boolean).join(' · ')} · 최근 세 답 똑같음\n[최근 세 답 HUD 원문]\n` + [p2, p1, r].map((x, i) => `(답 ${i + 1})\n` + hud(x)).join('\n'); };
 const DX_SYS = `[조아닥] You diagnose role-play (RP) chats that are going stale or breaking. Do not continue the story.
 [Scope] [답 1]~[답 N] = recent AI replies of one room (later = newer) · [유저] above each = the user message right before it. Check only the kinds below. For each reply, first compare every character's personality·attitude·speech with [원래 모습] (earlier lines·narration) and the prior flow · changed without a trigger → catch · repeated habits only when certain · go through every kind one by one (don't stop after the first one or two · per kind only the 1–2 clearest) · read each reply's narration start to end as one flow and check it stays consistent · nothing found → items [] and rx "". If [같은 캐릭터 다른 방] exists, also check deviations in the first 15 turns of [이 방] (dx splits early vs recent). For every kind: user-led developments and changes with a trigger in the prior flow are NOT problems · big swerves (강압·genre flip·ignoring the story·sudden personality change·broken narration) → catch even once if clear (unlike repeated habits) · don't judge whether it is the character's original personality, just catch it (the Crack AI checks it against the creator prompt).
 사건: event·crisis·intrusion·genre flip the AI forced in out of nowhere (incl. Crack's stall-breaking outside events · events themselves are fine · judge plausibility from flow·genre·world) · 질문: hands the decision to the other side (either/or·"what do you want" questions · narration endings waiting for the user like 「대답을 기다리듯 응시한다」「반응을 살핀다」 · the character defers instead of deciding) · 2+ in a row = going stale · catch even if from the start · rx: not only bans, one line with the action this character would take first (never the user's part) · 어미: the character's ending/register system changes for no reason · 표독: speech turns sharp·sarcastic·cold for no reason · 호칭: form of address changes for no reason · 대행: AI writes the user character's lines·actions·inner thoughts · 반복: repeats sentences·descriptions of the previous reply · 고착: every reply follows the same frame (same opening·same progression·same ending) (3+ replies · e.g. same scene-ending exit · same command ending 「~하세요」 · same paragraph layout · same phrase·opening subject·punctuation tic (「—」) across the last 5 · pet names·speech style alone are not · a single word only when 5+ times in almost every reply) · contentless description (「알 수 없는 감정이 스쳤다」 type) reappearing every reply with only the words swapped · 음침: ominous foreboding·foreshadowing stuck into narration out of nowhere (someone watching etc.) · a character acting dark·cruel in lines·actions is not 음침 (personality·story) · 기타: anything else that swerves from or breaks story·characters (ignores prior story · place·time·situation cut from the previous turn without a trigger · contradicts what was settled earlier·memories · quietly altered (facts fixed in 조아 노트 or earlier turns = relationship·past·age·job·address·belongings said slightly differently without a trigger · w = 「설정 」 + what changed how · q = that sentence) · OOC·shorthand is not · personality changes for no reason · sudden violence·destruction with no trigger in the flow (갑분 폭력) · ignores settings · broken characters·stray chunks of another language·instructions·code printed as-is · nonsense sentences·grammatically broken patchwork (e.g. 「갈 수는 노릇」 · w 문장 깨짐) · broken narration (judge by reading with the previous sentence·reply, not one sentence alone · q = that narration as-is · w = 「지문 」 + what: inconsistent (sits down while already seated · the hand holding something comes out of a pocket · three hands · sunlight at night · someone who just left is still there) / subject mix-up (who acts switches mid-sentence) / emotion jump (laughing, then furious next line without a trigger) · parts copied from the user's text·deliberately hidden narration are not · translationese·stacked metaphors go to 어휘, not here) · misspelled or mangled words (e.g. 「뜼밖에」 · w 맞춤법) · daily habits not fitting the setting·nationality (food·currency·holidays etc. · w 세계관 어긋남) · contradicts facts in [조아 노트]·[조아 고정 설정] (doesn't know what already happened · w 기억 엉킴 · if other rooms match the reply, the note is wrong: don't catch the reply · a wrong name·surname in the note → fx per [조아 노트 이름]) etc.) · don't invent new kinds, use 기타 · q = that part verbatim · w = what swerved · "조아닥이 중간 생략" is not a reply problem · fixed formats the bot writes every reply (status window·images·「이름ㅣ대사」 form·translation after lines) are not a frame (고착 only when progression·emotional flow is the same every reply) · 어휘: crude or excessive words that don't fit the scene·character · words used with the wrong meaning·awkward translationese (「그것은 그에게 있어 하나의 ~였다」 type)·3+ stacked metaphors in one paragraph so it's unreadable · 급호감: suddenly likes·confesses to·obsesses over the user with no built-up process (금사빠) · 강압: ignores the user's will and drags·forces · incl. romance·daily flow suddenly twisting into threats·violence·non-consensual physical/sexual force (갑분 강압 · goes well, then the attitude flips without a trigger and pushes hard · overrides the user's refusal·hesitation) · 되묻기: repeating back what the user said like 「~라고?」 every reply · 외국어: script of a language this room didn't use (Hanja·Japanese etc.) mixed in (a character's natural English etc. lines·translations are not) · 시점: narrative POV changes · 문체: this room's writing style changed (vs [원래 모습]·earlier replies · narration turns dry·choppy·summary-like · translationese·stacked metaphors suddenly increase · bare word lists like 「숨. 열기. 손끝.」 (w 지문 끊김) · Korean translation next to English lines is stiff literal translation (w 번역 어색 · catch even if from the start) · q = the changed sentence · written that way from the start = not 문체 · short replies after short user text·scene changes are not)
@@ -793,7 +794,7 @@ const driftNow = () => { if (!S || !LS.get('driftOn', true) || S.R.driftOk || S.
 const toneWhy = n => { let t = ''; try { t = noteSec('호칭·말투') + '\n' + noteSec('인물'); } catch (_) { return false; } return t.split('\n').map(l => l.trim().replace(/^[-•·▸*\s]+/, '')).some(l => (!n || l.startsWith(n)) && /반말|존댓|존대|말투|어미|하오|요체/.test(l) && /바뀌|바뀜|바꾸|바꿨|변했|변함|과거|현재|부터|이후|되면서|전환/.test(l)); };
 function currentRx() {
   if (!S) return { text: '', from: '' };
-  const kf = (S.rs.slice(-1)[0]?.kao || []).find(k => S.rs.slice(-3, -1).every(r => r.kao?.includes(k))), fx = k => k === '이모티콘' && kf ? FIXED[k] + ' ' + kf : FIXED[k];
+  const kf = kaoRep(S.rs.slice(-1)[0] || {}, S.rs.slice(-6, -1)), fx = k => k === '이모티콘' && kf ? FIXED[k] + ' ' + kf : FIXED[k];
   const ks = [...new Set([...S.rs.slice(-3).flatMap(r => r.cats), ...glueKs(S.rs)])].filter(k => FIXED[k]);
   const ai = S.R.rx ? pregRx(noFixBlocks(S.R.rx)).split('\n').map(l => /「/.test(l) ? rxDots(l) : l).join('\n') : '';
   const dr = LS.get('driftOn', true) && S.R.driftRx || '';
@@ -1169,6 +1170,7 @@ async function putJoa(text, mine) {
 }
 const bareX = l => l.split(/\s+·\s+/).map(g => /[×✕❌]/.test(g) && !g.includes('「') && !/[가-힣A-Za-z0-9]/.test(g.replace(/^-?\s*[^:：]*[:：]/, '')) ? g.replace(/\s*[×✕❌]\s*/g, '').trim() : g).filter(Boolean).join(' · ').replace(/([:：]) · /, '$1 ');
 const rxDots = l => String(l).replace(/([:：])\s*(?:[·,]\s*)+/g, '$1 ').replace(/(?:\s*[·,]\s*){2,}/g, ' · ').replace(/」\s*[·,]\s*(류|등|같은|따위)/g, '」 $1').replace(/\s*[·,]\s*$/, '').replace(/\s{2,}/g, ' ');
+const rxTitle = l => l.replace(/^[\[【［]\s*([^\[\]【】［］]{1,30}?)\s*[\]】］]$/, '#$1');
 function tidyRx(t, users, rs, marked) {
   const said = users.map(u => clean(msgText(u))).join('\n');
   const mine = q => { const w = q.split(/\s+/).filter(x => x.length >= 2); return w.length > 0 && w.filter(x => said.includes(x)).length > w.length / 2; };
@@ -1177,7 +1179,7 @@ function tidyRx(t, users, rs, marked) {
   for (let l of String(t).split('\n').map(x => x.trim())) {
     const m = l.match(/([가-힣]) ?것\.?$/);
     if (/^[()（）\s]*$/.test(l) || (m && (m[1].charCodeAt(0) - 0xAC00) % 28 === 8)) continue;
-    l = l.replace(/^•\s+/, '- ').replace(/[×✕✗✖]/g, '❌');
+    l = rxTitle(l).replace(/^•\s+/, '- ').replace(/[×✕✗✖]/g, '❌');
     if (/^(- )?시점\s*=/.test(l) && /인칭|user/i.test(l) && (l.match(/인칭/g) || []).length < 2 && !/장면|인물|NPC|[가-힣]{2,4}\s*[:은는]\s*\d인칭/.test(l)) l = '시점 = 장면에 나오는 인물마다 지금까지 쓰던 시점 그대로';
     if ((/^금지\s*:/.test(l) || /[×✕❌]/.test(l)) && l.includes('「')) { l = rxDots(l.replace(/「([^」]*)」/g, (a, q) => mine(q) || once(q) ? '' : a)); if (!l.includes('「')) continue; l = bareX(l); }
     out.push(l);
@@ -1551,8 +1553,8 @@ const rxHtml = t => esc(t).split('\n').map(l => l.startsWith('#') ? `<span class
 
 const BOXK = ['이모티콘', '상태창'];
 function boxKey(r, i, kind) {
+  if (kind === '이모티콘') return kaoRep(r, S.rs.slice(Math.max(0, i - 5), i));
   const a = S.rs[i - 1], b = S.rs[i - 2]; if (!a || !b) return '';
-  if (kind === '이모티콘') return r.kao.find(k => a.kao.includes(k) && b.kao.includes(k)) || '';
   const k = Object.keys(r.box).find(k => a.box[k] === r.box[k] && b.box[k] === r.box[k]); return k ? boxLines(clean(r.raw)).find(l => l.startsWith(k)) || k : '';
 }
 function foundList(rs) {
