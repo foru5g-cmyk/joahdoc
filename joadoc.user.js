@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.296
+// @version      0.3.297
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -18,7 +18,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.296', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.297', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -121,6 +121,7 @@ const DUP_OK = /^(천천|조금|점점|아주|너무|계속|자꾸|살짝|제발
 const dupWord = t => { const u = unQ(String(t).replace(/```[\s\S]*?```/g, '')); for (const x of u.matchAll(/(?<![가-힣])([가-힣]{2,4}) \1(?![가-힣])/g)) if (!/[히게이리다요야네죠아어오]$/.test(x[1]) && !DUP_OK.test(x[1]) && !/^\s*[▸▶•·\-—>\[［【#]/.test(u.slice(u.lastIndexOf('\n', x.index) + 1))) return x[0]; return ''; };
 const truncEnd = b => { const t = String(b).replace(/```[\s\S]*?```/g, '').trim().replace(/[*_~\s"”」』❞)）]+$/, ''), L = t.split('\n').pop(); if (L.trim().length < 20 || /[｜|［\[\]【】#※>•·:：→]|^\s*-|[\u{1F300}-\u{1FAFF}☀-➿]/u.test(L)) return '';  return t.length > 200 && /[가-힣]$/.test(t) && !/[다요까지네죠라어아야게고나니래데걸군며서듯음함냐자오소세랴해봐줘와워져써돼쳐든만]$/.test(t) ? t.slice(-16) : ''; };
 const unQ = t => String(t).replace(/["“「『][^"”」』\n]*["”」』]/g, ' ');
+const engIn = t => String(t).replace(/```[\s\S]*?```/g, '').split('\n').some(l => { const u = unQ(l).replace(/[(（][^)）\n]*[)）]/g, ' '), k = (u.match(/[가-힣]+/g) || []).length, e = (u.match(/[A-Za-z]+/g) || []).length; return k > e && /[가-힣]\s?[a-z]{3,}(?![A-Za-z])|(?<![A-Za-z])[a-z]{3,}\s?(?:으로|로|를|을|에서|에|이|가|은|는|의|와|과|도|만|까지)?\s?[가-힣]/.test(u); });
 const hanjaOk = t => String(t).replace(/[(（][一-鿿\s·,]+[)）]/g, '').replace(/(?<=[가-힣])ー/g, '').replace(/[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]/g, '');
 const foreignIn = t => { t = hanjaOk(t); return RE_MIX.test(t) || RE_RUN.test(unQ(t)); };
 const RE_FOREIGN = new RegExp(`[가-힣][${FX}]|[${FX}][가-힣]|[${FX}]{2,}`);
@@ -178,7 +179,7 @@ function baseOf(rs) {
   const rate = f => rs.filter(f).length / rs.length;
   return {
     사건: rate(r => r.ss.some(s => RE_EVENT.test(s))), 음침: rate(r => r.ss.some(s => RE_GLOOM.test(s))),
-    어미: rate(r => haoIn(r.b)), 사극: rate(r => RE_SAGEUK.test(r.b)), 외국어: rate(r => foreignIn(r.b)), 질문: rate(r => endsQ(r.ss[r.ss.length - 1] || '')),
+    어미: rate(r => haoIn(r.b)), 사극: rate(r => RE_SAGEUK.test(r.b)), 외국어: rate(r => foreignIn(r.b)), 영단어: rate(r => engIn(r.b)), 질문: rate(r => endsQ(r.ss[r.ss.length - 1] || '')),
     시점: rs.reduce((a, r) => a + fpN(r.b), 0) / rs.length, 시점max: Math.max(0, ...rs.map(r => fpN(r.b))),
     ital: rate(r => hasItal(r)), trans: rate(r => hasTrans(r)), eng: rs.reduce((a, r) => a + engRate(r.b), 0) / rs.length, emo: rate(r => EMO_RE.test(r.b)), inner: rate(r => INNER_RE.test(narr(r.b))), hud: rate(r => boxLines(clean(r.raw || r.b)).length >= 2), body: rate(r => bodyN(r) >= 6 && !SEX_RE.test(String(r.b))),
     nlen: rs.reduce((a, r) => a + narr(r.b).replace(/\s/g, '').length, 0) / rs.length,
@@ -186,13 +187,16 @@ function baseOf(rs) {
     box: (() => { const c = {}; for (const r of rs) for (const [k, v] of Object.entries(r.box)) (c[k] ||= []).push(v); const o = {}; for (const [k, vs] of Object.entries(c)) if (vs.length >= 5) o[k] = vs.slice(1).filter((v, i) => v !== vs[i]).length / (vs.length - 1); return o; })(),
   };
 }
-function judge(r, prev, prev2, base, all) {
+const phr = r => r._ph || (r._ph = new Set((() => { const out = []; for (const l of String(r.b).replace(/```[\s\S]*?```/g, '').split('\n')) { if (/^\s*[^가-힣A-Za-z\s"“「『*]/.test(l) || /[가-힣]{1,6}\s*[:：]/.test(l)) continue; const w = unQ(l).replace(/[(（][^)）\n]*[)）]/g, ' ').match(/[가-힣]{2,}/g) || []; for (let i = 0; i + 2 < w.length; i++) out.push(w[i] + ' ' + w[i + 1] + ' ' + w[i + 2]); } return out; })()));
+const stuckPhrase = (r, near) => { if (near.length < 3) return ''; for (const x of phr(r)) if (near.filter(n => phr(n).has(x)).length >= 3) return x; return ''; };
+function judge(r, prev, prev2, base, all, near = []) {
   const out = [], last = r.ss[r.ss.length - 1] || '';
   const endOf = x => x ? x.ss[x.ss.length - 1] || '' : '', pick = x => endsQ(endOf(x)) && RE_PICK.test(endOf(x));
   if (endsQ(last) && ((pick(r) && (pick(prev) || pick(prev2))) || (prev && endsQ(endOf(prev)) && (!base || base.질문 < 0.8)))) out.push('질문');
   if (base && base.어미 < 0.1 && base.사극 < 0.2 && haoIn(r.b)) out.push('어미');
   if (prev) { const a = new Set(prev.ss.filter(s => s.length > 8)), b = r.ss.filter(s => s.length > 8); if (b.length >= 3 && b.filter(s => a.has(s)).length / b.length >= 0.45) out.push('반복'); }
-  if (base && base.외국어 < 0.1 && foreignIn(r.b)) out.push('외국어');
+  if (stuckPhrase(r, near) && !out.includes('고착')) out.push('고착');
+  if (base && ((base.외국어 < 0.1 && foreignIn(r.b)) || (base.영단어 < 0.1 && engIn(r.b)))) out.push('외국어');
   if (dupWord(r.b) && !out.includes('외국어')) out.push('외국어');
   if (typoWord(r.b, r.u)) out.push('오타');
   if (fragRun(narr(r.b)) && !out.includes('문체')) out.push('문체');
@@ -256,7 +260,7 @@ function toRs(list) {
     return { id: m._id, m: m.crackerModel || '', raw, ...p, pro: !!m.isPrologue, u: uOf.get(m._id) || '', ooc: oOf.has(m._id) || META_RE.test(raw), t: /^[0-9a-f]{24}$/.test(m._id) ? parseInt(m._id.slice(0, 8), 16) * 1000 : 0 }; });
   const base = baseOf(rs.slice(-35, -5).filter(r => !r.ooc));
   const bases = {}, baseAt = i => { const c = Math.floor(i / 10); if (!(c in bases)) bases[c] = c * 10 < 12 ? null : baseOf(rs.slice(Math.max(0, c * 10 - 30), c * 10).filter(r => !r.ooc)); return bases[c]; };
-  rs.forEach((r, i) => { r.cats = rs.length < WARM || r.ooc ? [] : judge(r, rs[i - 1], rs[i - 2], baseAt(i), base); });
+  rs.forEach((r, i) => { r.cats = rs.length < WARM || r.ooc ? [] : judge(r, rs[i - 1], rs[i - 2], baseAt(i), base, rs.slice(Math.max(0, i - 5), i)); });
   return { rs, rerolled, base };
 }
 let sibBusy = false;
@@ -555,7 +559,7 @@ const provNow = () => { const v = LS.get('prov', ''); if (PROVS[v]) return v; re
 const keyNow0 = () => { const pv = provNow(); if (pv === 'sub') return 'sub'; return String(LS.get(PROVS[pv][1], '') || (pv === 'vertex' && /^AQ\./.test(String(LS.get('key', ''))) ? LS.get('key', '') : '')).trim(); };
 const keyNow = () => { const k = keyNow0(); return provNow() === 'firebase' && !String(LS.get('fproj', '')).trim() ? '' : k; };
 const modelsNow = () => PROV_MODELS[provNow()] || OWN_MODELS;
-const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash'], ['gemini-4-hydrogen', '4 Hydrogen']];
+const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite · 추천'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash'], ['gemini-4-hydrogen', '4 Hydrogen']];
 const OWN_PRICE = { 'gemini-3.5-flash-lite': [0.3, 2.5], 'gemini-3.1-flash-lite': [0.25, 1.5], 'gemini-3.8-flash': [0.75, 3.75], 'gemini-3.7-flash': [0.75, 3.75], 'gemini-4-hydrogen': [1.5, 7.5], 'gemini-4-neon': [3, 15] };
 const aiModelNow = () => { const ms = modelsNow(), want = LS.get('aiModel:' + provNow(), '') || LS.get('aiModel', ''); return ms.some(x => x[0] === want) ? want : ms[0][0]; };
 let fbTok = { id: '', t: '', exp: 0 };
@@ -748,8 +752,7 @@ async function diagnose(why) {
 function maybeDiagnose() {
   if (!S || aiMode() !== 'auto' || !rxOn || aiBusy || S.rs.length < (peerProf().length ? 5 : WARM)) return;
   const R = S.R, ids = S.rs.map(r => r.id), at = ids.indexOf(R.diagAt), fresh = at >= 0 ? ids.length - 1 - at : R.diagPos ? Math.max(0, ids.length - R.diagPos) : ids.length;
-  const hot = S.rs.slice(-1)[0]?.cats.length > 0;
-  const flag = fresh > 0 && S.rs.slice(-fresh).some(r => r.cats?.length); if ((fresh >= 6 && flag) || (hot && fresh >= 1 && !R.diag) || (R.waitSwerve && fresh >= 1)) diagnose('auto');
+  const hot = S.rs.slice(-1)[0]?.cats.length > 0; if (fresh >= 6 || (hot && fresh >= 1 && !R.diag) || (R.waitSwerve && fresh >= 1)) diagnose('auto');
 }
 
 const FIXED = {
