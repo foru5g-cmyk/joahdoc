@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.297
+// @version      0.3.298
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -18,7 +18,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.297', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.298', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1183,7 +1183,7 @@ function tidyRx(t, users, rs, marked) {
     out.push(l);
   }
   const un = [...new Set([S?.R?.names?.user, ...notePcs(S?.note || ''), ...LS.get('myNames', [])].filter(n => n && String(n).length >= 2))];
-  return un.reduce((a, n) => a.replace(new RegExp('(?<![가-힣])' + String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=(?:은|는|이|가|을|를|의|에게|한테|와|과|도|만|야|아|씨|님)?(?![가-힣]))', 'g'), '유저'), dropBare(out.slice(0, 8).join('\n')));
+  return un.reduce((a, n) => a.replace(new RegExp('(?<![가-힣])' + String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=(?:은|는|이|가|을|를|의|에게|한테|와|과|도|만|야|아|씨|님)?(?![가-힣]))', 'g'), '{{user}}'), dropBare(out.slice(0, 8).join('\n')));
 }
 const DOC_RE = /\[ \]\(# "MEMO_DOC ([^"\n]*)"\)/;
 function syncRx(R, users, all = []) {
