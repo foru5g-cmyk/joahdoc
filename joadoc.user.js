@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.298
+// @version      0.3.299
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -18,7 +18,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.298', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.299', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1824,10 +1824,11 @@ function shareHtml() {
 <div class="jnote">인물 이름은 {{char}}, 유저 이름은 {{user}}로 바뀌어요 · 「어떤 때」 한 줄·처방전·모델·숫자만 올라가요 · 이름이 남아 있으면 고치거나 올리지 마세요</div>`;
 }
 function perKind() {
-  const m = aiModelNow(), by = {}; for (const o of Object.values(LS.get('spend', {}))) for (const c of o.c || []) if ((c[8] || o.m) === m && c[1] !== '연결 확인') (by[c[1]] ||= []).push(c[2]);
-  const ks = Object.entries(by).map(([k, a]) => [k, a.reduce((x, y) => x + y, 0) / a.length]).sort((a, b) => b[1] - a[1]); if (!ks.length) return '';
+  const m = aiModelNow(), by = {}; const sp = LS.get('spend', {}); for (const d of Object.keys(sp).sort()) for (const c of sp[d].c || []) if ((c[8] || sp[d].m) === m && c[1] !== '연결 확인') (by[c[1]] ||= []).push(c[2]);
+  const ks = Object.entries(by).map(([k, a]) => [k, Math.min(...a.slice(-10)), Math.max(...a.slice(-10))]).sort((a, b) => (b[0] === '진단') - (a[0] === '진단') || b[1] - a[1]); if (!ks.length) return '';
   const w = x => x < 1 ? '1원 미만' : Math.round(x) + '원';
-  return `<p class="small" style="margin:6px 0 0">한 번에 · ${ks.map(([k, v]) => k + ' ' + w(v)).join(' + ')}${ks.length > 1 ? ' = ' + w(ks.reduce((x, [, v]) => x + v, 0)) : ''}</p>`;
+  const r = (lo, hi) => Math.round(lo) === Math.round(hi) || hi < 1 ? w(hi) : (lo < 1 ? 1 : Math.round(lo)) + '~' + w(hi);
+  return `<p class="small" style="margin:6px 0 0">예상 한 번에 · ${ks.map(([k, lo, hi]) => k + ' ' + r(lo, hi)).join(' · ')}</p>`;
 }
 function setHtml() {
   const mode = aiMode(), pv = provNow(), own = keyNow(), m = aiModelNow();
