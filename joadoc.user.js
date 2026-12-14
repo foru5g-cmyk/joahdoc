@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.284
+// @version      0.3.285
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -18,7 +18,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.284', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.285', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -589,11 +589,13 @@ async function askAI(system, input) {
   if (pv === 'firebase') { const proj = String(LS.get('fproj', '')).trim(), app = String(LS.get('fapp', '')).trim(), dbg = String(LS.get('fdbg', '')).trim();
     if (app && dbg) { if (fbTok.id !== proj + app + dbg || Date.now() > fbTok.exp) { const t = await fetch(`https://content-firebaseappcheck.googleapis.com/v1/projects/${encodeURIComponent(proj)}/apps/${encodeURIComponent(app)}:exchangeDebugToken?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ debugToken: dbg }) }); const tj = await t.json().catch(() => null); if (!t.ok || !tj?.token) throw new Error('App Check 토큰 교환 실패 ' + t.status); fbTok = { id: proj + app + dbg, t: tj.token, exp: Date.now() + 50 * 60e3 }; } fbH = { 'X-Firebase-AppCheck': fbTok.t }; } }
   const vx = pv === 'vertex';
-  const call = think => fetch(pv === 'firebase' ? `https://firebasevertexai.googleapis.com/v1beta/projects/${encodeURIComponent(String(LS.get('fproj', '')).trim())}/locations/global/publishers/google/models/${m}:${think ? 'streamGenerateContent?alt=sse' : 'generateContent'}` : vx ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:${think ? 'streamGenerateContent?alt=sse' : 'generateContent'}` : `https://generativelanguage.googleapis.com/v1beta/models/${m}:${think ? 'streamGenerateContent?alt=sse' : 'generateContent'}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key, ...fbH },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 65536, ...(think && /^gemini-(3|4)/.test(m) ? { thinkingConfig: { thinkingLevel: 'low', includeThoughts: true } } : {}) }  ,
+  const lvNow = () => LS.get('thinkLv:' + m, 'minimal'), call = (think, lv = lvNow()) => fetch(pv === 'firebase' ? `https://firebasevertexai.googleapis.com/v1beta/projects/${encodeURIComponent(String(LS.get('fproj', '')).trim())}/locations/global/publishers/google/models/${m}:${think ? 'streamGenerateContent?alt=sse' : 'generateContent'}` : vx ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:${think ? 'streamGenerateContent?alt=sse' : 'generateContent'}` : `https://generativelanguage.googleapis.com/v1beta/models/${m}:${think ? 'streamGenerateContent?alt=sse' : 'generateContent'}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key, ...fbH },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: input }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 65536, ...(/^gemini-(3|4)/.test(m) ? { thinkingConfig: { thinkingLevel: lv } } : {}) }  ,
       safetySettings: ['HARASSMENT', 'HATE_SPEECH', 'SEXUALLY_EXPLICIT', 'DANGEROUS_CONTENT'].map(c => ({ category: 'HARM_CATEGORY_' + c, threshold: 'BLOCK_NONE' })) }) });
-  let j = null, r = await call(true).catch(() => null);
-  if (r && r.ok) { const raw = await r.text().catch(() => ''); j = { candidates: [{ content: { parts: [] } }] }; for (const l of raw.split(/\r?\n/)) { if (!l.startsWith('data:')) continue; let x = null; try { x = JSON.parse(l.slice(5)); } catch (_) { continue; } const c = x.candidates?.[0]; for (const p of c?.content?.parts || []) j.candidates[0].content.parts.push(p); if (c?.finishReason) j.candidates[0].finishReason = c.finishReason; if (x.usageMetadata) j.usageMetadata = x.usageMetadata; if (x.promptFeedback) j.promptFeedback = x.promptFeedback; } if (!j.candidates[0].finishReason && !j.promptFeedback) j = null; }
+  let j = null, pu = null, r = await call(true).catch(() => null);
+  if (r && r.status === 400 && lvNow() === 'minimal') { const r2 = await call(true, 'low').catch(() => null); if (r2 && r2.ok) LS.set('thinkLv:' + m, 'low'); if (r2) r = r2; }
+  if (r && r.ok) { const raw = await r.text().catch(() => ''); j = { candidates: [{ content: { parts: [] } }] }; for (const l of raw.split(/\r?\n/)) { if (!l.startsWith('data:')) continue; let x = null; try { x = JSON.parse(l.slice(5)); } catch (_) { continue; } const c = x.candidates?.[0]; for (const p of c?.content?.parts || []) j.candidates[0].content.parts.push(p); if (c?.finishReason) j.candidates[0].finishReason = c.finishReason; if (x.usageMetadata) j.usageMetadata = x.usageMetadata; if (x.promptFeedback) j.promptFeedback = x.promptFeedback; } if (!j.candidates[0].finishReason && !j.promptFeedback) { pu = j.usageMetadata; j = null; } }
+  if (pu) spend(system, pu);
   if (!j) { r = await call(false); j = await r.json().catch(() => null); if (!r.ok) throw bad(r.status, j?.error?.message); }
   spend(system, j?.usageMetadata);
   const text = (j?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
