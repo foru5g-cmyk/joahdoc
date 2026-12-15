@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.302
+// @version      0.3.303
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -18,7 +18,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.302', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.303', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -640,6 +640,8 @@ const noteSec = name => ((S.note.match(new RegExp('■\\s*' + name + '[^\\n]*\\n
 const fixedList = () => fixedNote().split(/\n(?=\s*▸)/).map(t => t.trim()).filter(t => t.startsWith('▸')).map(t => ({ h: t.split('\n')[0].replace(/^▸\s*/, '').trim(), t })).slice(0, 12);
 const fixedNote = () => { const m = [...String(S?.note || '').matchAll(/■\s*고정 설정[^\n]*\n([\s\S]*?)(?=\n\s*■|$)/g)]; return m.length ? m[m.length - 1][1].trim().slice(0, 1200) : ''; };
 const dxSys = t => { const has = { fix: /\[조아 고정 설정/.test(t), sib: /\[같은 캐릭터 다른 방|\[랙시들 방 인물별 평균 모습|\[방 비교 판정/.test(t), hab: /\[랙시들 방 인물별 평균 모습|\[조아 노트|\[버릇 확인 기록/.test(t), mark: /\[사용자가 거슬려 한 문장\]/.test(t), rx: /\[지금 처방전\]/.test(t) }; return DX_SYS.replace(/⟦(\w+)⟧([\s\S]*?)⟦\/\1⟧/g, (m, k, x) => has[k] ? x : ''); };
+const DX_KEEP = ['[유저 설정', '[조아 고정 설정', '[제작자 프롬 단서', '[버릇 확인 기록', '[캐릭터 프롬 확인 기록', '[조아 노트에서 틀렸다고', '[유저 캐릭터 ·', '[조아 노트에 정리된 호칭', '[조아 노트 · 호칭·말투'], DX_SLOW = ['[조아 노트 · 관계·서사', '[틀린 기록', '[조아메모리 임신', '[랙시들 방 인물별', '[인물별 평균 모습', '[같은 캐릭터 다른 방'];
+const dxRank = p => p.startsWith('[모델]') ? 0 : DX_KEEP.some(h => p.startsWith(h)) ? 1 : DX_SLOW.some(h => p.startsWith(h)) ? 2 : /^\[(유저\]|답 )/.test(p) ? 4 : 3;
 function dxInput() {
   const rs = S.rs, story6 = rs.filter(r => !r.ooc), recent = (story6.length ? story6 : rs).slice(-6), early = rs.slice(0, -8);
   const early1 = early.filter(r => !r.ooc), cn = S.R.names?.chars || [];
@@ -692,7 +694,7 @@ function dxInput() {
   const seenI = recent.findIndex(r => r.id === S.R.diagAt);
   recent.forEach((r, i) => { const u = userBefore(r.id), cap = i <= seenI ? 1200 : 5000; parts.push((u ? '[유저]\n' + u + '\n' : '') + `[답 ${i + 1} · ${turnOf(r)}]\n` + codeOf(r) + (r.b.length > cap ? r.b.slice(0, cap / 2) + '\n…(조아닥이 중간 생략' + (cap < 5000 ? ' · 지난 진단에서 본 답' : '') + ')…\n' + r.b.slice(-cap / 2) : r.b) ); });
   dxSz = Object.entries(parts.reduce((a, p) => { const k = /^\[(유저\]|답 )/.test(p) ? '최근 답' : (p.match(/^\[([^\]·\n]{1,14})/) || [0, '기타'])[1].trim(); a[k] = (a[k] || 0) + p.length; return a; }, { 지시문: DX_SYS.length })).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => k + ' ' + Math.round(n / 100) / 10 + '천').join(' · ');
-  return { text: parts.join('\n\n'), recent };
+  return { text: parts.map((p, i) => [dxRank(p), i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).join('\n\n'), recent };
 }
 async function diagnose(why) {
   if (S && LS.get('driftOn', true) && !LS.get('first', {})[S.c]) firstRead(S.c).catch(() => {});
