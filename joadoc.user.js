@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.311
+// @version      0.3.312
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -18,7 +18,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.311', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.312', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -991,7 +991,8 @@ const profSig = (ps, pc) => 'w4' + ps.length.toString(36) + 'z' + hash('m6' + JS
 const cleanL = l => String(l).replace(/\s*\(제작자 프롬\)/g, '').trim(), bareL = l => cleanL(l).replace(/\s*\(\d+명\)/g, '').trim();
 const normL = l => { const b = bareL(l), c = (String(l).match(/\((\d+)명\)/) || [])[1]; return b ? b + (/제작자 프롬/.test(l) ? ' (제작자 프롬)' : '') + (c ? ' (' + c + '명)' : '') : ''; };
 const dedupL = a => { const out = []; for (const l of a.map(normL).filter(Boolean)) { const i = out.findIndex(z => bareL(z) === bareL(l)); if (i < 0) out.push(l); else if (/제작자 프롬/.test(l) && !/제작자 프롬/.test(out[i])) out[i] = normL(out[i].replace(/(\s*\(\d+명\))?$/, ' (제작자 프롬)$1')); } return out; };
-const PF_CUT = 1797307000000, pfDec = (pe, n, l, own) => { const b = bareL(l), pc = pe?.pc || {}, k = n + '|' + b, adm = pc[n + '|@관리|' + b]; if (adm) return Math.sign(adm); const v = k in pc ? pc[k] : Number(own) || 0, t = !(k in pc) ? 0 : pe?.pct ? pe.pct[k] || 0 : 1; return v >= 2 || (v >= 1 && t && t < PF_CUT) ? 1 : v <= -2 ? -1 : 0; };
+const pfN = new WeakMap(), pfNorm = pe => { if (!pe?.pc) return { pc: {}, pct: null }; let o = pfN.get(pe); if (o && o.src === pe.pc) return o; o = { src: pe.pc, pc: {}, pct: pe.pct ? {} : null }; for (const [k0, v] of Object.entries(pe.pc)) { const i = k0.indexOf('|'), k = k0.slice(0, i) + '|' + (k0.slice(i + 1).startsWith('@') ? k0.slice(i + 1, k0.indexOf('|', i + 1) + 1) + bareL(k0.slice(k0.indexOf('|', i + 1) + 1)) : bareL(k0.slice(i + 1))); o.pc[k] = (o.pc[k] || 0) + (Number(v) || 0); if (o.pct) o.pct[k] = Math.max(o.pct[k] || 0, pe.pct[k0] || 0); } pfN.set(pe, o); return o; };
+const PF_CUT = 1797307000000, pfDec = (pe, n, l, own) => { const b = bareL(l), N = pfNorm(pe), pc = N.pc, k = n + '|' + b, adm = pc[n + '|@관리|' + b]; if (adm) return Math.sign(adm); const v = k in pc ? pc[k] : Number(own) || 0, t = !(k in pc) ? 0 : N.pct ? N.pct[k] || 0 : 1; return v >= 2 || (v >= 1 && t && t < PF_CUT) ? 1 : v <= -2 ? -1 : 0; };
 const pcDone = pe => Object.fromEntries(Object.entries(pe?.pc || {}).filter(([k]) => { const i = k.indexOf('|'); return k.includes('@') || pfDec(pe, k.slice(0, i), k.slice(i + 1)) !== 0 || ((pe.pcn || {})[k] || 0) >= 3; }));
 const cleanMerged = m => (Array.isArray(m) ? m : []).map(x => ({ ...x, t: dedupL(Array.isArray(x.t) ? x.t : []) }));
 async function peerMerge(k) {
