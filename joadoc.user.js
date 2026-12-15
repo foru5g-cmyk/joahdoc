@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.309
+// @version      0.3.310
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -18,7 +18,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.309', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.310', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -989,10 +989,12 @@ const MERGE_SYS = `[조아닥] 같은 캐릭터를 롤플한 여러 랙시(기�
 [출력] JSON 하나만: {"who":[{"n":"인물","t":[{"x":"특징 한 줄","d":[기기 번호]}]}]}`;
 const profSig = (ps, pc) => 'w4' + ps.length.toString(36) + 'z' + hash('m6' + JSON.stringify(ps) + JSON.stringify(Object.entries(pc || {}).filter(([k, v]) => v && !/@인물확인/.test(k)).sort())); 
 const cleanL = l => String(l).replace(/\s*\(제작자 프롬\)/g, '').trim(), bareL = l => cleanL(l).replace(/\s*\(\d+명\)/g, '').trim();
-const cleanMerged = m => (Array.isArray(m) ? m : []).map(x => ({ ...x, t: (Array.isArray(x.t) ? x.t : []).map(cleanL).filter((l, i, a) => l && a.findIndex(z => bareL(z) === bareL(l)) === i) }));
+const normL = l => { const b = bareL(l), c = (String(l).match(/\((\d+)명\)/) || [])[1]; return b ? b + (/제작자 프롬/.test(l) ? ' (제작자 프롬)' : '') + (c ? ' (' + c + '명)' : '') : ''; };
+const dedupL = a => { const out = []; for (const l of a.map(normL).filter(Boolean)) { const i = out.findIndex(z => bareL(z) === bareL(l)); if (i < 0) out.push(l); else if (/제작자 프롬/.test(l) && !/제작자 프롬/.test(out[i])) out[i] = normL(out[i].replace(/(\s*\(\d+명\))?$/, ' (제작자 프롬)$1')); } return out; };
+const cleanMerged = m => (Array.isArray(m) ? m : []).map(x => ({ ...x, t: dedupL(Array.isArray(x.t) ? x.t : []) }));
 async function peerMerge(k) {
   const all = LS.get('peer', {}), pe = all[k], ps = pe?.profs || [];
-  if (Array.isArray(pe?.sm?.merged) && JSON.stringify(pe.sm.merged).includes('제작자 프롬') && !peerMerge.cleaned?.[k]) { (peerMerge.cleaned ||= {})[k] = 1; pe.sm.merged = cleanMerged(pe.sm.merged); if (pe.merged) pe.merged = cleanMerged(pe.merged); LS.set('peer', capObj(all, 30)); boardPost({ t: 'pmerge', m: 'prof', c: k, s: pe.sm.sig || pe.mSig || '', w: JSON.stringify(pe.sm.merged).slice(0, 8000) }); } const fl = LS.get('mergeFail', {})[k]; if (ps.length < PROF_MIN || peerMerge.on || (fl && Date.now() - fl.at < [10 * 60e3, 3600e3, 6 * 3600e3, 24 * 3600e3][Math.min(fl.n, 4) - 1])) return;
+  if (Array.isArray(pe?.sm?.merged) && JSON.stringify(cleanMerged(pe.sm.merged)) !== JSON.stringify(pe.sm.merged) && !peerMerge.cleaned?.[k]) { (peerMerge.cleaned ||= {})[k] = 1; pe.sm.merged = cleanMerged(pe.sm.merged); if (pe.merged) pe.merged = cleanMerged(pe.merged); LS.set('peer', capObj(all, 30)); boardPost({ t: 'pmerge', m: 'prof', c: k, s: pe.sm.sig || pe.mSig || '', w: JSON.stringify(pe.sm.merged).slice(0, 8000) }); } const fl = LS.get('mergeFail', {})[k]; if (ps.length < PROF_MIN || peerMerge.on || (fl && Date.now() - fl.at < [10 * 60e3, 3600e3, 6 * 3600e3, 24 * 3600e3][Math.min(fl.n, 4) - 1])) return;
   if (Array.isArray(pe.sm?.merged) && pe.sm.sig === profSig(ps, pe.pc) && JSON.stringify(pe.merged) !== JSON.stringify(pe.sm.merged)) { pe.merged = pe.sm.merged; pe.mSig = pe.sm.sig; LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; }
   if (pe.mSig === profSig(ps, pe.pc)) return;
   if (Array.isArray(pe.sm?.merged) && (pe.sm.sig === profSig(ps, pe.pc) || (String(pe.sm.sig).startsWith('w4') && (Date.now() - (pe.sm.at || 0) < 12 * 3600e3 || ps.length < 1.2 * (parseInt((String(pe.sm.sig).match(/^w4([0-9a-z]+)z/) || [])[1] || '0', 36) || 0))) )) { pe.merged = pe.sm.merged; pe.mSig = profSig(ps, pe.pc); LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; }
@@ -1002,7 +1004,7 @@ async function peerMerge(k) {
   const prevL = n => ((pe.sm?.merged || []).find(x => x.n === n)?.t || []).map(l => String(l).replace(/ \(\d+명\)$/, '').replace(/ \(제작자 프롬\)$/, '')).filter(Boolean), inp = names.map(n => `▸${n}\n` + (prevL(n).length ? '  앞서 합친 줄: ' + prevL(n).join(' / ') + '\n' : '') + ps.map((who, i) => (who.find(w => w[0] === n)?.[1] || []).map(l => `  기기${i + 1}: ${l}`).join('\n')).filter(Boolean).join('\n')).join('\n');
   peerMerge.on = 1; { const mf = LS.get('mergeFail', {}); mf[k] = { n: (mf[k]?.n || 0) + 1, at: Date.now() }; LS.set('mergeFail', capObj(mf, 30)); } if (open && view === 'peer') render();
   try { const known = [...(LS.get('clue', {})[charKey()] || []).map(x => x.w), ...Object.entries(pe.pc || {}).filter(([kk, v]) => v > 0 && !/@인물확인/.test(kk)).map(([kk]) => kk.replace('|', ' · ') + ' (맞음)'), ...Object.entries(pe.pc || {}).filter(([kk, v]) => v < 0 && !/@인물확인/.test(kk)).map(([kk]) => kk.replace('|', ' · ') + ' (어긋남 · 이 뜻으로 쓰지 않음)')].slice(0, 30); const o = jparse(await askAI(MERGE_SYS, (known.length ? '[제작자 프롬에 물어 확인된 것 · 합친 줄이 이와 어긋나면 고치거나 뺌 · 단서로만 쓰고 그대로 옮기지 않음]\n' + known.join('\n') + '\n\n' : '') + inp));  if (!Array.isArray(o?.who)) return;
-    { const mf = LS.get('mergeFail', {}); delete mf[k]; LS.set('mergeFail', mf); } const a2 = LS.get('peer', {}); if (!a2[k]) return; const old = a2[k].merged; a2[k].mSig = profSig(ps, pe.pc); a2[k].merged = o.who.map(x => ({ ...x, n: names.includes(x?.n) ? x.n : names.find(m => nearName(m, String(x?.n || '')) || partName(m, String(x?.n || '')) || partName(String(x?.n || ''), m)) })) .filter(x => x.n).map(x => ({ n: x.n, c: nd[x.n], t: (Array.isArray(x.t) ? x.t : []).map(y => ({ x: y?.x, c: new Set((Array.isArray(y?.d) ? y.d : []).map(Number).filter(i => ps[i - 1]?.some(w => w[0] === x.n && w[1].length))).size })).filter(y => y.x && (y.c >= Math.max(2, Math.ceil((nd[x.n] || 2) * 0.3)) || (/제작자 프롬/.test(y.x) && y.c >= 1))).sort((a, b) => b.c - a.c) .slice(0, 10).map(y => `${String(y.x).replace(/…$/, '').slice(0, 200)} (${y.c}명)`).concat((pe.sm?.merged || []).find(z => z.n === x.n)?.t || []).map(cleanL).filter((l, i, a) => a.findIndex(m => bareL(m) === bareL(l)) === i && !(((pe.pc || {})[x.n + '|' + bareL(l)] || 0) < 0)).slice(0, 10)   })).filter(x => x.t.length);
+    { const mf = LS.get('mergeFail', {}); delete mf[k]; LS.set('mergeFail', mf); } const a2 = LS.get('peer', {}); if (!a2[k]) return; const old = a2[k].merged; a2[k].mSig = profSig(ps, pe.pc); a2[k].merged = o.who.map(x => ({ ...x, n: names.includes(x?.n) ? x.n : names.find(m => nearName(m, String(x?.n || '')) || partName(m, String(x?.n || '')) || partName(String(x?.n || ''), m)) })) .filter(x => x.n).map(x => ({ n: x.n, c: nd[x.n], t: (Array.isArray(x.t) ? x.t : []).map(y => ({ x: y?.x, c: new Set((Array.isArray(y?.d) ? y.d : []).map(Number).filter(i => ps[i - 1]?.some(w => w[0] === x.n && w[1].length))).size })).filter(y => y.x && (y.c >= Math.max(2, Math.ceil((nd[x.n] || 2) * 0.3)) || (/제작자 프롬/.test(y.x) && y.c >= 1))).sort((a, b) => b.c - a.c) .slice(0, 10).map(y => `${String(y.x).replace(/…$/, '').slice(0, 200)} (${y.c}명)`).concat((pe.sm?.merged || []).find(z => z.n === x.n)?.t || []).map(normL).filter((l, i, a) => l && a.findIndex(m => bareL(m) === bareL(l)) === i && !(((pe.pc || {})[x.n + '|' + bareL(l)] || 0) < 0)).slice(0, 10)   })).filter(x => x.t.length);
     if (!a2[k].merged.length && old?.length) a2[k].merged = old; for (const x of pe.sm?.merged || []) if (a2[k].merged.length < 12 && !NOT_CHAR.test(String(x.n).trim()) && !a2[k].merged.some(y => y.n === x.n || nearName(y.n, x.n) || partName(y.n, x.n) || partName(x.n, y.n))) a2[k].merged.push(x); 
     LS.set('peer', capObj(a2, 30)); if (open && view === 'peer') render(); if (a2[k].merged.length) boardPost({ t: 'pmerge', m: 'prof', c: k, s: a2[k].mSig, w: JSON.stringify(a2[k].merged).slice(0, 8000) }); } catch (_) {} finally { peerMerge.on = 0; if (open && view === 'peer') render(); }
 }
