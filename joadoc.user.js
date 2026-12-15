@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.313
+// @version      0.3.314
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -18,7 +18,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.313', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.314', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -821,10 +821,11 @@ const HB = '@랙시버릇|';
 const habitVotes = (who, what) => { const pe = peek('peer', {})[peerKey()] || {}, pc = pe.pc || {}, pn = pe.pcn || {}; let s = 0, n = 0; for (const [k, v] of Object.entries(pc)) { if (!k.startsWith(who + '|' + HB)) continue; const l = k.slice((who + '|' + HB).length); if (l !== what && !askedLike(who, what, { [who + '|' + l]: 1 }, {})) continue; s += Number(v) || 0; n += Number(pn[k]) || 0; } return { s, n }; };
 const habitDec = k => { const v = (LS.get('habitDec', {})[charKey()] || {})[k] || (S?.R?.habit || {})[k]; if (v) return v; const i = k.indexOf('|'), t = habitVotes(k.slice(0, i), k.slice(i + 1)); return t.n >= 3 && t.s ? Math.sign(t.s) : 0; };
 const habitList = () => { const pe = peek('peer', {})[peerKey()] || {}, out = {}; for (const [k, v] of Object.entries(pe.pc || {})) { const i = k.indexOf('|' + HB); if (i > 0 && (Number(pe.pcn?.[k]) || 0) >= 3 && Number(v)) out[k.slice(0, i) + '|' + k.slice(i + 1 + HB.length)] = Math.sign(Number(v)); } Object.assign(out, LS.get('habitDec', {})[charKey()] || {}, S?.R?.habit || {}); return Object.entries(out).filter(([, v]) => v).slice(-12); };
+const joaNoteCnt = who => { const pc = peek('peer', {})[peerKey()]?.pc || {}, P = '@조아|@랙시조아|'; let c = 0; for (const [k, v] of Object.entries(pc)) { if (!k.startsWith(P)) continue; const n = k.slice(P.length); if (n === who || (n.length >= 2 && who.length >= 2 && (n.startsWith(who) || who.startsWith(n)))) c = Math.max(c, Number(v) || 0); } return c; };
 function habitPick(items, R) {
   if (!LS.get('admin', '') && (Date.now() - (R.hbAt || 0) < 12 * 3600e3 || S.rs.length - (R.hbN ?? -99) < 20)) return null;
   for (const it of items) { if (!it.h || it.hs === '랙시' || ['대행', '모순', '오타', '사건'].includes(it.k)) continue;
-    const i = it.h.indexOf('|'), who = it.h.slice(0, i), what = it.h.slice(i + 1); if (joaPreg() && PREG_BODY.test(what)) continue;
+    const i = it.h.indexOf('|'), who = it.h.slice(0, i), what = it.h.slice(i + 1); if (joaPreg() && PREG_BODY.test(what)) continue; if (joaNoteCnt(who) < 2) continue;
     if (habitDec(it.h) || Object.entries(LS.get('habitDec', {})[charKey()] || {}).some(([k, v]) => v < 0 && k.startsWith(who + '|')) || (R.hbAsked || []).some(k => k === it.h || (k.startsWith(who + '|') && askedLike(who, what, { [k]: 1 }, {})))) continue;
     R.hbAt = Date.now(); R.hbN = S.rs.length; R.hbAsked = [it.h, ...(R.hbAsked || [])].slice(0, 30);
     return { ids: [it.id], ks: [it.k], q: what, who, habit: it.hs === '노트' ? 'note' : 'none', hk: it.h, ans: [] }; }
