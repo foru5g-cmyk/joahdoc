@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.319
+// @version      0.3.320
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -18,7 +18,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.319', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.320', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -215,7 +215,6 @@ function judge(r, prev, prev2, base, all, near = [], k0 = []) {
   if (truncEnd(r.b)) out.push('끊김');
   if (base && ((base.ital >= 0.8 && !hasItal(r) && narr(clean(r.raw || r.b)).replace(/\s/g, '').length > 60) || (base.trans >= 0.8 && /["“][A-Za-z]/.test(clean(r.raw || r.b)) && !hasTrans(r)))) out.push('양식');
   if (base && prev && ((base.emo >= 0.8 && ![r, prev].some(x => EMO_RE.test(x.b))) || (base.inner >= 0.8 && ![r, prev].some(x => INNER_RE.test(narr(x.b)))) || (base.hud >= 0.8 && boxLines(clean(r.raw || r.b)).length < 2 && !out.includes('양식')))) out.push('양식');
-  if (base && base.body < 0.3 && prev && prev2 && [r, prev, prev2].every(x => bodyN(x) >= 6 && !SEX_RE.test(String(x.b)) && !SEX_RE.test(String(x.u || '')))) out.push('고착');
   if (base && base.시점 < 0.5 && base.시점max < 3 && fpN(r.b) >= 3) out.push('시점');
   if (prev && echoQ(r) && (echoQ(prev) || (prev2 && echoQ(prev2)))) out.push('되묻기');
   { const nb = r.b.replace(/!?\[[^\]\n]*\]\([^)\s]*\)|https?:\/\/\S+/g, ''), e = engRate(nb); if ((nb.replace(/\s/g, '').length > 80 && e > 0.8 && (!base || e > base.eng + 0.25)) || (r.b.length < 600 && REFUSE_RE.test(r.b) && (!base || base.eng < 0.5))) out.push('검열'); }
@@ -742,7 +741,7 @@ async function diagnose(why) {
     const big = it => HOLD_KINDS.includes(it.k) && (it.k !== '기타' || it.watch || /성격|서사|폭력|설정|캐붕|기억|이름/.test(it.w || '')) && !R.okc?.[it.id] && !(R.nok?.[it.id] || []).includes(it.k), lastId = recent[recent.length - 1].id;
     R.waitSwerve = ''; for (const it of items) if (big(it) && !/기억|이름/.test(it.w || '') && (it.id === lastId || it.watch) && !R.seenSwerve?.[it.id]) { it.wait = 1; R.waitSwerve = it.id; }
     R.seenSwerve = Object.fromEntries(items.filter(big).map(it => [it.id, 1]));
-    if (rx) { R.rxHeld = 0; if (!R.rx && R.dropped) { R.back = (R.back || 0) + 1; R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { if (R === S?.R) sendRxFx(3, true); R.rx = rx; R.rxAt = 0; R.rxSet = Date.now(); } } R.clean = 0; }
+    if (rx) { R.rxHeld = 0; if (!R.rx && R.dropped) { const same = items.find(it => (R.rxK || []).includes(it.k)); if (same) { R.back = (R.back || 0) + 1; R.backK = same.k; } R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { if (R === S?.R) sendRxFx(3, true); R.rx = rx; R.rxK = [...new Set(items.map(it => it.k))]; R.rxAt = 0; R.rxSet = Date.now(); } } R.clean = 0; }
     else if (R.rx && !R.rxPin && (R.quiet || ++R.clean >= 2 + 2 * Math.min(R.back || 0, 2))) { if (R === S?.R) sendRxFx(3, true); R.fxLast = fxOf(R, S.rs) || R.fxLast; R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; }
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
     const auto = LS.get('auto', {}); for (const it of items) { if (R.ok?.[it.id] || it.wait) continue; const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.s && !a.c.includes(it.k) && !R.nok?.[it.id]?.includes(it.k) && !R.amb?.[it.id]?.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
@@ -756,7 +755,7 @@ async function diagnose(why) {
     { const jd = sibAIv(S.c); if (jd?.v === '찐빠 의심' && R.diag.sib?.v !== '찐빠 의심' && (!jd.j?.length || jd.j.some(j => !j.a && S.rs.filter(r => !r.ooc).length - j.t < 30))) R.diag.sib = { ...(R.diag.sib || { same: '', diff: '', n: sibRooms().length }), v: '찐빠 의심', w: '방 전체 판정에서 튄 곳이 있어요 · ' + (jd.w0 || jd.w || '').slice(0, 150) }; }
     if (R.jjin && R.diag.sib && R.diag.sib.v !== '찐빠 의심') R.diag.sib = { ...R.diag.sib, v: '찐빠 의심', w: R.jjin.of ? `최근 ${R.jjin.of}답 중 ${R.jjin.n}답에 어긋남(${R.jjin.top}) · 턴마다 이어져요` : '턴마다 어긋남이 이어져요' };
     { const sw = items.find(it => big(it)); if (R.diag.sib?.v === '잘 뽑힘' && sw) R.diag.sib = { ...R.diag.sib, v: '무난', w: `최근 답에 ${sw.w || CATS[sw.k]}가 있어 지켜보는 중 · ` + (R.diag.sib.w || '') }; }
-    if (R.back >= 2 && R.diag.sib && R.diag.sib.v !== '찐빠 의심') R.diag.sib = { ...R.diag.sib, v: '찐빠 의심', w: `처방을 넣어도 같은 버릇이 ${R.back}번 되돌아왔어요 · ` + (R.diag.sib.w || '') };
+    if (R.back >= 2 && R.diag.sib && R.diag.sib.v !== '찐빠 의심') R.diag.sib = { ...R.diag.sib, v: '찐빠 의심', w: `처방을 넣어도 같은 버릇(${CATS[R.backK] || R.backK || '버릇'})이 ${R.back}번 되돌아왔어요 · ` + (R.diag.sib.w || '') };
     if (R.diag.sib && R.diag.sib !== oldSib) R.sibAt = recent[recent.length - 1].id;
     if (o.names && typeof o.names === 'object') R.names = { user: String(o.names.user || '').slice(0, 30), chars: (Array.isArray(o.names.chars) ? o.names.chars : []).map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 12) };
     LS.set('c:' + c, R);
