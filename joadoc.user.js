@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.323
+// @version      0.3.324
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -18,7 +18,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.323', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.324', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1040,7 +1040,7 @@ function peerProf(only) {
   const pe = peek('peer', {})[peerKey()] || {}, ps = pe.profs || []; if (ps.length < PROF_MIN) return [];
   if (!pe.merged && pe.sm?.merged) pe.merged = pe.sm.merged;
   if (pe.merged) pe.merged = cleanMerged(pe.merged);
-  if (pe.merged) { const hid = LS.get('pfHide', []), pcs = pe.pc || {}, key = (n, l) => n + '|' + String(l).replace(/ \(\d+명\)$/, ''), ps1 = oneName(ps, pcs), nm = [...new Set(ps1.flat().map(w => w[0]))]; const pa0 = peek('pfAsk', {})[peerKey()] || peek('pfAsk', {})[charKey()] || {}; return pe.merged.filter(x => !NOT_CHAR.test(String(x.n).trim()) && !((pcs[x.n + '|@인물확인'] || 0) <= -2) && !((pcs[x.n + '|@랙시확인'] || 0) <= -3)) .filter(x => !only || only.some(o => o.includes(x.n) || x.n.includes(o))).map((x, i) => ({ ...x, ...(ok => ({ okp: ok, amb: !ok && (joaNoteCnt(x.n) < 3 || (pcs[x.n + '|@인물확인'] ?? 1) <= 0) }))((pcs[x.n + '|@인물확인'] || 0) > 0 || pa0[x.n + '|@인물확인'] === 1), t: x.t.filter(l => !/유저/.test(l)  && !hid.includes(x.n + '|' + l) && pfDec(pe, x.n, l, pa0[key(x.n, l)]) >= 0).map(l => pfDec(pe, x.n, l, pa0[key(x.n, l)]) > 0 && !/제작자 프롬/.test(l) ? String(l).replace(/( \(\d+명\))?$/, ' (제작자 프롬)$1') : l).concat(Object.keys(pcs).filter(q => q.startsWith(x.n + '|') && !/\|@|유저/.test(q) && pfDec(pe, x.n, q.slice(x.n.length + 1)) > 0).map(q => q.slice(x.n.length + 1) + ' (제작자 프롬)')).filter((l, i, a) => a.findIndex(m => bareL(m) === bareL(l)) === i).slice(0, 10)  })).map(x => ({ ...x, t: [...x.t, ...kwAdd(x.n, x.t, ps1, nm)].slice(0, 10).map(fixEnd).map(l => /제작자 프롬/.test(l) && (n => n in pcs && pcs[n] <= 0 && !pcs[x.n + '|@관리|' + bareL(l)])(x.n + '|' + bareL(l)) ? cleanL(l) : l) })).filter(x => x.t.length).sort((a, b) => a.amb - b.amb || b.c - a.c).slice(0, 12); }
+  if (pe.merged) { const hid = LS.get('pfHide', []), pcs = pe.pc || {}, key = (n, l) => n + '|' + String(l).replace(/ \(\d+명\)$/, ''), ps1 = oneName(ps, pcs), nm = [...new Set(ps1.flat().map(w => w[0]))]; const pa0 = peek('pfAsk', {})[peerKey()] || peek('pfAsk', {})[charKey()] || {}; return pe.merged.filter(x => !NOT_CHAR.test(String(x.n).trim()) && !((pcs[x.n + '|@인물확인'] || 0) <= -2) && !((pcs[x.n + '|@랙시확인'] || 0) <= -3)) .filter(x => !only || only.some(o => o.includes(x.n) || x.n.includes(o))).map((x, i) => ({ ...x, ...(ok => ({ okp: ok, amb: !ok && (joaNoteCnt(x.n) < 3 || (pcs[x.n + '|@인물확인'] ?? 1) <= 0) }))((pcs[x.n + '|@인물확인'] || 0) > 0 || pa0[x.n + '|@인물확인'] === 1), t: x.t.filter(l => !/유저/.test(l)  && !hid.includes(x.n + '|' + l) && pfDec(pe, x.n, l, pa0[key(x.n, l)]) >= 0).map(l => pfDec(pe, x.n, l, pa0[key(x.n, l)]) > 0 && !/제작자 프롬/.test(l) ? String(l).replace(/( \(\d+명\))?$/, ' (제작자 프롬)$1') : l).concat(Object.keys(pcs).filter(q => q.startsWith(x.n + '|') && !/\|@|유저/.test(q) && pfDec(pe, x.n, q.slice(x.n.length + 1)) > 0).map(q => q.slice(x.n.length + 1) + ' (제작자 프롬)')).filter((l, i, a) => a.findIndex(m => bareL(m) === bareL(l)) === i).slice(0, 10)  })).map(x => ({ ...x, t: [...x.t, ...kwAdd(x.n, x.t, ps1, nm)].slice(0, 10).map(fixEnd).map(l => /제작자 프롬/.test(l) && (n => n in pcs && pcs[n] <= 0 && !pcs[x.n + '|@관리|' + bareL(l)])(x.n + '|' + bareL(l)) ? cleanL(l) : l) })).filter(x => x.t.length && (x.okp || Math.max(x.c || 0, joaNoteCnt(x.n)) >= 3)).sort((a, b) => a.amb - b.amb || b.c - a.c).slice(0, 12); }
   return [];
 }
 const KW_STOP = /^(버릇|성격|말투|성향|상대|유저|태도|모습|인물|자주|있[음다는으]|한다|하며|하는|하고|보이|보인|드러|때문|같은|같이|하지만|그리고|면서|가진|지닌|지녔|않는|않고|않으|자신|주변|상황|사람|행동|표현|반응|대하|대한|대해|말한|말하|쓴다|쓰며|쓰는|사용|섞어|강한|강하|모든|매우|항상|종종|가끔|평소|이며|으로|에게|에서|것을|것이|한다는|특징|편이|경향|스스로|어조|동료|다른|아니|없이|없는|있지|위해|대상|순간|감정|마음|생각|느끼|느낀|보다|통해|따라|만큼|정도|부분|경우|관계|이름|호칭|불림|부르|불리)/;
