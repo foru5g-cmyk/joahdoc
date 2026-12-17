@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.325
+// @version      0.3.326
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -18,7 +18,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.325', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.326', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -495,7 +495,7 @@ async function analyze(force) {
   const list = (j?.data?.messages || j?.data || []).slice();
   const { rs, rerolled, base } = toRs(list); sendFails(list, c);
   const R = room(c), auto = LS.get('auto', {}), user = LS.get('user', {});
-  if (!R.rxV) { R.rxV = 1; if (R.rx && !R.rxPin) { const x = rxSort(R, R.rx, null, R.diag?.items || []); R.rx = x.on.join('\n'); R.rxW = x.ask; if (!R.rx) R.rxAt = 0; } const sb = R.diag?.sib; if (/^처방을 넣어도 같은 버릇\(/.test(sb?.w || '')) { sb.w = sb.w.replace(/^[^·]*· /, ''); sb.v = '무난'; } }
+  if (!R.rxV) { R.rxV = 1; if (R.rx && !R.rxPin) { const x = rxSort(R, R.rx, null, R.diag?.items || []); R.rx = x.on.join('\n'); R.rxW = x.ask; if (x.ask.length) R.rxSet = Date.now(); if (!R.rx) R.rxAt = 0; } const sb = R.diag?.sib; if (/^처방을 넣어도 같은 버릇\(/.test(sb?.w || '')) { sb.w = sb.w.replace(/^[^·]*· /, ''); sb.v = '무난'; } }
   if (R.rxHeld && R.rx && !R.rxPin) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxAsk = false; }
   if (R.rx && !R.rxPin && R.rxAt) { const need = 6 + 6 * Math.min(R.back || 0, 2), aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt), ks = new Set(rxKinds(R)); if (aft.length >= 30 || aft.length >= need && !aft.slice(-need).some(r => r.cats.some(k => ks.has(k)) || R.marks?.[r.id]?.s?.length)) { if (R === S?.R) sendRxFx(3, true); R.fxLast = fxOf(R, rs) || R.fxLast; R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; } }
   if (R.rx && !R.rxPin && R.rxAt) { const aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt).slice(-6); if (aft.length >= 6) { const txt = aft.map(r => r.b).join('\n'), hit = new Set(aft.flatMap(r => r.cats)), bs = R.rx.split(/\n(?=#)/), keep = bs.filter(x => { const h = x.split('\n')[0] || ''; if (!h.trim().startsWith('#')) return true; const qs = [...x.matchAll(/「([^」]{2,})」/g)].map(m => m[1]); if (qs.length) return qs.some(q => txt.includes(q)); if (/유저|user/i.test(h)) return hit.has('대행') || hit.has('사칭'); return true; }); if (keep.length < bs.length) { if (R === S?.R) sendRxFx(3, true); R.rx = keep.join('\n'); if (!R.rx.trim()) { R.fxLast = fxOf(R, rs) || R.fxLast; R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; } } } }
@@ -776,8 +776,9 @@ function maybeDiagnose() {
 const RX_SURE = ['외국어', '끊김', '대행', '사칭', '반복', '양식', '검열', '오타', '이름', '서사', '표시'], OWN_ALL = ['질문', '되묻기', '이모티콘', '상태창', '시점', '어미', '음침', '대사끝', '줄표', '대사연달'];
 const KIND = k => ({ 대사끝: '대사로만 끝맺음', 줄표: '줄표 버릇', 대사연달: '대사만 줄줄이', 표시: '내가 거슬려 한 것' })[k] || CATS[k] || k;
 const rxSplit = t => String(t || '').split(/\n(?=#)/).map(x => x.trim()).filter(Boolean), rxT = b => String(b).split('\n')[0].replace(/[^가-힣A-Za-z0-9]/g, ''), rxQs = b => [...String(b).matchAll(/「([^」]{2,})」/g)].map(m => m[1].trim());
+const rxStem = b => [...new Set((String(b).split('\n')[0].match(/[가-힣]{2,}/g) || []).map(w => w.slice(0, 2)))];
 const nearQ = (a, b) => a.some(x => b.some(y => x && y && (x.includes(y) || y.includes(x))));
-const rxSame = (a, b) => a.k === b.k && (OWN_ALL.includes(a.k) || rxT(a.t) === rxT(b.t) || nearQ(rxQs(a.t), rxQs(b.t)));
+const rxSame = (a, b) => a.k === b.k && (OWN_ALL.includes(a.k) || rxT(a.t) === rxT(b.t) || rxStem(a.t).filter(w => rxStem(b.t).includes(w)).length >= 2 || nearQ(rxQs(a.t), rxQs(b.t)));
 const ownKey = () => charKey() || chatId() || '', ownList = () => peek('own', {})[ownKey()] || [];
 const ownHas = (k, t) => ownList().some(o => o.k === k && (OWN_ALL.includes(k) || !!t && (rxT(o.t) === rxT(t) || nearQ([...rxQs(o.t), o.q].filter(Boolean), [...rxQs(t), String(t).startsWith('#') ? '' : String(t)].filter(Boolean)))));
 const ownAdd = (k, t, q = '') => { if (RX_SURE.includes(k)) return; const all = LS.get('own', {}), L = all[ownKey()] || []; if (!L.some(o => o.k === k && o.t === t && o.q === q)) L.push({ k, t: String(t).slice(0, 400), q: String(q || '').slice(0, 120) }); all[ownKey()] = L.slice(-40); LS.set('own', capObj(all, 100)); };
@@ -798,7 +799,7 @@ function rxSort(R, t, kinds, items, raw) {
 }
 const fixedKs = () => canAI() ? [] : [...new Set([...S.rs.slice(-3).flatMap(r => r.cats), ...glueKs(S.rs)])].filter(k => FIXED[k] && !ownHas(k, FIXED[k]));
 const fixedOn = k => RX_SURE.includes(k) || (S.R.rxY || []).some(y => y.k === k);
-const rxWait = () => [...(S.R.rxW || []), ...(S.R.rx ? [] : fixedKs().filter(k => !fixedOn(k)).map(k => ({ k, t: FIXED[k], q: '', fix: 1 })))];
+const rxWait = () => [...(S.R.rxW || []).filter((x, i, a) => !rxSplit(S.R.rx).some(b => rxSame({ k: x.k, t: b }, x)) && a.findIndex(y => rxSame(y, x)) === i), ...(S.R.rx ? [] : fixedKs().filter(k => !fixedOn(k)).map(k => ({ k, t: FIXED[k], q: '', fix: 1 })))];
 
 const FIXED = {
   사건: '#전개 톤\n사건 = 이야기에 꼭 필요 · 흐름 속에서 자연스럽게 계속 일어남 · 규모는 지금 상황에 맞게\n일상 = 이 세계관·배경에 있을 법한 행사·호출·만남은 갑자기 나와도 그대로\n금지: 뜬금없는 사건사고 / 맥락 없는 제3자 난입 / 장르 급변(호러 등)',
