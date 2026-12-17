@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.326
+// @version      0.3.327
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -13,12 +13,14 @@
 (() => {
 'use strict';
 if (window.__joadoc) return; window.__joadoc = 1;
+let newsOld = false; try { newsOld = Object.keys(localStorage).some(k => k.startsWith('joadoc:')); } catch (_) {}
 try { for (const k of Object.keys(localStorage)) if (/^joadoc:sibAI\d*$/.test(k)) localStorage.removeItem(k); } catch (_) {}
 try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); let ch = 0; for (const x of Object.values(sj)) for (const [id, v] of Object.entries(x || {})) if ((v.j || []).some(j => /MEMO_|MO_STY|조아닥 (확인|처방)/.test(j.q || ''))) { delete x[id]; ch = 1; } if (ch) localStorage.setItem('joadoc:sibJudge', JSON.stringify(sj)); } catch (_) {}
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.326', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const NEWS = [['처방을 골라서 넣어요', '자동 관리를 켜 두면 확실히 틀린 건 알아서 들어가요. 취향일 수 있는 건 연하게 보여 주기만 해요.'], ['마음에 안 드는 처방은 고쳐요', '처방전 위쪽의 수정이나 삭제를 눌러요. 삭제한 처방은 다시 안 넣어요.'], ['조아닥이 빙글 돌면 눌러 주세요', '새 처방이 기다린다는 뜻이에요. 들어가서 「모두 넣기」를 눌러야 채팅에 들어가요.'], ['왜 그렇게 봤는지 알려 줘요', '진단 글에서 밑줄 친 말을 누르면 이유가 나와요. 틀리게 잡은 건 「찾은 것」에서 ×를 눌러 주세요.']];
+const VER = '0.3.327', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -740,7 +742,7 @@ async function diagnose(why) {
     if (R.rx && !R.rxPin && !marked.length && !freshIt.length && !(R.noteBad || []).length && (aft.length >= 30 || aft.length >= 6 + 6 * Math.min(R.back || 0, 2) && !aft.some(r => r.cats.length))) R.quiet = 1; else if (freshIt.length || marked.length) R.quiet = 0;
     const found = (R.quiet ? freshIt : its).length || marked.length || !R.quiet && hudStuck()  || (jd0 => !R.quiet && jd0?.v === '찐빠 의심' && (jd0.j || []).some(j => j.who && !j.a && S.rs.filter(r => !r.ooc).length - j.t < 30) || (jd0?.nb || []).length)(sibAIv(S.c)) || (S.R.noteBad || []).length;
     let rx = found ? (keepRx ? R.rx : tidyRx(rx0.slice(0, 900), S.users, recent, marked)) : '';
-    if (!keepRx && !R.rxPin) { const was = (R.rxW || []).map(x => rxT(x.t)).join(), x = rx ? rxSort(R, rx, Array.isArray(o.rxk) ? o.rxk : null, items, rx0) : { on: [], ask: [] }; rx = x.on.join('\n'); R.rxW = x.ask; if (x.ask.length && x.ask.map(y => rxT(y.t)).join() !== was) flashBtn(); }
+    if (!keepRx && !R.rxPin) { const was = (R.rxW || []).map(x => rxT(x.t)).join(), x = rx ? rxSort(R, rx, Array.isArray(o.rxk) ? o.rxk : null, items, rx0) : { on: [], ask: [] }; rx = x.on.join('\n'); R.rxW = x.ask; if (x.ask.length && x.ask.map(y => rxT(y.t)).join() !== was) spinBtn(); }
     const prevDiag = R.diag; R.diag = { at: Date.now(), last: recent[recent.length - 1].id, dx: String(o.dx || '').replace(/\[?답\s*(\d+)\]?(?![0-9턴])(와|가|는|를|로)?/g, (m, n, j) => recent[n - 1] ? turnOf(recent[n - 1]) + ' 답' + ({ 와: '과', 가: '이', 는: '은', 를: '을', 로: '으로' }[j] || j || '') : m).split(/(?<=[.!?요다])\s+/).filter(x => !/지침|고정 설정|NSFW/i.test(x) && !/않아야|해야s*(해|합|한다|겠)|지나치게|과하게|과해져|과해졌|가지 않도록|연극적|과장된/.test(x)) .join(' ').slice(0, 300) || '크게 튄 건 없어요.', why: (Array.isArray(o.why) ? o.why : []).map(x => ({ t: String(x?.t || '').replace(/\*\*/g, '').trim().slice(0, 60), w: String(x?.w || '').trim().slice(0, 240) })).filter(x => x.t && x.w).slice(0, 4), from, items, model: recent[recent.length - 1].m, turn: turnOf(recent[recent.length - 1]) };
     R.diagN = (R.diagN || 0) + 1;
     const big = it => HOLD_KINDS.includes(it.k) && (it.k !== '기타' || it.watch || /성격|서사|폭력|설정|캐붕|기억|이름/.test(it.w || '')) && !R.okc?.[it.id] && !(R.nok?.[it.id] || []).includes(it.k), lastId = recent[recent.length - 1].id;
@@ -1398,7 +1400,7 @@ const css = document.createElement('style');
 css.textContent = `
 #jd-btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;flex:none;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #jd-btn svg{width:17px;height:17px;display:block}#jd-btn.on{background:#221E2E!important;border-color:#221E2E!important;color:#fff!important}
-#jd-btn.jd-flash{animation:jd-flash 2.4s ease-in-out 1}@keyframes jd-flash{0%{transform:scale(1);filter:none}14%{transform:scale(1.18);filter:drop-shadow(0 0 6px rgba(123,97,217,1)) drop-shadow(0 0 14px rgba(157,140,235,.9))}28%{transform:scale(1.02);filter:drop-shadow(0 0 2px rgba(157,140,235,.5))}42%{transform:scale(1.18);filter:drop-shadow(0 0 6px rgba(123,97,217,1)) drop-shadow(0 0 14px rgba(157,140,235,.9))}100%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(157,140,235,0))}}@media (prefers-reduced-motion:reduce){#jd-btn.jd-flash{animation:none}}
+#jd-btn.jd-flash{animation:jd-flash 2.4s ease-in-out 1}@keyframes jd-flash{0%{transform:scale(1);filter:none}14%{transform:scale(1.18);filter:drop-shadow(0 0 6px rgba(123,97,217,1)) drop-shadow(0 0 14px rgba(157,140,235,.9))}28%{transform:scale(1.02);filter:drop-shadow(0 0 2px rgba(157,140,235,.5))}42%{transform:scale(1.18);filter:drop-shadow(0 0 6px rgba(123,97,217,1)) drop-shadow(0 0 14px rgba(157,140,235,.9))}100%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(157,140,235,0))}}#jd-btn.jd-spin{animation:jd-spin 1.6s cubic-bezier(.45,.05,.3,1) 1}@keyframes jd-spin{0%{transform:rotate(0) scale(1)}20%{transform:rotate(-18deg) scale(1.12)}72%{transform:rotate(360deg) scale(1.22);filter:drop-shadow(0 0 7px rgba(123,97,217,.95))}100%{transform:rotate(360deg) scale(1);filter:none}}@media (prefers-reduced-motion:reduce){#jd-btn.jd-flash,#jd-btn.jd-spin{animation:none}}
 #jd-pop .h .fl.one{flex-wrap:nowrap;width:100%}#jd-pop .h .fl.one .b{white-space:nowrap;padding:6px 11px}
 #jd-pop .jd-ask{position:absolute;inset:0;z-index:5;background:rgba(34,30,46,.32);display:flex;align-items:center;justify-content:center;padding:20px}#jd-pop .jd-ask .box{background:#fff;border-radius:16px;padding:22px 20px 16px;max-width:290px;text-align:center;box-shadow:0 10px 30px rgba(34,30,46,.2)}#jd-pop .jd-ask b{font-size:16px}#jd-pop .jd-ask p{margin:10px 0 16px;font-size:14px;line-height:1.55;color:#3D3750}#jd-pop .jd-ask p span{display:block;margin-top:6px;font-size:12.5px;color:#7B6F95}#jd-pop .jd-ask .acts{justify-content:center;margin:0 0 10px}#jd-pop .jd-ask small{font-size:11.5px;color:#9A93AA}
 #jd-pop{-webkit-text-size-adjust:100%;position:fixed;z-index:2147483645;background:#fff;color:#221E2E;border:1px solid #E6E1F0;border-radius:22px;box-shadow:0 14px 44px rgba(34,30,46,.16);font:400 14.5px/1.6 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.2px;display:flex;flex-direction:column;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
@@ -1457,6 +1459,7 @@ css.textContent = `
 #jd-pop .small{font-size:13px;color:#6F6981;line-height:1.6}
 #jd-pop .pg{display:flex;justify-content:center;gap:4px;margin-top:14px}#jd-pop .pg button{min-width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;font-size:13.5px;font-weight:700;color:#7D778C}#jd-pop .pg button.on{background:#221E2E;color:#fff}
 #jd-pop .fl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#jd-pop .fl .sp{margin-left:auto}
+#jd-news{position:fixed;left:50%;top:50%;z-index:2147483646;box-sizing:border-box;width:min(290px,calc(100vw - 40px));padding:32px 20px 16px;border-radius:22px;background:#fff;color:#221E2E;transform:translate(-50%,-50%);box-shadow:0 14px 44px rgba(34,30,46,.24),0 0 0 1px rgba(34,30,46,.06);font:400 13px/1.55 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;animation:jd-news .2s ease-out}@keyframes jd-news{from{opacity:0;transform:translate(-50%,-46%)}}#jd-news .e{position:absolute;left:16px;top:-20px;display:flex;gap:2px;padding:5px 8px;border-radius:99px;background:#fff;box-shadow:0 4px 12px rgba(34,30,46,.14),0 0 0 1px rgba(34,30,46,.06)}#jd-news .e i{display:grid;place-items:center;width:30px;height:30px;font-style:normal;font-size:18px}#jd-news h3{margin:0 0 13px;font-size:17px;font-weight:700;letter-spacing:-.03em;color:#221E2E}#jd-news ul{margin:0;padding:0;list-style:none;display:grid;gap:11px;max-height:58vh;overflow:auto;scrollbar-width:none}#jd-news li{color:#7B7489;margin:0}#jd-news li b{display:block;font-size:14px;font-weight:700;color:#221E2E}#jd-news button{all:unset;box-sizing:border-box;display:block;margin:16px 0 0 auto;width:max-content;padding:9px 17px 10px;border-radius:12px;background:#6B5BD6;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer}#jd-news button:focus-visible{outline:2px solid #221E2E;outline-offset:2px}@media (prefers-reduced-motion:reduce){#jd-news{animation:none}}
 #jd-toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:2147483647;background:#221E2E;color:#fff;border-radius:14px;padding:10px 16px;font:600 13px/1.45 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgba(34,30,46,.25)}
 #jd-pop{color:#221E2E;border-color:#E6E1F0;border-radius:18px;box-shadow:0 18px 50px rgba(34,30,46,.16);font-family:"Pretendard Variable",Pretendard,"Nanum Gothic",-apple-system,system-ui,sans-serif}
 #jd-pop .hd{padding:13px 15px 11px;border-bottom:1px solid #F1EEF6}#jd-pop .ic{width:34px;height:34px;border-radius:10px;background:#221E2E}#jd-pop .ic svg{width:18px;height:18px}#jd-pop .hd .sub{color:#75736B}#jd-pop .hd .q{border-color:#9E9B91;color:#69675F}#jd-pop .hd .bk{background:#F4F2F8;color:#221E2E}#jd-pop .hd .x{color:#64625C}
@@ -1499,7 +1502,10 @@ function toast(t) {
   const d = document.createElement('div'); d.id = 'jd-toast'; d.textContent = t; document.body.appendChild(d);
   setTimeout(() => d.remove(), Math.max(3200, String(t).length * 110));
 }
-function flashBtn() { btn.classList.remove('jd-flash'); void btn.offsetWidth; btn.classList.add('jd-flash'); setTimeout(() => btn.classList.remove('jd-flash'), 2500); }
+function flashBtn() { if (btn.classList.contains('jd-spin')) return; btn.classList.remove('jd-flash'); void btn.offsetWidth; btn.classList.add('jd-flash'); setTimeout(() => btn.classList.remove('jd-flash'), 2500); }
+let spinWait = false;
+function spinBtn() { if (document.hidden) { spinWait = true; return; } btn.classList.remove('jd-flash', 'jd-spin'); void btn.offsetWidth; btn.classList.add('jd-spin'); setTimeout(() => btn.classList.remove('jd-spin'), 1700); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && spinWait) { spinWait = false; setTimeout(spinBtn, 600); } });
 function paintBtn() {
   const t = S ? currentRx().text : ''; if (!S) return;
   if (t && S.R.flashed !== hash(t)) { S.R.flashed = hash(t); saveRoom(); flashBtn(); }
@@ -1514,6 +1520,15 @@ function place() {
   const ref = group.querySelector('button[aria-label="상황 추가"]'), cs = getComputedStyle(ref), r = ref.getBoundingClientRect();
   btn.style.cssText = `width:${r.width}px;height:${r.height}px;border:${cs.borderTopWidth} solid ${cs.borderTopColor};color:${cs.color};background:${cs.backgroundColor}`;
   if (prev) prev.after(btn); else group.appendChild(btn);
+  if (!place.n) { place.n = 1; setTimeout(showNews, 1200); }
+}
+function showNews() {
+  if (LS.get('newsV', '') === VER || document.getElementById('jd-news')) return;
+  if (!newsOld && LS.get('newsV', null) == null) return LS.set('newsV', VER);
+  if (!NEWS.length || open) return;
+  const d = document.createElement('div'); d.id = 'jd-news'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', '조아닥 새 소식');
+  d.innerHTML = `<div class="e" aria-hidden="true">${['🩺', '💊', '🐰', '🌷'].map(x => `<i>${x}</i>`).join('')}</div><h3>조아닥이 새로워졌어요</h3><ul>${NEWS.map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`).join('')}</ul><button type="button">알겠어요</button>`;
+  d.querySelector('button').onclick = () => { LS.set('newsV', VER); d.remove(); }; document.body.appendChild(d);
 }
 let lastPath = location.pathname, placeT = 0, placeG = null, placeAt = 0;
 new MutationObserver(ms => {
