@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.329
+// @version      0.3.330
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,8 +19,8 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const NEWS = [['처방을 골라서 넣어요', '자동 관리를 켜 두면 확실히 틀린 건 알아서 들어가요. 취향일 수 있는 건 연하게 보여 주기만 해요.'], ['마음에 안 드는 처방은 고쳐요', '처방전 위쪽의 수정이나 삭제를 눌러요. 삭제한 처방은 다시 안 넣어요.'], ['조아닥이 빙글 돌면 눌러 주세요', '새 처방이 기다린다는 뜻이에요. 들어가서 「모두 넣기」를 눌러야 채팅에 들어가요.'], ['왜 그렇게 봤는지 알려 줘요', '진단 글에서 밑줄 친 말을 누르면 이유가 나와요. 틀리게 잡은 건 「찾은 것」에서 ×를 눌러 주세요.'], ['애매하면 ?를 눌러 보세요', '「찾은 것」에서 ?나 ×를 누르면 어디가 걸렸는지, 왜 버릇이 아닐 수도 있는지 알려 줘요.']];
-const VER = '0.3.329', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const NEWS = [['처방을 골라서 넣어요', '자동 관리를 켜 두면 확실히 틀린 건 알아서 들어가요. 취향일 수 있는 건 연하게 보여 주기만 해요.'], ['마음에 안 드는 처방은 고쳐요', '처방전 위쪽의 수정이나 삭제를 눌러요. 삭제한 처방은 다시 안 넣어요.'], ['조아닥이 빙글 돌면 눌러 주세요', '새 처방이 기다린다는 뜻이에요. 들어가서 「모두 넣기」를 눌러야 채팅에 들어가요.'], ['왜 그렇게 봤는지 알려 줘요', '진단 글에서 밑줄 친 말을 누르면 이유가 나와요. 틀리게 잡은 건 「찾은 것」에서 ×를 눌러 주세요.'], ['애매하면 ?를 눌러 보세요', '「찾은 것」에서 ?나 ×를 누르면 어디가 걸렸는지, 진짜 버릇인지 아닌지 알려 줘요. 잘못 눌러도 되돌릴 수 있어요.']];
+const VER = '0.3.330', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1621,7 +1621,7 @@ function dropKind(ids, k, q0 = '') {
 const whyHtml = (r, ks, ids, box, q) => { const k = ks[0], key = whyKey(ids, ks), rep = WHY_REP.includes(k), [t0, t1] = WHY[k] || ['이 방의 다른 답과 달라 보여요.', '앞에 그럴 만한 일이 있었다면 서사예요.'], it = (S.R.diag?.items || []).find(x => ids.includes(x.id) && ks.includes(x.k)), i = S.rs.indexOf(r);
   const win = S.rs.slice(Math.max(0, i - 4), i + 1), hit = win.map(x => x === r || ids.includes(x.id) || x.cats.includes(k)), n = hit.filter(Boolean).length, A = S.R.whyA?.[key], story = A?.v === '서사';
   const head = rep && n > 1 ? `최근 ${win.length}답 중 ${n}답에 나왔어요. ` : '';
-  return `<div class="why"><b>여기가 걸렸어요</b><p>${esc(head + (it?.w && !rep ? it.w.replace(/[.。]?$/, '.') : t0))}</p>${rep && n > 1 ? `<div class="wdt">${win.map((x, j) => `<i${hit[j] ? ' class="h"' : ''}>${esc(turnOf(x))}</i>`).join('')}</div>` : ''}<b>버릇이 아닐 수도 있어요</b><p>${esc(t1)}</p>${A ? `<div class="say${story ? ' g' : ''}"><b>${story ? '이 방은 서사 쪽이에요.' : A.v === '모름' ? '아직 잘 모르겠어요.' : rep ? '이 방은 굳은 쪽이에요.' : '이 방은 튄 쪽이에요.'}</b> ${esc(A.w)}</div>` : whyBusy === key ? '<div class="say">이 방은 어떤지 보는 중이에요…</div>' : ''}<div class="two"><button class="${story ? '' : 'on'}" data-a="whyfix" data-v="${ids.join(',')}" data-ks="${ks.join(',')}">고칠래요</button><button class="${story ? 'on' : ''}" data-a="whyno" data-v="${ids.join(',')}" data-ks="${ks.join(',')}">버릇 아니에요</button></div></div>`; };
+  return `<div class="why"><b>여기가 걸렸어요</b><p>${esc(head + (it?.w && !rep ? it.w.replace(/[.。]?$/, '.') : t0))}</p>${rep && n > 1 ? `<div class="wdt">${win.map((x, j) => `<i${hit[j] ? ' class="h"' : ''}>${esc(turnOf(x))}</i>`).join('')}</div>` : ''}<b>버릇이 아닐 수도 있어요</b><p>${esc(t1)}</p>${A ? `<div class="say${story ? ' g' : ''}"><b>${story ? '버릇은 아닌 것 같아요.' : A.v === '모름' ? '아직 잘 모르겠어요.' : rep ? '버릇 같아요.' : '잘못 나온 것 같아요.'}</b> ${esc(A.w)}</div>` : whyBusy === key ? '<div class="say">이 방은 어떤지 보는 중이에요…</div>' : ''}<div class="two"><button class="${story ? '' : 'on'}" data-a="whyfix" data-v="${ids.join(',')}" data-ks="${ks.join(',')}">고칠래요</button><button class="${story ? 'on' : ''}" data-a="whyno" data-v="${ids.join(',')}" data-ks="${ks.join(',')}">버릇 아니에요</button></div></div>`; };
 function foundList(rs) {
   const out = [];
   for (const x of rs.map((r, i) => ({ r, i })).slice(-15).filter(x => x.r.cats.length).reverse()) {
@@ -1939,7 +1939,7 @@ function helpHtml() {
     + sec('joa', '🤝 조아메모리랑 같이', li(['조아 노트의 줄거리·현재상태는 <b>관계가 변해 온 기록</b>으로 봐요 · 인물 기준은 조아 노트 인물 카드뿐이에요', '조아 고정 설정과 겹치는 처방 블록은 조아닥이 안 넣어요(중복 없음)', '조아메모리 6.0.191부터 조아닥 숨은 줄이 조아 기억에 안 섞여요']))
     + sec('send', '🔒 무엇이 어디로 가나요', li(['<b>게시판 서버</b> · 모델 버릇 숫자 · 시간대 · ✓?× 판단 = 「통계에 보태기」 켜져 있을 때만 · 숫자만 가요', '<b>게시판 서버</b> · 랙시들 방과 비교(같은 작품끼리) · 방 서술 숫자 5개 · 내 방들에서 뽑은 인물 특징 줄(인물 이름 포함 · 유저 캐릭터 이름은 지움) = 「통계에 보태기」 켜져 있을 때만 · 대사·지문·프롬은 안 가요', '<b>게시판 서버</b> · 처방전 올리기·추천·지우기 = 그 버튼을 누를 때만 · 인물 이름은 {{char}}·{{user}}로 바뀌어요', '<b>AI 진단</b>(설정에 넣은 AI 키 쪽) · 최근 답 글 · 조아 노트 줄거리·현재상태 · 고정 설정 = 진단할 때만 · 대화 글이 나가는 건 여기뿐이에요 · 키가 없거나 AI 진단을 끄면 안 가요', '<b>크랙</b> · 처방전이 다음 메시지에 숨겨져서 가요(화면엔 안 보여요) · 크랙에 따로 묻는 건 없어요']))
     + sec('limit', '⚠️ 한계', li(['한 번만 나온 건 버릇으로 안 쳐요(2~3답 이어질 때)', 'AI 진단은 새 답에 걸리는 게 있을 때만 · 6답마다 한 번까지(자동 관리 켜짐) · 다른 방 비교는 15답에 한 번(돈 아낌)', '제작자 프롬은 조아닥이 못 봐요 · 인물 기준은 조아 노트 인물 카드뿐이에요', '크랙이 자체로 넣는 규칙이 처방보다 셀 때도 있어요', '진단·찾은 것·키·설정은 기기마다 따로예요 · 처방전은 방을 열면 따라와요']))
-    + `<p class="small" style="margin:12px 2px 0">지금 판 v${VER}${hasUpdate() ? ` · <a class="lnk" href="${RAW}" target="_blank" rel="noopener" style="text-decoration:none">${esc(newVer)} 업데이트 받기</a>` : ' · 최신이에요'}</p>`;
+    + `<p class="small" style="margin:12px 2px 0">지금 판 v${VER}${hasUpdate() ? ` · <a class="lnk" href="${RAW}" target="_blank" rel="noopener" style="text-decoration:none">${esc(newVer)} 업데이트 받기</a>` : ' · 최신이에요'} · <button class="lnk" data-a="newsopen">새 소식 보기</button></p>`;
 }
 function foot() {
   if (view === 'help' || view === 'sib' || view === 'peer' || view === 'my' || view === 'day') return '';
@@ -2076,6 +2076,7 @@ pop.addEventListener('click', async e => {
     noLast = { c: S.c, ids, ks, R: F.map(f => [f, J(R[f])]), cats: S.rs.map(r => [r.id, J(r.cats)]), auto: ids.map(id => [id, J(au[id])]), own: J(LS.get('own', {})[ownKey()] || []) };
     for (const k of ks) { dropKind(ids, k, q0); for (const r of S.rs) if (r.cats.includes(k) && ownHas(k, freeQ(r, [k], S.rs) || '')) r.cats = r.cats.filter(c => c !== k); if (!R.rxPin && !S.rs.slice(-15).some(r => r.cats.includes(k))) { const L = rxSplit(R.rx), L2 = L.filter(b => R.rxB?.[rxT(b)] !== k); if (L2.length < L.length) { R.rx = L2.join('\n'); R.rxSet = Date.now(); if (!R.rx) R.rxAt = 0; } R.rxW = (R.rxW || []).filter(x => x.k !== k); } }
     ambP = { c: S.c, v: 'no', ids, ks }; whyAt = ''; saveRoom(); paintBtn(); }
+  else if (a === 'newsopen') { LS.set('newsSeen', []); closePop(); showNews(); return; }
   else if (a === 'whyundo') { const u = noLast; noLast = null; if (!u || u.c !== S.c) return render(); ambP = null; const R = S.R, P = x => JSON.parse(x); for (const [f, x] of u.R) { const y = P(x); if (y == null) delete R[f]; else R[f] = y; }
     for (const [id, x] of u.cats) { const r = S.rs.find(z => z.id === id); if (r && P(x)) r.cats = P(x); } const au = LS.get('auto', {}); for (const [id, x] of u.auto) if (P(x)) au[id] = P(x); LS.set('auto', au); const own = LS.get('own', {}), o = P(u.own); if (o.length) own[ownKey()] = o; else delete own[ownKey()]; LS.set('own', own); saveRoom(); paintBtn(); toast('되돌렸어요'); }
   else if (a === 'fdel' && t.dataset.k) {
