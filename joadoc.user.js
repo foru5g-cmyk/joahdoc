@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.333
+// @version      0.3.334
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -20,7 +20,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
 const NEWS = [['처방을 골라서 넣어요', '자동 관리를 켜 두면 확실히 틀린 건 알아서 들어가요. 취향일 수 있는 건 연하게 보여 주기만 해요.'], ['마음에 안 드는 처방은 고쳐요', '처방전 위쪽의 수정이나 삭제를 눌러요. 삭제한 처방은 다시 안 넣어요.'], ['조아닥이 빙글 돌면 눌러 주세요', '빙글 돌거나 빨간 점이 있으면 새 처방이 기다린다는 뜻이에요. 들어가서 「모두 넣기」를 눌러야 채팅에 들어가요.'], ['왜 그렇게 봤는지 알려 줘요', '진단 글에서 밑줄 친 말을 누르면 이유가 나와요. 틀리게 잡은 건 「찾은 것」에서 ×를 눌러 주세요.'], ['애매하면 ?를 눌러 보세요', '「찾은 것」에서 ?나 ×를 누르면 어디가 걸렸는지, 진짜 버릇인지 아닌지 알려 줘요. 잘못 눌러도 되돌릴 수 있어요.'], ['비유·관용 표현을 덜 잘못 잡아요', '낱말을 글자 그대로만 읽지 않고 앞뒤 뜻으로 읽어요. 진짜 앞뒤가 안 맞는 건 그대로 잡아요.']];
-const VER = '0.3.333', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.334', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -498,6 +498,7 @@ async function analyze(force) {
   const { rs, rerolled, base } = toRs(list); sendFails(list, c);
   const R = room(c), auto = LS.get('auto', {}), user = LS.get('user', {});
   { const lt = rs[rs.length - 1]?.id; if (lt && R.cId !== lt) { if (R.cId) R.cN = (R.cN || 0) + rs.filter(r => idTime(r.id) > idTime(R.cId)).length; R.cId = lt; } cNow = { c, n: R.cN || 0 }; }
+  if (R.whyV !== 1) { R.whyV = 1; R.whyA = {}; }
   if (R.diag?.items) { const bad = R.diag.items.filter(x => REPK.includes(x.k) && !x.at && !repOld(x, rs) || x.k === '어휘' && !crudeOf(rs.find(r => r.id === x.id)).length); if (bad.length) { R.diag.items = R.diag.items.filter(x => !bad.includes(x)); for (const b of bad) { if (auto[b.id]) auto[b.id].c = auto[b.id].c.filter(k => k !== b.k); if (b.q) R.rxW = (R.rxW || []).filter(x => !(x.k === b.k && x.q === b.q)); } } }
   if (!R.rxV) { R.rxV = 1; if (R.rx && !R.rxPin) { const x = rxSort(R, R.rx, null, R.diag?.items || []); R.rx = x.on.join('\n'); R.rxW = x.ask; if (x.ask.length) R.rxSet = Date.now(); if (!R.rx) R.rxAt = 0; } const sb = R.diag?.sib; if (/^처방을 넣어도 같은 버릇\(/.test(sb?.w || '')) { sb.w = sb.w.replace(/^[^·]*· /, ''); sb.v = '무난'; } }
   if (R.rxHeld && R.rx && !R.rxPin) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxAsk = false; }
@@ -519,6 +520,7 @@ async function analyze(force) {
     if (auto[r.id]?.ai || canAI() && aiMode() === 'auto') r.cats = r.cats.filter(k => k !== '고착' || ai.includes(k));
     r.cats = r.cats.filter(k => !ownHas(k, freeQ(r, [k], rs) || '') && !R.sto?.[r.id]?.includes(k));
     if (!r.ooc) for (const k of ai) if (!r.cats.includes(k)) r.cats.push(k);
+    if (!crudeOf(r).length) r.cats = r.cats.filter(k => k !== '어휘');
     if (R.ok?.[r.id]) r.cats = [];
     if (R.nok?.[r.id]) r.cats = r.cats.filter(k => !R.nok[r.id].includes(k));
     const a = auto[r.id]; if (!a.s) a.c = R.ok?.[r.id] ? [] : [...new Set([...a.c, ...r.cats])].filter(k => !R.nok?.[r.id]?.includes(k) && !R.amb?.[r.id]?.includes(k));
