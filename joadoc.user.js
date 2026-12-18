@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.338
+// @version      0.3.339
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.338', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.339', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -970,13 +970,13 @@ function profSend(force) {
   if (!LS.get('mig0364')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0364', 1); }
   if (!LS.get('mig0355')) { const ps = LS.get('sibProf', {}); for (const v of Object.values(ps)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; delete v.tryAt; } LS.set('sibProf', ps); LS.set('mig0355', 1); }
   const k = charKey(), c = profCand(k); if (!c || !LS.get('shareStats', false) || !BOARD || !c.auto.length) return;
-  { const p0 = LS.get('acctP', '') || LS.get('pid', ''), js = LS.get('joaSent', {}), had = js[k] || [], w1 = n => String(n).split(/\s+/)[0], me = notePcs(S?.note || ''), jc = [...(c.pf.jc || []), ...[...String(S?.note || '').matchAll(/【([^】\n]+)】/g)].map(m => m[1].replace(/\s*[(（].*$/, '').trim()).filter(n => n && !me.includes(n))], nw = c.auto.filter(n => jc.some(j => j === n || w1(j) === n || w1(n) === j) && !had.includes(n)).slice(0, 12);
+  { const p0 = LS.get('acctP', ''), js = LS.get('joaSent', {}), had = js[k] || [], w1 = n => String(n).split(/\s+/)[0], me = notePcs(S?.note || ''), jc = [...(c.pf.jc || []), ...[...String(S?.note || '').matchAll(/【([^】\n]+)】/g)].map(m => m[1].replace(/\s*[(（].*$/, '').trim()).filter(n => n && !me.includes(n))], nw = c.auto.filter(n => jc.some(j => j === n || w1(j) === n || w1(n) === j) && !had.includes(n)).slice(0, 12);
     if (p0 && nw.length) { js[k] = [...had, ...nw]; LS.set('joaSent', capObj(js, 60)); nw.reduce((p, n) => p.then(() => boardPost({ t: 'c1', m: 'x0', c: peerKey(), n: '@조아', x: '@랙시조아|' + n, v: 1, u: 'd' + hash(p0).padStart(7, '0') })), Promise.resolve()); } }
   const sig = c.auto.join('|'); if (!force && ((c.pf.sentAt === c.pf.at && c.pf.sentSig === sig) || (Date.now() - (c.pf.tryAt || 0) < 10 * 60e3))) return;
   const keep = c.who.filter(x => c.auto.includes(x.n));
   let pid = LS.get('pid', ''); { const acct = LS.get('acctP', '');
     if (acct && pid !== acct) { if (pid) fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'c6', m: 'x0', p: pid, del: 1 }) }).catch(() => {}); LS.set('pid', pid = acct); const ps0 = LS.get('sibProf', {}); for (const v of Object.values(ps0)) if (v && typeof v === 'object') { delete v.sentAt; delete v.sentSig; } LS.set('sibProf', ps0); } }
-  if (!pid) LS.set('pid', pid = Math.random().toString(36).slice(2, 12));
+  if (!LS.get('acctP', '')) { if (pid && !LS.get('pidGone', 0)) { fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'c6', m: 'x0', p: pid, del: 1 }) }).catch(() => {}); LS.set('pidGone', 1); } return; }
   const npcPart = w => c.names.some(x => x.split(/\s+/).includes(w)), mineP = c.mine.flatMap(n => [n, ...n.split(/\s+/).filter(w => !npcPart(w))]);
   const romR = new RegExp('\\b(?:' + mineP.filter(n => n.length >= 2).flatMap(romVars).filter(r => r.length >= 2).map(r => r.replace(/[^a-z]/g, '')).join('|') + ')\\b', 'gi');
   const scrub = t => scrubUser(c.mine.reduce((a, n) => a.split(n).join('유저'), String(t).replace(/[「“"『][^」”"』]*[」”"』]/g, '')).replace(c.mine.length ? romR : /$^/, '유저'), c.mine.flatMap(n => n.split(/\s+/).length > 1 ? n.split(/\s+/).filter(w => !npcPart(w)) : /^[가-힣]{3}$/.test(n) && c.names.some(x => x[0] === n[0]) ? [n.slice(1)] : [n])), w =  (() => { for (const [nn, nl] of [[12, 6], [12, 4], [8, 4], [6, 3]]) { const j = JSON.stringify(keep.slice(0, nn).map(x => [x.n, x.t.filter(y => { const n = nickIn(y?.x); return (!n || (peek('nickAsk', {})[k] || {})[n] === 1) && (peek('pfAsk', {})[k] || {})[x.n + '|' + String(y?.x || '').slice(0, 120)] !== -1; }).slice(0, nl).map(y => clipW(scrub(y.x), 160) + (nickIn(y?.x) || (peek('pfAsk', {})[k] || {})[x.n + '|' + String(y?.x || '').slice(0, 120)] === 1 ? ' (제작자 프롬)' : ''))]).filter(y => y[1].length)); if (j.length <= 5800) return j; } return JSON.stringify(keep.slice(0, 4).map(x => [x.n, x.t.slice(0, 3).map(y => clipW(scrub(y.x), 60))])); })();
@@ -2112,7 +2112,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'peerview') { view = 'peer'; peerWho = ''; peerQ = false; myEdit = false; profSend(); peerLoad(60e3); pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'peerwho') peerWho = peerWho === v ? '' : v; else if (a === 'pmtog') peerModels.on = !peerModels.on;
   else if (a === 'uvopen') { uvOpen = !uvOpen; if (uvOpen) tab = 'dx'; render(); }
-  else if (a === 'uvote') { const i = v.lastIndexOf('|'), j = v.indexOf('|'), n = v.slice(0, j), x = v.slice(j + 1, i), s = Number(v.slice(i + 1)) || 0, k = charKey(), pa = LS.get('pfAsk', {}); if (!k) return; (pa[k] ||= {})[n + '|' + x] = s; LS.set('pfAsk', capObj(pa, 60)); if (s) { let p = LS.get('pid', ''); if (!p) LS.set('pid', p = Math.random().toString(36).slice(2, 12)); boardPost({ t: 'c1', m: 'x0', c: peerKey(), n, x, v: s, u: 'd' + hash(p).padStart(7, '0') }); } if (!uvList().length) uvOpen = false; render(); }
+  else if (a === 'uvote') { const i = v.lastIndexOf('|'), j = v.indexOf('|'), n = v.slice(0, j), x = v.slice(j + 1, i), s = Number(v.slice(i + 1)) || 0, k = charKey(), pa = LS.get('pfAsk', {}); if (!k) return; (pa[k] ||= {})[n + '|' + x] = s; LS.set('pfAsk', capObj(pa, 60)); if (s) { const p = LS.get('acctP', ''); if (!p) { toast('크랙 계정을 확인하는 중이에요 · 잠시 뒤 다시 눌러 주세요'); return; } boardPost({ t: 'c1', m: 'x0', c: peerKey(), n, x, v: s, u: 'd' + hash(p).padStart(7, '0') }); } if (!uvList().length) uvOpen = false; render(); }
   else if (a === 'peerq') peerQ = !peerQ;
   else if (a === 'myyes') { mySave(myNamesHere(LS.get('sibProf', {})[charKey()]).join(', ')); myEdit = false; }
   else if (a === 'myedit') myEdit = true;
