@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.335
+// @version      0.3.336
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -20,7 +20,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
 const NEWS = [['처방을 골라서 넣어요', '자동 관리를 켜 두면 확실히 틀린 건 알아서 들어가요. 취향일 수 있는 건 연하게 보여 주기만 해요.'], ['마음에 안 드는 처방은 고쳐요', '처방전 위쪽의 수정이나 삭제를 눌러요. 삭제한 처방은 다시 안 넣어요.'], ['조아닥이 빙글 돌면 눌러 주세요', '빙글 돌거나 빨간 점이 있으면 새 처방이 기다린다는 뜻이에요. 들어가서 「모두 넣기」를 눌러야 채팅에 들어가요.'], ['왜 그렇게 봤는지 알려 줘요', '진단 글에서 밑줄 친 말을 누르면 이유가 나와요. 틀리게 잡은 건 「찾은 것」에서 ×를 눌러 주세요.'], ['애매하면 ?를 눌러 보세요', '「찾은 것」에서 ?나 ×를 누르면 어디가 걸렸는지, 진짜 버릇인지 아닌지 알려 줘요. 잘못 눌러도 되돌릴 수 있어요.'], ['비유·관용 표현을 덜 잘못 잡아요', '낱말을 글자 그대로만 읽지 않고 앞뒤 뜻으로 읽어요. 진짜 앞뒤가 안 맞는 건 그대로 잡아요.'], ['이름 틀림은 어떤 이름인지 보여 줘요', '「희수→카인」처럼 맞는 이름과 잘못 쓴 이름을 같이 보여 줘요. 엄마·아빠를 부르는 말은 이름 틀림으로 안 잡아요.']];
-const VER = '0.3.335', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.336', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
