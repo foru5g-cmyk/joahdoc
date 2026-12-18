@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.337
+// @version      0.3.338
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,8 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const NEWS = [['처방을 골라서 넣어요', '자동 관리를 켜 두면 확실히 틀린 건 알아서 들어가요. 취향일 수 있는 건 연하게 보여 주기만 해요.'], ['마음에 안 드는 처방은 고쳐요', '처방전 위쪽의 수정이나 삭제를 눌러요. 삭제한 처방은 다시 안 넣어요.'], ['조아닥이 빙글 돌면 눌러 주세요', '빙글 돌거나 빨간 점이 있으면 새 처방이 기다린다는 뜻이에요. 들어가서 「모두 넣기」를 눌러야 채팅에 들어가요.'], ['왜 그렇게 봤는지 알려 줘요', '진단 글에서 밑줄 친 말을 누르면 이유가 나와요. 틀리게 잡은 건 「찾은 것」에서 ×를 눌러 주세요.'], ['애매하면 ?를 눌러 보세요', '「찾은 것」에서 ?나 ×를 누르면 어디가 걸렸는지, 진짜 버릇인지 아닌지 알려 줘요. 잘못 눌러도 되돌릴 수 있어요.'], ['비유·관용 표현을 덜 잘못 잡아요', '낱말을 글자 그대로만 읽지 않고 앞뒤 뜻으로 읽어요. 진짜 앞뒤가 안 맞는 건 그대로 잡아요.']];
-const VER = '0.3.337', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.338', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1544,15 +1543,33 @@ function place() {
   if (!place.n) { place.n = 1; setTimeout(showNews, 1200); }
   waitDot();
 }
-function showNews() {
-  if (document.getElementById('jd-news')) return;
-  const done = () => LS.set('newsSeen', NEWS.map(x => x[0])), seen = LS.get('newsSeen', LS.get('newsV', '') === '0.3.327' ? NEWS.slice(0, 4).map(x => x[0]) : null);
-  if (!newsOld && !seen) return done();
-  if (NEWS.every(x => seen?.includes(x[0])) || open) return;
-  const d = document.createElement('div'); d.id = 'jd-news'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', '조아닥 새 소식');
-  d.innerHTML = `<div class="e" aria-hidden="true">${['🩺', '💊', '🐰', '🌷'].map(x => `<i>${x}</i>`).join('')}</div><h3>조아닥이 새로워졌어요</h3><ul>${NEWS.map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`).join('')}</ul><button type="button">알겠어요</button>`;
-  d.querySelector('button').onclick = () => { done(); d.remove(); }; document.body.appendChild(d);
-}
+const joaNews = (() => {
+  const URL = 'https://raw.githubusercontent.com/foru5g-cmyk/joamemory_home/main/data/news.txt';
+  const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+  const parse = (txt, name) => { let on = false; const o = { e: [], items: [] }; for (const l of String(txt || '').split(/\r?\n/)) { const t = l.trim(); if (!t || t[0] === '#') continue; const h = t.match(/^\[(.+)\]$/); if (h) { on = h[1].trim() === name; continue; } if (!on) continue; const e = t.match(/^이모지\s*[:：]\s*(.+)$/); if (e) { o.e = e[1].split(/\s+/).filter(Boolean).slice(0, 5); continue; } const p = t.split('|').map(x => x.trim()); if (p.length >= 3 && /^\d+(?:\.\d+)+$/.test(p[0]) && p[1]) { const k = o.items.filter(x => x.v === p[0]).length; o.items.push({ id: p[0] + '#' + k, v: p[0], t: p[1], b: p.slice(2).join(' | ') }); } } return o; };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const CSS = '#joa-news{position:fixed;left:50%;top:50%;z-index:2147483646;box-sizing:border-box;width:min(290px,calc(100vw - 40px));padding:32px 20px 16px;border-radius:22px;background:#fff;color:#221E2E;transform:translate(-50%,-50%);box-shadow:0 14px 44px rgba(34,30,46,.24),0 0 0 1px rgba(34,30,46,.05);font:13px/1.55 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all;text-align:left;animation:joa-news .2s ease-out}@keyframes joa-news{from{opacity:0;transform:translate(-50%,-46%)}}#joa-news .e{position:absolute;left:16px;top:-20px;display:flex;gap:2px;padding:5px 8px;border-radius:99px;background:#fff;box-shadow:0 4px 12px rgba(34,30,46,.14),0 0 0 1px rgba(34,30,46,.06)}#joa-news .e i{display:grid;place-items:center;width:30px;height:30px;font-style:normal;font-size:18px}#joa-news h3{margin:0 0 13px;padding:0;font-size:17px;font-weight:700;letter-spacing:-.03em;color:#221E2E}#joa-news ul{margin:0;padding:0;list-style:none;display:grid;gap:11px;max-height:58vh;overflow:auto;scrollbar-width:none}#joa-news li{color:#7B7489;margin:0;padding:0}#joa-news li b{display:block;font-size:14px;font-weight:700;color:#221E2E}#joa-news button{all:unset;box-sizing:border-box;display:block;margin:16px 0 0 auto;width:max-content;padding:9px 17px 10px;border-radius:12px;background:#6B5BD6;color:#fff;font-size:13.5px;font-weight:700;cursor:pointer}#joa-news button:focus-visible{outline:2px solid #221E2E;outline-offset:2px}@media (prefers-reduced-motion:reduce){#joa-news{animation:none}}';
+  let txt = null, txtAt = 0;
+  const load = async () => { if (txt != null && Date.now() - txtAt < 6e5) return txt; try { const r = await fetch(URL + '?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }); txt = r.ok ? await r.text() : ''; } catch (_) { txt = ''; } txtAt = Date.now(); return txt; };
+  const show = (head, o, list, onOk, tries = 0) => {
+    if (!list.length || !document.body) return;
+    if (document.getElementById('joa-news')) { if (tries < 20) setTimeout(() => show(head, o, list, onOk, tries + 1), 3000); return; }
+    if (!document.getElementById('joa-news-css')) { const st = document.createElement('style'); st.id = 'joa-news-css'; st.textContent = CSS; document.head.appendChild(st); }
+    const d = document.createElement('div'); d.id = 'joa-news'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', head);
+    d.innerHTML = (o.e.length ? '<div class="e" aria-hidden="true">' + o.e.map(x => '<i>' + esc(x) + '</i>').join('') + '</div>' : '') + '<h3>' + esc(head) + '</h3><ul>' + list.map(x => '<li><b>' + esc(x.t) + '</b>' + esc(x.b) + '</li>').join('') + '</ul><button type="button">알겠어요</button>';
+    d.querySelector('button').onclick = () => { d.remove(); onOk(); };
+    document.body.appendChild(d);
+  };
+  const run = async ({ name, head, ver, getSeen, setSeen, force }) => {
+    const t = await load(); if (!t) return; const o = parse(t, name), mine = o.items.filter(x => cmp(x.v, ver) <= 0).sort((a, b) => cmp(b.v, a.v));
+    const ids = mine.map(x => x.id), seen = await getSeen();
+    if (!force && !Array.isArray(seen)) { await setSeen(ids); return; } if (!mine.length) return;
+    const list = force ? mine.slice(0, 8) : mine.filter(x => !seen.includes(x.id)).slice(0, 6); if (!list.length) return;
+    show(head, o, list, () => setSeen([...new Set([...(Array.isArray(seen) ? seen : []), ...ids])]));
+  };
+  return { parse, cmp, load, run };
+})();
+function showNews(force) { joaNews.run({ name: '조아닥', head: '조아닥이 새로워졌어요', ver: VER, getSeen: async () => LS.get('newsIds', null), setSeen: async v => LS.set('newsIds', v), force: force === true }); }
 let lastPath = location.pathname, placeT = 0, placeG = null, placeAt = 0;
 new MutationObserver(ms => {
   if (placeT || ms.every(m => pop.contains(m.target) || m.target === btn)) return;
@@ -2107,7 +2124,7 @@ pop.addEventListener('click', async e => {
     const sc = whyAt[0] === 'x' ? whySc : 'w'; for (const k of ks) { dropKind(ids, k, q0, 'no', sc); for (const r of S.rs) if (r.cats.includes(k) && !RX_SURE.includes(k) && ownHas(k, freeQ(r, [k], S.rs) || '')) r.cats = r.cats.filter(c => c !== k); if (!R.rxPin && !S.rs.slice(-15).some(r => r.cats.includes(k))) { const L = rxSplit(R.rx), L2 = L.filter(b => R.rxB?.[rxT(b)] !== k); if (L2.length < L.length) { R.rx = L2.join('\n'); R.rxSet = Date.now(); if (!R.rx) R.rxAt = 0; } R.rxW = (R.rxW || []).filter(x => x.k !== k); } }
     if (a === 'whyoff') { const all = LS.get('own', {}); for (const o of all[ownKey()] || []) if (ks.some(k => ownSame(o, k, q0))) o.f = 1; LS.set('own', all); for (const r of S.rs) r.cats = r.cats.filter(k => !(ks.includes(k) && ownHas(k, freeQ(r, [k], S.rs) || ''))); } noLast.off = a === 'whyoff';
     ambP = { c: S.c, v: 'no', ids, ks }; whyAt = ''; saveRoom(); paintBtn(); }
-  else if (a === 'newsopen') { LS.set('newsSeen', []); closePop(); showNews(); return; }
+  else if (a === 'newsopen') { closePop(); showNews(true); return; }
   else if (a === 'whyundo') { const u = noLast; noLast = null; if (!u || u.c !== S.c) return render(); ambP = null; const R = S.R, P = x => JSON.parse(x); for (const [f, x] of u.R) { const y = P(x); if (y == null) delete R[f]; else R[f] = y; }
     for (const [id, x] of u.cats) { const r = S.rs.find(z => z.id === id); if (r && P(x)) r.cats = P(x); } const au = LS.get('auto', {}); for (const [id, x] of u.auto) if (P(x)) au[id] = P(x); LS.set('auto', au); const own = LS.get('own', {}), o = P(u.own); if (o.length) own[ownKey()] = o; else delete own[ownKey()]; LS.set('own', own); saveRoom(); paintBtn(); toast('되돌렸어요'); }
   else if (a === 'fdel' && t.dataset.k) {
