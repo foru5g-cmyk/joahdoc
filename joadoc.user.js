@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.343
+// @version      0.3.344
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.343', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.344', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1125,7 +1125,7 @@ function peerView() {
   const c = peerCalc(), busy = [peerBusy && ['랙시들 줄 받는 중… (몇 초)'], peerMerge.on && ['AI가 겹치는 모습을 합치는 중… (10~40초 · 끝나면 저절로 바뀌어요)'], sibJudge && [sibJudge, 1]].filter(Boolean).map(([t, j]) => `<div class="jbusy" role="status" style="margin:0 0 12px"><i></i><span${j ? ' data-jstat' : ''}>${esc(t)}</span></div>`).join('');
   if (!c.ok && !c.pp.length) return `${busy}${profAskHtml()}<div class="jcard" style="margin-top:0"><div class="tp"><b>${peerBusy ? '받는 중이에요' : '아직 통계가 없어요'}</b></div><p class="small" style="margin:6px 0 0">이 캐릭터로 롤플한 방 ${PEER_MIN}개 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요</p><div class="pls" style="align-items:center"><span class="pl m">지금 방 ${c.n}개</span><span class="pl m">${c.np}명</span>${myPill()}</div></div><div class="jnote">${PEER_NOTE}</div>`;
   const row = ([t, w, b, a, d, bad]) => `<div class="qr"><div><b>${t}</b><small>${w}</small></div><span class="num">${b == null ? '' : `<b>${b}%</b> `}<i>${b == null ? '' : '/ '}${a}%</i></span>${d ? `<span class="pl" style="--c:${d === '비슷' ? '#8C869C' : bad ? '#D2546E' : '#3F6FC0'}">${d}</span>` : '<span></span>'}</div>`;
-  const who = c.pp.map(x => { const on = peerWho === x.n; return `<button class="who" data-a="peerwho" data-v="${esc(x.n)}" aria-expanded="${on}"><b>${esc(x.n)}${x.okp && !x.amb ? ' <span style="color:#2E9E5B;font-size:12px" title="확인된 인물">✓</span>' : ''}${x.amb ? ' <span style="color:#E08A2E;font-size:11px" title="확인 전">▲</span>' : ''}${joaCnt(x.n) ? ' <span style="color:#F2A5BC;font-size:12px" title="조아 노트에 인물 카드가 있음">♥</span>' : ''}</b><span class="pl m">${x.mine ? '내 방' : x.c + '명'}</span><span class="ar">${on ? '⌃' : '⌄'}</span></button>${on && !x.t.length ? `<div class="tr"><span class="small">랙시들이 본 모습이 아직 서로 안 겹쳐요 · 더 모이면 생겨요</span></div>` : ''}${on && x.t.length ? `<div class="tr">${x.t.slice(0, 8).map(t => `<span>${/제작자 프롬/.test(t) ? '<b style="color:#2E9E5B" title="맞다고 확인됨">✓</b>' : '·'} ${esc(bareL(t))}</span>`).join('')}</div>` : ''}`; }).join('');
+  const who = c.pp.map(x => { const on = peerWho === x.n; return `<button class="who" data-a="peerwho" data-v="${esc(x.n)}" aria-expanded="${on}"><b>${esc(x.n)}${joaCnt(x.n) ? ' <span style="color:#F2A5BC;font-size:12px" title="조아 노트에 인물 카드가 있음">♥</span>' : ''}</b><span class="pl m">${x.mine ? '내 방' : x.c + '명'}</span><span class="ar">${on ? '⌃' : '⌄'}</span></button>${on && !x.t.length ? `<div class="tr"><span class="small">랙시들이 본 모습이 아직 서로 안 겹쳐요 · 더 모이면 생겨요</span></div>` : ''}${on && x.t.length ? `<div class="tr">${x.t.slice(0, 8).map(t => `<span>· ${esc(bareL(t))}</span>`).join('')}</div>` : ''}`; }).join('');
   const sv = sibRooms().length < SIB_MIN && SIB_TONE[S?.R?.diag?.sib?.v] ? S.R.diag.sib : null;
   return `${busy}${profAskHtml()}${sv ? `<div class="sibv" style="--c:${SIB_TONE[sv.v][0]};--bg:${SIB_TONE[sv.v][1]};margin:0 0 12px"><div class="r"><span class="k" style="white-space:nowrap">이 방</span><span><b>${esc(sv.v)}</b> · ${esc(sv.w)}</span></div>${sv.same ? `<div class="r"><span class="k">공통</span><span>${esc(sv.same)}</span></div>` : ''}${sv.diff ? `<div class="r"><span class="k" style="white-space:nowrap">이 방만</span><span>${esc(sv.diff)}</span></div>` : ''}</div>` : ''}<div class="pls" style="margin-top:0;align-items:center"><span class="pl d">방 ${c.n}개</span><span class="pl d">랙시 ${c.np}명</span>${myPill()}<button class="jqm" style="cursor:pointer" data-a="peerq" aria-label="랙시들 방과 비교 설명" aria-expanded="${peerQ}">?</button></div>${peerQ ? `<div class="jnote" style="margin-top:8px">${PEER_NOTE}</div>` : ''}
 <div class="h">롤플 질<span class="r">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span></div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="q4">${c.L.map(row).join('')}</div>${c.top.length ? `<div class="hweek" style="background:#FFF1F3"><b>이 방에서 자주 튀는 찐빠</b><div class="pls" style="margin-top:5px">${c.top.map(([k, x]) => pill(k, ' ' + x)).join('')}</div></div>` : ''}${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개 · 0.3.73부터 새로 모아요)</p>`}
