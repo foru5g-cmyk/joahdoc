@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.353
+// @version      0.3.354
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.353', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.354', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -204,10 +204,11 @@ const freeQ = (r, ks, rs) => { const i = rs.indexOf(r), near = rs.slice(Math.max
 const talks = r => r._tk || (r._tk = String(r.b || '').split('\n').map(l => l.match(/^[\s*_]*([가-힣A-Za-z]{1,10})[\s*_]*[｜|:：]\s*(.+)$/)).filter(Boolean).map(m => [m[1], haoIn(m[2]), /자네|(?:[가-힣]나|는가|하게|도록)[!?]+(?=["”\s]|$)/.test(m[2])]));
 const DIAL_RE = /다 ?카이[.!?,"”]|긋[네다나]|아이가|머꼬|가스나|문디|하이소|그자[?,.!]|아입니꺼|했심더|하이까/;
 const haoOdd = (r, past) => { if (DIAL_RE.test(r.b)) return false; const h = talks(r).filter(x => x[1]); if (!h.length) return true; return h.some(([n]) => { const ps = past.flatMap(talks).filter(x => x[0] === n); return ps.length >= 5 && !ps.some(x => x[1] || x[2]); }); };
+const TAGQ = /(?:지|죠|잖아|그쵸)\s*[?？]["”」』)*_\s]*$/;
 function judge(r, prev, prev2, base, all, near = [], k0 = [], past = []) {
   const out = [], last = r.ss[r.ss.length - 1] || '';
   const endOf = x => x ? x.ss[x.ss.length - 1] || '' : '', pick = x => endsQ(endOf(x)) && RE_PICK.test(endOf(x));
-  if (endsQ(last) && ((pick(r) && (pick(prev) || pick(prev2) || endsQ(endOf(prev)))) || (prev && prev2 && endsQ(endOf(prev)) && endsQ(endOf(prev2)) && (!base || base.질문 < 0.8)))) out.push('질문');
+  if (endsQ(last) && ((pick(r) && (pick(prev) || pick(prev2) || endsQ(endOf(prev)))) || (prev && endsQ(endOf(prev)) && !TAGQ.test(last) && (!base || base.질문 < 0.8)))) out.push('질문');
   if (base && base.어미 < 0.1 && base.사극 < 0.2 && haoIn(r.b) && haoOdd(r, past)) out.push('어미');
   if (prev) { const ln = s => s.length > 8 && !/^\s*(?:\[|💡|【)/u.test(s), a = new Set(prev.ss.filter(ln)), b = r.ss.filter(ln); if (b.length >= 3 && b.filter(s => a.has(s)).length / b.length >= 0.45) out.push('반복'); }
   if ((stuckPhrase(r, near) || gestRep(r, near).length) && !out.includes('고착')) out.push('고착');
