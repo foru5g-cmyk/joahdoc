@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.349
+// @version      0.3.350
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.349', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.350', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -2040,7 +2040,8 @@ pop.addEventListener('input', e => { if (rxEd && e.target.matches('[data-rxed]')
 pop.addEventListener('click', async e => {
   if (rxEd && !e.target.matches('[data-rxed]')) pop.querySelector('[data-rxed]')?.blur();
   const t = e.target.closest('[data-a]'); if (!t) return;
-  const a = t.dataset.a, v = t.dataset.v;
+  let a = t.dataset.a; const v = t.dataset.v;
+  if (a === 'fok' && S && !v.split(',').every(id => okHas(id, (t.dataset.ks || '').split(',').filter(Boolean)))) a = 'whyfix';
   if (a !== 'wipe') wipeAsk = false;
   if (a === 'close') return closePop();
   if (a === 'reload') { if (Date.now() - (pop.reAt || 0) < 4000) return location.reload(); pop.reAt = Date.now(); toast('다시 읽는 중…'); LS.set('verAt', 0); await checkUpdate(); if (hasUpdate()) { toast('새 판 ' + newVer + '이 나왔어요 · 페이지를 새로고침해요'); return setTimeout(() => location.reload(), 900); }  await analyze(true).catch(() => {}); peerLoad(0); if (open) render(); return toast('다시 읽었어요 · 한 번 더 누르면 페이지 새로고침'); }
@@ -2164,7 +2165,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'whyfix') { const R = S.R, ks = (t.dataset.ks || '').split(',').filter(Boolean), ids = v.split(','), okc = R.okc || (R.okc = {}), fresh = !ids.every(id => okHas(id, ks));
     for (const id of ids) { if (okc[id] !== 1) okc[id] = [...new Set([...(okc[id] || []), ...ks])]; if (R.amb?.[id]) { R.amb[id] = R.amb[id].filter(k => !ks.includes(k)); if (!R.amb[id].length) delete R.amb[id]; } } if (fresh) fbPost('ok', ids, ks);
     ambP = null; stoP.delete(whyKey(ids, ks)); const W = rxWait().filter(x => ks.includes(x.k) && (!x.fix || !canAI())), inRx = rxSplit(R.rx).some(b => ks.includes(R.rxB?.[rxT(b)])), k = ks[0], q0 = (t.closest('.it')?.querySelector('.q')?.textContent || '').trim().slice(0, 40);
-    if (!W.length && !inRx) { const own = rxSplit(R.whyA?.[whyKey(ids, ks)]?.rx || '')[0] || (!canAI() && FIXED[k] ? FIXED[k] : WHY_REP.includes(k) && q0 ? `#${KIND(k)}\n- 「${q0}」 이어서 되풀이하지 않음` : ''); if (own) W.push({ k, t: own, q: q0 }); }
+    if (!W.length && !inRx) { const own = rxSplit(R.whyA?.[whyKey(ids, ks)]?.rx || '')[0] || (FIXED[k] ? FIXED[k] + (k === '이모티콘' && q0 ? ' ' + q0.split(' · ')[0] : '') : WHY_REP.includes(k) && q0 ? `#${KIND(k)}\n- 「${q0}」 이어서 되풀이하지 않음` : ''); if (own) W.push({ k, t: own, q: q0 }); }
     if (W.length) { R.rxY = [...(R.rxY || []).filter(y => !W.some(x => rxSame(y, x))), ...W.map(x => ({ k: x.k, t: x.t }))].slice(-12); const add = W.filter(x => !x.fix); R.rxW = (R.rxW || []).filter(x => !W.some(y => rxSame(x, y))); if (add.length) { R.rx = [R.rx, ...add.map(x => x.t)].filter(Boolean).join('\n'); for (const x of add) (R.rxB ||= {})[rxT(x.t)] = x.k; R.rxAt = 0; R.rxSet = Date.now(); R.clean = 0; R.quiet = 0; } }
     whyAt = ''; noLast = null; saveRoom(); paintBtn(); toast(W.length ? (rxOn ? '처방에 넣었어요 · 다음 메시지부터 들어가요' : '처방에 넣었어요 · 자동 관리를 켜면 들어가요') : inRx ? '이미 처방에 들어 있어요' : '맞다고 표시했어요 · 다음 진단 때 처방을 만들어요'); }
   else if (a === 'fdel') { (S.R.ok || (S.R.ok = {}))[v] = 1; const r = S.rs.find(x => x.id === v); fbPost('no', [v], [...(r?.cats || [])]); if (r) r.cats = []; const auto = LS.get('auto', {}); if (auto[v]) { auto[v].c = []; LS.set('auto', auto); } saveRoom(); paintBtn(); unstat([v]); toast('버릇이 아닌 걸로 뺐어요'); }
