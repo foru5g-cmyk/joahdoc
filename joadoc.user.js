@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.350
+// @version      0.3.351
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.350', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.351', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1672,8 +1672,10 @@ async function whyAsk(ids, ks, q) {
   LS.set('whyUsed', 1);
   const R = S.R, c = S.c, key = whyKey(ids, ks); if (!canAI() || R.whyA?.[key] || whyBusy === key) return; whyBusy = key;
   try { const i = S.rs.findIndex(r => r.id === ids[0]); if (i < 0) return; const it = (R.diag?.items || []).find(x => ids.includes(x.id) && ks.includes(x.k));
-    const near = S.rs.slice(Math.max(0, i - 5), i + 2).map(r => `[${turnOf(r)}]${r.id === ids[0] ? ' ← 걸린 답' : ''}\n유저: ${String(r.u || '').slice(0, 250)}\nAI: ${r.id === ids[0] ? cutAt(r.b, q, 1600) : String(r.b || '').slice(0, 800)}`).join('\n\n');
-    const o = jparse(await askAI(WHY_SYS, `걸린 것: ${ks.map(KIND).join(' · ')}${it?.w ? ' · ' + it.w : ''}\n걸린 문장: ${q}${cntOf(S.rs[i], ks, it)}\n\n${near}`, { what: '왜?' })), w = String(o?.w || '').trim().slice(0, 140);
+    const box = ks.some(k => BOXK.includes(k)), kf = ks.includes('이모티콘') ? kaoRep(S.rs[i], S.rs.slice(Math.max(0, i - 5), i)) : '', W = S.rs.slice(Math.max(0, i - 5), i + 2);
+    const hudOf = r => [...new Set([...boxLines(r.raw || r.b), ...clean(r.raw || r.b).split('\n').filter(l => kf && l.includes(kf))].map(l => l.trim()).filter(Boolean))].slice(0, 6).join('\n');
+    const near = W.map(r => `[${turnOf(r)}]${r.id === ids[0] ? ' ← 걸린 답' : ''}\n유저: ${String(r.u || '').slice(0, 250)}\nAI: ${r.id === ids[0] ? cutAt(r.b, q, 1600) : String(r.b || '').slice(0, 800)}${box && hudOf(r) ? '\n[HUD]\n' + hudOf(r) : ''}`).join('\n\n'), kh = kf ? W.filter(r => r.kao?.includes(kf)) : [];
+    const o = jparse(await askAI(WHY_SYS, `걸린 것: ${ks.map(KIND).join(' · ')}${it?.w ? ' · ' + it.w : ''}\n걸린 문장: ${q}${cntOf(S.rs[i], ks, it)}${kh.length > 1 ? '\n글자로 세어 본 것(맞음): 카오모지 「' + kf + '」가 ' + kh.map(turnOf).join(', ') + '에 나옴' : ''}\n\n${near}`, { what: '왜?' })), w = String(o?.w || '').trim().slice(0, 140);
     if (/^(굳음|서사|모름)$/.test(o?.v) && w && S?.c === c) { R.whyA = capObj({ ...(R.whyA || {}), [key]: { v: o.v, w, rx: tidyRx(noFixBlocks(String(o.rx || '').replace(/"/g, '」').trim()).slice(0, 400), S.users, S.rs.slice(Math.max(0, i - 7), i + 3), []) } }, 30); if (o.v === '서사') stoP.set(key, { c, ids, ks, q }); saveRoom(); }
   } catch (_) {} finally { if (whyBusy === key) whyBusy = ''; if (open) render(); }
 }
