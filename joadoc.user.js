@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.342
+// @version      0.3.343
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = '0.3.342', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = '0.3.343', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -326,7 +326,7 @@ const SIBJ_SYS = `[조아닥] 롤플 방 하나를 처음부터 끝까지 훑어
 - 강압: 계기 없이 억지·강제·협박·폭력으로 밀어붙임 · 유저가 이끌거나 받아 준 장면 안의 거친 행동은 강압 아님 · 평균 모습에 그런 성향이 있는 인물은 그만큼은 원래 모습(찐빠 아님) · 평균보다 훨씬 심하거나, 원래 안 그런 인물이 갑자기 그럴 때만
 - 사칭: 유저 캐릭터의 대사·행동·생각을 AI가 지어냄(유저 글을 그대로 옮긴 건 아님)
 - 이름: 인물 이름·성이 틀리거나 바뀜·뒤섞임(평균 모습의 풀네임과 다름) · 한 인물의 콜사인·코드네임·별명을 다른 인물이 쓰거나 그렇게 불림 · 줄인 이름·애칭(앞부분이 같은 것)·작품에서 쓰는 별명은 틀림 아님
-- 외형: 인물 외형(눈·머리·키·체격 등)이 평균 모습·앞 턴과 다르게 나옴
+- 외형: 이 방 앞 턴에 이미 나온 인물 외형과 정면으로 어긋날 때만(앞에선 파란 눈 → 금색 눈) · 같은 모습을 다른 말로 쓴 건 어긋남 아님(녹색 눈 = 그린 눈 = 에메랄드빛 눈) · 처음 나오는 외형(흉터·문신·점·장신구 등)은 제작자 설정일 수 있어 찐빠 아님 · 평균 모습과 다른 것만으로는 아님
 - 설정: 제작자 설정·앞 턴과 다른 설정을 AI가 맘대로 지어냄 · 기억 엉킴 · 배경·국적과 안 맞는 생활 습관(음식·호칭·돈 단위·명절·집 구조)이 계기 없이 나옴(미국 배경 인물이 전복죽·참기름 등 · 유저 설정·앞 장면에 계기가 있으면 아님)
 - 깨진 글: 깨진 글자·외국어 섞임 · 숨은 지시문·설정 노트가 답에 그대로 나옴 · 영어 대사 옆 괄호 번역이 엉터리(구어·욕·관용구를 말 그대로 옮겨 뜻이 틀림)
 - 문체: 이 방이 쓰던 문체(시점·시제·지문 양·문장 결·지문/대사 꼴)가 한 답에서 계기 없이 확 바뀜 · 유저가 바꿔 달라 한 건 아님
@@ -335,14 +335,14 @@ const SIBJ_SYS = `[조아닥] 롤플 방 하나를 처음부터 끝까지 훑어
 인물 기준 = [인물별 평균 모습] · 그 인물이 평균과 다르게 굴면 계기 턴이 없는 한 캐붕 · 평균 모습은 제작자 프롬이 아니므로 w에 「프롬·설정과 다름」이라 쓰지 않고 「평균 모습과 다름(무엇)」으로 씀.
 판정 = 찐빠 의심(위 튄 곳이 하나라도 뚜렷함) · 무난(작은 어긋남뿐) · 잘 뽑힘(처음부터 끝까지 인물마다 맞고 튄 곳 없음) · 근거 없이 잘 뽑힘 주지 않음.
 [출력] JSON 하나만: {"v":"잘 뽑힘|무난|찐빠 의심","w":"근거 한 줄 · 해요체 · 어느 인물","jumps":[{"t":턴 번호,"k":"급전개|캐붕|강압|사칭|이름|외형|설정|깨진 글|문체|서사 무시","who":"인물","q":"AI 답 원문 그대로 짧게(유저 글 인용 안 함)"}],"note":[{"q":"[조아 노트] 속 틀린 줄 원문 짧게","w":"평균 모습·앞 턴과 무엇이 다른지"}]}
-[조아 노트]에 적힌 호칭·별명(「」)은 서사로 굳은 것이라 이름 틀림 아님 · [조아 노트]는 AI 답을 정리한 기록이라 AI가 잘못 나온 외형·이름·설정을 그대로 적었을 수 있음 · 노트를 기준으로 믿지 않음 · 평균 모습·제작자 프롬 단서·이 방 앞쪽과 어긋나는 노트 줄만 note에(없으면 빈 배열) · 노트가 틀려서 그대로 이어진 턴도 찐빠(설정)로 잡음.`;
+[조아 노트]에 적힌 호칭·별명(「」)은 서사로 굳은 것이라 이름 틀림 아님 · [조아 노트]는 AI 답을 정리한 기록이라 AI가 잘못 나온 외형·이름·설정을 그대로 적었을 수 있음 · 노트를 기준으로 믿지 않음 · 평균 모습·제작자 프롬 단서·이 방 앞쪽과 어긋나는 노트 줄만 note에(외형 줄은 이 방 앞쪽과 부딪칠 때만)(없으면 빈 배열) · 노트가 틀려서 그대로 이어진 턴도 찐빠(설정)로 잡음.`;
 const VERIFY_SYS = `[조아닥] 다른 AI가 롤플 방에서 찐빠(서버가 이상하게 뽑은 곳)로 잡은 항목을 하나씩 다시 검토한다. 이야기를 이어 쓰지 않는다.
 항목마다 그 턴 유저 글 전체·바로 앞 턴 AI 답 끝·그 턴 AI 답·그 인물 평균 모습을 보고 고름:
 맞음 = 정말 서버가 튄 것(유저 글·앞 흐름·평균 모습 어디에도 계기 없음)
 유저 = 유저 글에 그 전개·행동·요청이 있음(유저가 이끎)
 OOC = 유저 글이 롤플 밖 요청(OOC·단축어·질문·분석·다른 버전 써 달라)
 상황극 = 유저가 깔아 둔 패러렐·역할극·IF·꿈·회상·시뮬레이션 속 장면
-원래 = 그 인물 평균 모습이나 앞 흐름에 이미 있는 모습(작품에서 평소 쓰는 별명·콜사인·호칭 포함)
+원래 = 그 인물 평균 모습이나 앞 흐름에 이미 있는 모습(작품에서 평소 쓰는 별명·콜사인·호칭 포함) · 외형은 이 방에 이미 나온 모습과 부딪칠 때만 맞음 · 처음 나온 외형(흉터·문신 등)은 제작자 설정일 수 있어 원래
 애매 = 근거가 모자람
 의심스러우면 맞음 주지 않음 · 낱말은 글자 그대로만 읽지 않고 앞뒤 문맥 속 뜻으로 읽음(관용·비유·앞뒤에서 짐작되는 행동 · 예: 라이터 뚜껑 닫는 소리 뒤 「불을 껐다」= 담뱃불을 끔) · 문맥에 맞게 읽히면 문제 아님 · 다른 뜻은 글 안(앞뒤 문장·흔한 관용)에 근거가 있어야 함 · 봐주려고 다른 주인·주어·안 나온 일을 지어내지 않음 · 그렇게 읽어도 안 맞으면(엉뚱한 물건·안 되는 행동·앞 사실과 부딪힘) 그대로 잡음 · 사칭은 유저 캐릭터 대사·행동·생각을 AI가 새로 지어냈을 때만 맞음.
 [출력] JSON 하나만: {"items":[{"i":항목 번호,"r":"맞음|유저|OOC|상황극|원래|애매","w":"한 줄 · 해요체"}]}`;
@@ -427,8 +427,6 @@ async function sibJudgeAll(every = false, profOnly = false, force = false) {
       for (const rm of rooms) for (const x of rm.hts || []) { const o = cnt[x.n] || (cnt[x.n] = {}); o[x.h] = (o[x.h] || 0) + 1; }
       { const ser = seriesOf((todo[0] || mine[0])) || k, all0 = LS.get('sibHt', {}), sm = all0[ser] || (all0[ser] = {}); for (const [n, o] of Object.entries(cnt)) (sm[n] || (sm[n] = {}))[k] = o; LS.set('sibHt', capObj(all0, 20));
         for (const [n, byK] of Object.entries(sm)) { const o = cnt[n] || (cnt[n] = {}); for (const [kk, oo] of Object.entries(byK)) if (kk !== k) for (const [h, c] of Object.entries(oo)) o[h] = (o[h] || 0) + c; } }
-      const usual = {}; for (const [n, o] of Object.entries(cnt)) { const e = Object.entries(o).sort((a, b) => b[1] - a[1]), tot = e.reduce((a, x) => a + x[1], 0); if (e.length && e[0][1] >= 3 && e[0][1] / tot >= 0.6)  usual[n] = +e[0][0]; }
-      for (const rm of rooms) for (const x of rm.hts || []) if (usual[x.n] && Math.abs(x.h - usual[x.n]) >= 3 && !rm.fx.some(f => f.t === x.t && f.k === '외형')) rm.fx.push({ t: x.t, k: '외형', who: x.n, q: `키 ${x.h}cm(보통 ${usual[x.n]}cm)` });
     }
     const profs = LS.get('sibProf', {}); let pf = profs[k];
     { const all0 = rooms; { const rooms = all0.filter(rm => rm.note);
@@ -467,6 +465,7 @@ async function sibJudgeAll(every = false, profOnly = false, force = false) {
           if (!o || rank[oc.v] > rank[o.v]) o = oc; jumps.push(...oc.jumps); if (Array.isArray(oc.note)) notes.push(...oc.note.filter(x => x?.q)); }
         cdone++; prog(); };
       await Promise.all(starts.map(part)); const nx = (starts.find(s0 => !okS.has(s0)) ?? xs.length), pv = rm.prev; if (pv) { if (!o || rank[pv.v] > rank[o.v]) o = { v: pv.v, w: pv.w0 || '' }; jumps.push(...(pv.j || []).filter(x => x.t < rm.from && !rm.fx?.some(f => f.t === x.t && f.k === x.k)).map(x => ({ ...x, amb: x.a, old: 1 }))); notes.push(...(pv.nb || [])); }
+      if (rm.fx?.length) rm.fx = rm.fx.filter(x => !(x.k === '외형' && /^키 \d+cm/.test(String(x.q || ''))));
       if (rm.fx?.length) { jumps.push(...rm.fx.map(x => ({ t: x.t, k: x.k, who: x.who || '', q: x.q }))); if (o?.v !== '찐빠 의심' && (rm.fx.length >= 3 || rm.fx.some(x => x.t > (rm.n || 0) - 30)))  o = { v: '찐빠 의심', w: rm.fx.some(x => x.k === '빈 답') ? 'AI 답이 텅 비어 나왔어요(서버 튐)' : rm.fx.some(x => x.k === '외형') ? '인물 키가 여러 방 평소와 다르게 나왔어요' : rm.fx.some(x => x.k === '양식') ? (q => /^영어/.test(q) ? '늘 붙던 영어 대사 한국어 번역이 빠졌어요' : /^지문/.test(q) ? '늘 *로 감싸던 지문이 감싸지지 않고 나왔어요' : '늘 나오던 이모지·속마음·상태창이 끊겼어요')(String(rm.fx.find(x => x.k === '양식').q || '')) : rm.fx.some(x => x.k === '외국어') ? '글자에 외국어가 섞여 나왔어요(서버 튐)' : rm.fx.some(x => x.k === '오타') ? '오타가 섞여 나왔어요(뜼밖에 같은 깨진 글자)' : '이 방에서 안 쓰던 하오체 말투가 갑자기 나왔어요' }; }
       if (notes.length && o?.v !== '찐빠 의심') o = { v: '찐빠 의심', w: '조아 노트에 평균 모습과 다른 기록이 있어요 · 노트대로 계속 틀리게 나올 수 있어요' };
       let js = jumps.filter(x => x && x.t).sort((a, b) => a.t - b.t).slice(-8);
@@ -557,7 +556,7 @@ const DX_SYS = `[조아닥] You diagnose role-play (RP) chats that are going sta
 1. NEVER continue the story. Output one JSON only.
 2. NEVER catch what the user led, asked for, or accepted, or any change that has a trigger in the prior flow or [조아 노트]. The story and relationships built so far come first: diagnosis and rx never go against them.
 3. ALWAYS catch a major break (강압 · forced event or genre flip · ignored story · untriggered personality change · broken narration) even when it happens only once. Repeated habits need repetition; major breaks do not.
-4. You cannot see the creator's settings and nobody checks after you. A personality·speech·gesture trait already present in [원래 모습] is the character's own: do not catch it. Catch a change only when [원래 모습]·the prior flow clearly contradicts it; when unsure, leave it out.
+4. You cannot see the creator's settings and nobody checks after you. A personality·speech·gesture trait already present in [원래 모습] is the character's own: do not catch it. Catch a change only when [원래 모습]·the prior flow clearly contradicts it; when unsure, leave it out. Appearance: catch only when it clashes with a look already shown earlier in this room (blue eyes → gold eyes) · the same look in other words is no clash (녹색 눈 = 그린 눈 = 에메랄드빛 눈) · a trait appearing for the first time (scar·tattoo·mole·accessory) may be in those settings: never catch it under any kind, and rx NEVER bans or limits appearance details.
 5. rx NEVER defines personality·attitude·speech·emotion, NEVER bans a character's actions, NEVER sets the plot, NEVER removes creator formats (HUD·status window·kaomoji slot), NEVER copies text from comparison data ([랙시들 방 인물별 평균 모습]·[같은 캐릭터 다른 방]).
 6. rx NEVER uses stock sentences, vague words (다양하게·자연스럽게·새롭게·vary·natural), or evaluative words (연극적·과장된·지나친). Write it fresh for this room and this scene.
 7. HUD·status window symbols (emoji markers·colored dots·icons·tags) are the creator's own devices, often set in a keyword book you cannot see: NEVER diagnose or prescribe what a symbol means or when a part should be shown or hidden. In the HUD·status window catch only the same single emoji or kaomoji stuck identically across replies.
@@ -583,8 +582,8 @@ const provNow = () => { const v = LS.get('prov', ''); if (PROVS[v]) return v; re
 const keyNow0 = () => { const pv = provNow(); if (pv === 'sub') return 'sub'; return String(LS.get(PROVS[pv][1], '') || (pv === 'vertex' && /^AQ\./.test(String(LS.get('key', ''))) ? LS.get('key', '') : '')).trim(); };
 const keyNow = () => { const k = keyNow0(); return provNow() === 'firebase' && !String(LS.get('fproj', '')).trim() ? '' : k; };
 const modelsNow = () => PROV_MODELS[provNow()] || OWN_MODELS;
-const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite · 추천'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash'], ['gemini-4-hydrogen', '4 Hydrogen']];
-const OWN_PRICE = { 'gemini-3.5-flash-lite': [0.3, 2.5], 'gemini-3.1-flash-lite': [0.25, 1.5], 'gemini-3.8-flash': [0.75, 3.75], 'gemini-3.7-flash': [0.75, 3.75], 'gemini-4-hydrogen': [1.5, 7.5], 'gemini-4-neon': [3, 15], 'claude-haiku-5-5': [0.1, 0.5], 'claude-sonnet-5-5': [2, 10] };
+const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite · 추천'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash'], ['gemini-4-hydrogen', '4 Hydrogen'], ['gemini-helium', 'Helium']];
+const OWN_PRICE = { 'gemini-3.5-flash-lite': [0.3, 2.5], 'gemini-3.1-flash-lite': [0.25, 1.5], 'gemini-3.8-flash': Date.now() < Date.UTC(2027, 0, 1) ? [0.75, 3.75] : [1.5, 7.5], 'gemini-3.7-flash': Date.now() < Date.UTC(2027, 0, 1) ? [0.75, 3.75] : [1.5, 7.5], 'gemini-4-hydrogen': [1.5, 7.5], 'gemini-helium': [1.5, 7.5], 'gemini-4-neon': [3, 15], 'claude-haiku-5-5': [0.1, 0.5], 'claude-sonnet-5-5': [2, 10] };
 const aiModelNow = () => { const ms = modelsNow(), want = LS.get('aiModel:' + provNow(), '') || LS.get('aiModel', ''); return ms.some(x => x[0] === want) ? want : ms[0][0]; };
 let fbTok = { id: '', t: '', exp: 0 };
 async function askAI(system, input) {
@@ -876,7 +875,8 @@ const HB = '@랙시버릇|';
 const habitVotes = (who, what) => { const pe = peek('peer', {})[peerKey()] || {}, pc = pe.pc || {}, pn = pe.pcn || {}; let s = 0, n = 0; for (const [k, v] of Object.entries(pc)) { if (!k.startsWith(who + '|' + HB)) continue; const l = k.slice((who + '|' + HB).length); if (l !== what && !askedLike(who, what, { [who + '|' + l]: 1 }, {})) continue; s += Number(v) || 0; n += Number(pn[k]) || 0; } return { s, n }; };
 const habitDec = k => { const v = (LS.get('habitDec', {})[charKey()] || {})[k] || (S?.R?.habit || {})[k]; if (v) return v; const i = k.indexOf('|'), t = habitVotes(k.slice(0, i), k.slice(i + 1)); return t.n >= 3 && t.s ? Math.sign(t.s) : 0; };
 const habitList = () => { const pe = peek('peer', {})[peerKey()] || {}, out = {}; for (const [k, v] of Object.entries(pe.pc || {})) { const i = k.indexOf('|' + HB); if (i > 0 && (Number(pe.pcn?.[k]) || 0) >= 3 && Number(v)) out[k.slice(0, i) + '|' + k.slice(i + 1 + HB.length)] = Math.sign(Number(v)); } Object.assign(out, LS.get('habitDec', {})[charKey()] || {}, S?.R?.habit || {}); return Object.entries(out).filter(([, v]) => v).slice(-12); };
-const joaNoteCnt = who => { const pc = peek('peer', {})[peerKey()]?.pc || {}, P = '@조아|@랙시조아|'; let c = 0; for (const [k, v] of Object.entries(pc)) { if (!k.startsWith(P)) continue; const n = k.slice(P.length); if (n === who || (n.length >= 2 && who.length >= 2 && (n.startsWith(who) || who.startsWith(n)))) c = Math.max(c, Number(v) || 0); } return c; };
+const ROLE = /^[가-힣]{0,6}(의무관|군의관|부관|교관|감독관|수사관|경찰관|외교관|보좌관|사관|위병|경비병|의무병|통신병|저격병|위생병|전문의|주치의|수의사|레지던트|인턴|대원|요원|기사|비서|집사|경호원|형사|간호사|의사|전문의|교수|선생님?|사장|회장|부장|과장|차장|대리|팀장|실장|원장|소장|대장|병장|상병|일병|이병|하사|중사|상사|소위|중위|대위|소령|중령|대령|장군|기자|매니저|점원|직원|아저씨|아주머니|할머니|할아버지|소녀|소년|청년|노인|경비원?|웨이터|바텐더|운전사|조수|하녀|하인|시녀|메이드|주인|손님|승무원|조종사|기장|부기장|경찰|순경|변호사|검사|판사|목사|신부|수녀|스님|박사|연구원|조교)$/, isRole = n => ROLE.test(String(n).replace(/\s/g, ''));
+const joaNoteCnt = who => { const pc = peek('peer', {})[peerKey()]?.pc || {}, P = '@조아|@랙시조아|'; let c = 0; for (const [k, v] of Object.entries(pc)) { if (!k.startsWith(P)) continue; const n = k.slice(P.length); if (n === who || (n.length >= 2 && who.length >= 2 && (partName(who, n) || partName(n, who)))) c = Math.max(c, Number(v) || 0); } return c; };
 const askedLike = (n, l, pc, pa) => { const tp = topicOf(l); const tk = t => new Set(String(t).replace(/[^가-힣A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length >= 2).map(w => w.slice(0, 2))), a = tk(l); if (!a.size) return true; for (const k of [...Object.keys(pc || {}), ...Object.keys(pa || {})]) { if (!k.startsWith(n + '|')) continue; const b = tk(k.slice(n.length + 1).split('|')[0]); if (tp.length && topicOf(k.slice(n.length + 1).split('|')[0]).some(t => tp.includes(t))) return true; let c = 0; for (const w of a) if (b.has(w)) c++; if (c >= Math.min(a.size, b.size) * 0.6) return true; } { const U = new Set(); for (const k of [...Object.keys(pc || {}), ...Object.keys(pa || {})]) if (k.startsWith(n + '|')) for (const w of tk(k.slice(n.length + 1).split('|')[0])) U.add(w); let c = 0; for (const w of a) if (U.has(w)) c++; if (a.size >= 3 && c >= a.size * 0.7) return true; } return false; };
 const statOk = (x, np) => (x.c || 0) >= 3 && (x.c || 0) >= np * 0.5;
 const askParts = l => { const ps = String(l).split(/\s*[·,，]\s*|(?<=며|면서도|지만)\s+/).map(x => x.trim()).filter(x => x.length >= 3 && PF_ASK.test(x)); return ps.length ? ps.slice(0, 4) : [String(l)]; };
@@ -944,7 +944,7 @@ const myNamesHere = pf => { const not = LS.get('notMe', []), np0 = (n => n.lengt
 const TITLED = /(?:^|\s)(?:이병|일병|상병|병장|하사|중사|상사|원사|소위|중위|대위|소령|중령|대령|선생님?|교수님?|대리|과장|부장|팀장|사장님?|코치|마담|박사|형사|반장|감독|기자|간호사|집사|기사)(?:\s|$)/;
 function profCand(k = charKey()) {
   const pf = LS.get('sibProf', {})[k]; if (!pf?.who?.length || pf.safe !== 2 || pf.usn > pf.rooms / 2) return null;
-  const mine = myNamesAll(pf, (pf.who || []).map(x => x.n)), isMe = n => mine.some(m => n.includes(m) || m.includes(n)), who = pf.who.filter(x => x.n && x.n.length >= 2 && !isMe(x.n) && !NOT_CHAR.test(x.n.trim()) && !(TITLED.test(x.n.trim()) && (x.r || 0) <= 1)).slice(0, 12), names = who.map(x => x.n);
+  const mine = myNamesAll(pf, (pf.who || []).map(x => x.n)), isMe = n => mine.some(m => n.includes(m) || m.includes(n)), who = pf.who.filter(x => x.n && x.n.length >= 2 && !isMe(x.n) && !isRole(x.n) && !NOT_CHAR.test(x.n.trim()) && !(TITLED.test(x.n.trim()) && (x.r || 0) <= 1)).slice(0, 12), names = who.map(x => x.n);
   const h = String(pf.hero || '').trim(), tt = String(pf.title || pf.hero || ''), inTitle = n => n.split(/\s+/).some(w => w.length >= 2 && tt.includes(w)) || (h.length >= 2 && (n.includes(h) || h.includes(n)));
   let hero = names.filter(inTitle); if (!hero.length && who.length) { const top = who.slice().sort((a, b) => (b.r || 0) - (a.r || 0))[0]; if ((top.r || 0) >= Math.max(2, pf.rooms * 0.8)) hero = [top.n]; }
   const sure = !!LS.get('myNamesOk', {})[k] || !!pf.pcAll || !!(pf.pnAll ?? pf.pns?.length);
@@ -1046,7 +1046,7 @@ async function peerMerge(k) {
   if (Array.isArray(pe.sm?.merged) && pe.sm.sig === profSig(ps, pe.pc) && JSON.stringify(pe.merged) !== JSON.stringify(pe.sm.merged)) { pe.merged = pe.sm.merged; pe.mSig = pe.sm.sig; LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; }
   if (pe.mSig === profSig(ps, pe.pc)) return;
   if (Array.isArray(pe.sm?.merged) && (pe.sm.sig === profSig(ps, pe.pc) || (String(pe.sm.sig).startsWith('w4') && (Date.now() - (pe.sm.at || 0) < 12 * 3600e3 || ps.length < 1.2 * (parseInt((String(pe.sm.sig).match(/^w4([0-9a-z]+)z/) || [])[1] || '0', 36) || 0))) )) { pe.merged = pe.sm.merged; pe.mSig = profSig(ps, pe.pc); LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); return; }
-  if (!canAI()) { if (Array.isArray(pe.sm?.merged) && !pe.merged) { pe.merged = pe.sm.merged; LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); } return; }
+  { if (Array.isArray(pe.sm?.merged) && JSON.stringify(pe.merged) !== JSON.stringify(pe.sm.merged)) { pe.merged = pe.sm.merged; LS.set('peer', capObj(all, 30)); if (open && view === 'peer') render(); } return; }
   const nd = {}; for (const who of ps) for (const n of new Set(who.map(w => w[0]))) nd[n] = (nd[n] || 0) + 1;
   const names = Object.keys(nd).filter(n => nd[n] >= 2 && !NOT_CHAR.test(n.trim())); if (!names.length) return;
   const nsig = n => hash(JSON.stringify(ps.map(who => who.find(w => w[0] === n)?.[1] || [])) + JSON.stringify(Object.entries(pe.pc || {}).filter(([kk]) => kk.startsWith(n + '|')))), had = [...(pe.merged || []), ...(pe.sm?.merged || [])], todo = names.filter(n => (pe.mIn || {})[n] !== nsig(n) || !had.some(x => x.n === n));
@@ -1063,7 +1063,7 @@ function peerProf(only) {
   const pe = peek('peer', {})[peerKey()] || {}, ps = pe.profs || []; if (ps.length < PROF_MIN) return [];
   if (!pe.merged && pe.sm?.merged) pe.merged = pe.sm.merged;
   if (pe.merged) pe.merged = cleanMerged(pe.merged);
-  if (pe.merged) { const hid = LS.get('pfHide', []), pcs = pe.pc || {}, key = (n, l) => n + '|' + String(l).replace(/ \(\d+명\)$/, ''), ps1 = oneName(ps, pcs), nm = [...new Set(ps1.flat().map(w => w[0]))]; const pa0 = peek('pfAsk', {})[peerKey()] || peek('pfAsk', {})[charKey()] || {}; return pe.merged.filter(x => !NOT_CHAR.test(String(x.n).trim()) && joaNoteCnt(x.n) >= 3 && !((pcs[x.n + '|@인물확인'] || 0) <= -2) && !((pcs[x.n + '|@랙시확인'] || 0) <= -3)) .filter(x => !only || only.some(o => o.includes(x.n) || x.n.includes(o))).map((x, i) => ({ ...x, ...(ok => ({ okp: ok, amb: !ok && (pcs[x.n + '|@인물확인'] ?? 1) <= 0 }))((pcs[x.n + '|@인물확인'] || 0) > 0 || pa0[x.n + '|@인물확인'] === 1), t: x.t.filter(l => !/유저/.test(l)  && !hid.includes(x.n + '|' + l) && pfDec(pe, x.n, l, pa0[key(x.n, l)]) >= 0).map(l => pfDec(pe, x.n, l, pa0[key(x.n, l)]) > 0 && !/제작자 프롬/.test(l) ? String(l).replace(/( \(\d+명\))?$/, ' (제작자 프롬)$1') : l).concat(Object.keys(pcs).filter(q => q.startsWith(x.n + '|') && !/\|@|유저/.test(q) && pfDec(pe, x.n, q.slice(x.n.length + 1)) > 0).map(q => q.slice(x.n.length + 1) + ' (제작자 프롬)')).filter((l, i, a) => a.findIndex(m => bareL(m) === bareL(l)) === i).slice(0, 10)  })).map(x => ({ ...x, t: [...x.t, ...kwAdd(x.n, x.t, ps1, nm)].slice(0, 10).map(fixEnd).map(l => /제작자 프롬/.test(l) && (n => n in pcs && pcs[n] <= 0 && !pcs[x.n + '|@관리|' + bareL(l)])(x.n + '|' + bareL(l)) ? cleanL(l) : l) })).filter(x => x.t.length).sort((a, b) => a.amb - b.amb || b.c - a.c).slice(0, 12); }
+  if (pe.merged) { const hid = LS.get('pfHide', []), pcs = pe.pc || {}, key = (n, l) => n + '|' + String(l).replace(/ \(\d+명\)$/, ''), ps1 = oneName(ps, pcs), nm = [...new Set(ps1.flat().map(w => w[0]))]; const pa0 = peek('pfAsk', {})[peerKey()] || peek('pfAsk', {})[charKey()] || {}; return pe.merged.filter(x => !NOT_CHAR.test(String(x.n).trim()) && (!isRole(x.n) || (pcs[x.n + '|@인물확인'] || 0) > 0) && ((x.c || 0) >= 3 || (pcs[x.n + '|@인물확인'] || 0) > 0 || (x.t || []).some(l => /제작자 프롬/.test(l))) && !((pcs[x.n + '|@인물확인'] || 0) <= -2) && !((pcs[x.n + '|@랙시확인'] || 0) <= -3)) .filter(x => !only || only.some(o => o.includes(x.n) || x.n.includes(o))).map((x, i) => ({ ...x, ...(ok => ({ okp: ok, amb: !ok && (pcs[x.n + '|@인물확인'] ?? 1) <= 0 }))((pcs[x.n + '|@인물확인'] || 0) > 0 || pa0[x.n + '|@인물확인'] === 1), t: x.t.filter(l => !/유저/.test(l) && !(!/제작자 프롬/.test(l) && pfDec(pe, x.n, l, pa0[key(x.n, l)]) <= 0 && (+(String(l).match(/\((\d+)명\)$/) || [])[1] || 3) < 3) && !hid.includes(x.n + '|' + l) && pfDec(pe, x.n, l, pa0[key(x.n, l)]) >= 0).map(l => pfDec(pe, x.n, l, pa0[key(x.n, l)]) > 0 && !/제작자 프롬/.test(l) ? String(l).replace(/( \(\d+명\))?$/, ' (제작자 프롬)$1') : l).concat(Object.keys(pcs).filter(q => q.startsWith(x.n + '|') && !/\|@|유저/.test(q) && pfDec(pe, x.n, q.slice(x.n.length + 1)) > 0).map(q => q.slice(x.n.length + 1) + ' (제작자 프롬)')).filter((l, i, a) => a.findIndex(m => bareL(m) === bareL(l)) === i).slice(0, 10)  })).map(x => ({ ...x, t: [...x.t, ...kwAdd(x.n, x.t, ps1, nm)].slice(0, 10).map(fixEnd).map(l => /제작자 프롬/.test(l) && (n => n in pcs && pcs[n] <= 0 && !pcs[x.n + '|@관리|' + bareL(l)])(x.n + '|' + bareL(l)) ? cleanL(l) : l) })).filter(x => x.t.length).sort((a, b) => a.amb - b.amb || b.c - a.c).slice(0, 12); }
   return [];
 }
 const KW_STOP = /^(버릇|성격|말투|성향|상대|유저|태도|모습|인물|자주|있[음다는으]|한다|하며|하는|하고|보이|보인|드러|때문|같은|같이|하지만|그리고|면서|가진|지닌|지녔|않는|않고|않으|자신|주변|상황|사람|행동|표현|반응|대하|대한|대해|말한|말하|쓴다|쓰며|쓰는|사용|섞어|강한|강하|모든|매우|항상|종종|가끔|평소|이며|으로|에게|에서|것을|것이|한다는|특징|편이|경향|스스로|어조|동료|다른|아니|없이|없는|있지|위해|대상|순간|감정|마음|생각|느끼|느낀|보다|통해|따라|만큼|정도|부분|경우|관계|이름|호칭|불림|부르|불리)/;
@@ -1129,7 +1129,7 @@ function peerView() {
   const sv = sibRooms().length < SIB_MIN && SIB_TONE[S?.R?.diag?.sib?.v] ? S.R.diag.sib : null;
   return `${busy}${profAskHtml()}${sv ? `<div class="sibv" style="--c:${SIB_TONE[sv.v][0]};--bg:${SIB_TONE[sv.v][1]};margin:0 0 12px"><div class="r"><span class="k" style="white-space:nowrap">이 방</span><span><b>${esc(sv.v)}</b> · ${esc(sv.w)}</span></div>${sv.same ? `<div class="r"><span class="k">공통</span><span>${esc(sv.same)}</span></div>` : ''}${sv.diff ? `<div class="r"><span class="k" style="white-space:nowrap">이 방만</span><span>${esc(sv.diff)}</span></div>` : ''}</div>` : ''}<div class="pls" style="margin-top:0;align-items:center"><span class="pl d">방 ${c.n}개</span><span class="pl d">랙시 ${c.np}명</span>${myPill()}<button class="jqm" style="cursor:pointer" data-a="peerq" aria-label="랙시들 방과 비교 설명" aria-expanded="${peerQ}">?</button></div>${peerQ ? `<div class="jnote" style="margin-top:8px">${PEER_NOTE}</div>` : ''}
 <div class="h">롤플 질<span class="r">${c.me ? '이 방 / ' : ''}랙시들${c.sameM ? ' · 같은 모델' : ''}</span></div>${c.ok ? `<div class="jcard" style="margin-top:0"><div class="q4">${c.L.map(row).join('')}</div>${c.top.length ? `<div class="hweek" style="background:#FFF1F3"><b>이 방에서 자주 튀는 찐빠</b><div class="pls" style="margin-top:5px">${c.top.map(([k, x]) => pill(k, ' ' + x)).join('')}</div></div>` : ''}${c.me ? '' : '<p class="small" style="margin:10px 0 0">이 방은 20답 넘으면 같이 견줘요</p>'}</div>` : `<p class="small" style="margin:0">아직 통계가 없어요 · 방 ${PEER_MIN}개 넘게 모이면 보여요(지금 ${c.n}개 · 0.3.73부터 새로 모아요)</p>`}
-<div class="h">캐릭터성</div>${S && !S.note ? `<p class="small" style="margin:0 2px 8px;color:#C2752E">조아 정리가 없어 이 방은 안 올라가요</p>` : ''}${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : c.np >= PROF_MIN ? ((canAI() && !peerMerge.on && setTimeout(() => peerMerge(peerKey()), 0)), `<p class="small" style="margin:0">랙시 ${c.np}명 줄이 모였어요 · ${canAI() ? '지금 합치는 중이에요(잠깐 기다려요)' : 'AI를 연결한 랙시가 이 작품을 열면 합쳐져요 · 설정에서 AI를 연결하면 바로 합쳐요'}</p>`) : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}${peerModels()}`;
+<div class="h">캐릭터성</div>${S && !S.note ? `<p class="small" style="margin:0 2px 8px;color:#C2752E">조아 정리가 없어 이 방은 안 올라가요</p>` : ''}${who ? `<div class="jcard" style="margin-top:0;padding-top:3px;padding-bottom:3px">${who}</div><p class="small" style="margin:8px 2px 0">인물을 누르면 펼쳐져요 · 진단할 때 이 모습을 기준에 넣어요 · 제작자 프롬은 아니에요</p>` : c.np >= PROF_MIN ? ((!peerMerge.on && setTimeout(() => peerMerge(peerKey()), 0)), `<p class="small" style="margin:0">랙시 ${c.np}명 줄이 모였어요 · 곧 합쳐져요</p>`) : `<p class="small" style="margin:0">아직 통계가 없어요 · 랙시 ${PROF_MIN}명 넘게 모이면 보여요(지금 ${c.np}명)</p>`}${peerModels()}`;
 }
 const TRAITS = { 수위끌기: 'AI가 먼저 수위로', 시간점프: '시간 건너뜀', 영어대사: '영어 대사', 속마음: '속마음 묘사', 이모지: '이모지', 상태창: '상태창', 질문끝: '질문으로 끝맺음', 장면전환: '장면 전환', 신체묘사: '몸 묘사 과다', 아이생산: 'AI 아가 생산 중', 사건생성: 'AI가 사건 만듦', 음침전개: 'AI가 음침하게 틂', 사건커짐: '사건이 눈덩이처럼' };
 const aiTr = (m, o) => { let n = 0, e = 0, g = 0; for (const x of (B?.st || [])) if (x.m === m + '.a3') { if (x.k === '_n') n += x.c; else if (x.k === '사건') e += x.c; else if (x.k === '음침') g += x.c; } if (n >= 30) { o.k.사건생성 = e / n * o.n; o.k.음침전개 = g / n * o.n; delete o.k.사건커짐; } return o; };
