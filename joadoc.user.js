@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.362
+// @version      0.3.363
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.362', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.363', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -299,7 +299,7 @@ function toRs(list) {
 }
 let sibBusy = false;
 const notePcs = raw => { const sec = (String(raw || '').match(/■\s*인물[^\n]*\n([\s\S]*?)(?=\n\s*■|$)/) || [])[1] || '', cards = sec.split('【').slice(1).map(b => b.split('】')[0].replace(/\s*[(（].*$/, '').trim()); return sec.split('【').slice(1).map(b => { const me = b.split('】')[0].replace(/\s*[(（].*$/, '').trim(), other = n => cards.some(c => c !== me && c && (c === n || c.split(/\s+/).includes(n) || n.split(/\s+/).includes(c)));  const pf = (b.match(/프로필\s*[:：][^\n]*/) || [''])[0].replace(/^[^:：]*[:：]/, ''); return pf.split(/\s*·\s*/).some(x => /^(유저|사용자|user|pc|유저\s*[(（]\s*pc\s*[)）])$/i.test(x.trim())) ? [b.split('】')[0].trim(), ...(b.split(/\n\s*【/)[0].split('\n').filter(l => !/→/.test(l)).join('\n').match(/「[^」\n]{1,12}」/g) || []).map(x => x.slice(1, -1)).filter(n => !other(n))] : []; }).flat().flatMap(n => [n, n.replace(/\s*[(（].*$/, '')]).map(n => n.trim()).filter(n => n.length >= 1 && !/^(공주님?|아가|아기|애기|자기|여보|꼬맹이|토끼|baby|princess|honey)$/i.test(n)) .filter((n, i, a) => a.indexOf(n) === i); };
-async function firstRead(id) { if (firstRead.on || LS.get('first', {})[id]) return; firstRead.on = 1; try { const list = []; let cur = '', n = 0; do { const j = await api(id + '/messages?limit=60' + (cur ? '&cursor=' + encodeURIComponent(cur) : '')).catch(() => null); if (!j) return; list.push(...(j?.data?.messages || j?.data || [])); cur = j?.data?.hasNext ? j.data.nextCursor || '' : ''; } while (cur && ++n < 40); if (cur) return; const rs = toRs(list).rs; if (rs.length < 20) return; const p = sibPart(rs.slice(1, 16)), all = LS.get('first', {}); all[id] = { s: p.s, q: p.q, at: Date.now() }; LS.set('first', capObj(all, 200)); } finally { firstRead.on = 0; } }
+async function firstRead(id) { if (firstRead.on || LS.get('first', {})[id]) return; firstRead.on = 1; try { const list = []; let cur = '', n = 0; do { const j = await api(id + '/messages?limit=60' + (cur ? '&cursor=' + encodeURIComponent(cur) : '')).catch(() => null); if (!j) return; list.push(...(j?.data?.messages || j?.data || [])); cur = j?.data?.hasNext ? j.data.nextCursor || '' : ''; } while (cur && ++n < 40); if (cur) return; const rs = toRs(list).rs; if (rs.length < 20) return; const p = sibPart(rs.slice(1, 16)), all = LS.get('first', {}); all[id] = { s: p.s, q: p.q, at: Date.now() }; const st = starEarly(rs.slice(1, 16).filter(r => !r.ooc)); if (Object.keys(st).length) all[id].star = st; LS.set('first', capObj(all, 200)); } finally { firstRead.on = 0; } }
 async function readRoom(id) {
   const list = []; let cur = '', n = 0;
   do { const mu = id + '/messages?limit=60' + (cur ? '&cursor=' + encodeURIComponent(cur) : ''), j = await api(mu).catch(() => new Promise(r => setTimeout(r, 1500)).then(() => api(mu))); list.push(...(j?.data?.messages || j?.data || [])); cur = j?.data?.hasNext ? j.data.nextCursor || '' : ''; if (!n && !cur && list.filter(m => m.role === 'assistant').length < SIB_TURNS) break; } while (cur && ++n < 20);
@@ -689,12 +689,25 @@ async function aiTest() {
 const aiMode = () => LS.get('aiMode', 'auto');
 
 const noteSec = name => ((S.note.match(new RegExp('■\\s*' + name + '[^\\n]*\\n([\\s\\S]*?)(?=\\n\\s*■|$)')) || [])[1] || '').trim();
+const STAR_RE = /^\s*\[\s*성좌\s*[「『]\s*([^」』\n]{1,30}?)\s*[」』]\s*[이가]\s[^\n]*\]\s*$/;
+const starParse = rs => { const m = new Map(); for (const r of rs) for (const l of String(r.b || '').split('\n')) { const x = l.match(STAR_RE); if (x) { const n = x[1].replace(/\s+/g, ' '); (m.get(n) || m.set(n, []).get(n)).push(l.trim()); } } return m; };
+const starEarly = rs => { const m = starParse(rs), o = {}; for (const [n, a] of [...m].filter(([, a]) => a.length >= 2).sort((x, y) => y[1].length - x[1].length).slice(0, 8)) o[n] = spread(a, 3).map(l => l.slice(0, 120)); return o; };
+const starRuns = title => { const w = title.split(' ').filter(Boolean), runs = []; for (let n = w.length; n >= 1; n--) for (let i = 0; i + n <= w.length; i++) { const f = w.slice(i, i + n).join(' '); if (f.replace(/[^가-힣]/g, '').length >= 3 && !/^(성좌|왕|신)$/.test(f)) runs.push(f); } return runs; };
+const starFix = (title, txt) => { const hit = new Set(); for (const l of String(txt).split('\n')) { const p = l.replace(/^[\s▸•·*-]+/, '').split(/\s*(?:＝|=|：|:|→|->|\s-\s)\s*/).map(x => x.replace(/[「」『』]/g, '').trim()); if (p.length !== 2 || !p[0] || !p[1]) continue; for (const [a, b] of [p, [p[1], p[0]]]) if (b !== title && starRuns(title).some(f => a.replace(/\s/g, '').includes(f.replace(/\s/g, '')) || f.replace(/\s/g, '').includes(a.replace(/\s/g, '')) && a.length >= 3) && b.length <= 12) hit.add(b); } return hit.size === 1 ? [...hit][0] : null; };
+const starNote = (title, people) => { const runs = starRuns(title);
+  for (const f of runs) { const hit = people.filter(p => p.t.includes(f) || p.t.replace(/\s/g, '').includes(f.replace(/\s/g, ''))); if (hit.length === 1) return hit[0]; if (hit.length > 1) return null; } return null; };
+const starSec = (first, recent, rs) => { const e = first?.star || starEarly(rs.filter(r => !r.ooc && !r.pro).slice(0, 15)); if (!recent.some(r => /\[\s*성좌\s*[「『]/.test(r.b)) || !Object.keys(e).length) return '';
+  const people = noteSec('인물').split('【').slice(1).map(b => ({ n: b.split('】')[0].replace(/\s*[(（].*$/, '').trim(), t: b })), used = {}, out = [];
+  for (const [n, a] of Object.entries(e)) { const fx = starFix(n, fixedNote()), p = (fx && people.find(q => q.n === fx)) || (fx ? { n: fx, t: '' } : starNote(n, people)); if (p) (used[p.n] ||= []).push(n); out.push([n, p, a]); }
+  let t = '[성좌 원래 모습 · 대괄호 성좌 줄은 인물처럼 봄 · 성좌가 계기(서사) 없이 처음 말투·성격과 반대로 말하거나 굴면 캐붕(성좌 이름이 인물 · 같은 q·at 꼴)]'; const room = () => 1500 - t.length;
+  for (const [n, p, a] of out) { const ok = p && used[p.n].length === 1, ls = ok ? p.t.split(/[·\n]/).map(l => l.trim().replace(/^[-•▸*\s]+/, '')).slice(1).filter(l => l && !/성좌|^【/.test(l) && !n.includes(l) && !/은발|머리|눈동자|눈빛|제복|옷|장갑|날개|피부|체형|키\s*\d|얼굴|흉터|문신/.test(l)).sort((x, y) => /성격|말투|어조|태도|성향|원함|며|며\s/.test(y) - /성격|말투|어조|태도|성향|원함|며|며\s/.test(x)).slice(0, 2).map(l => l.slice(0, 60)) : [], blk = '\n▸「' + n + '」' + (ok ? ' = ' + p.n : '') + (ls.length ? '\n(노트) ' + ls.join(' / ') : '') + '\n' + a.join('\n'); if (blk.length <= room()) t += blk; }
+  return t; };
 const fixedList = () => fixedNote().split(/\n(?=\s*▸)/).map(t => t.trim()).filter(t => t.startsWith('▸')).map(t => ({ h: t.split('\n')[0].replace(/^▸\s*/, '').trim(), t })).slice(0, 12);
 const fixedNote = () => { const m = [...String(S?.note || '').matchAll(/■\s*고정 설정[^\n]*\n([\s\S]*?)(?=\n\s*■|$)/g)]; return m.length ? m[m.length - 1][1].trim().slice(0, 1200) : ''; };
 const dxSys = t => { const has = { fix: /\[조아 고정 설정/.test(t), sib: /\[같은 캐릭터 다른 방|\[랙시들 방 인물별 평균 모습|\[인물별 평균 모습 · 같은 캐릭터 방|\[방 비교 판정/.test(t), hab: /\[랙시들 방 인물별 평균 모습|\[조아 노트|\[버릇 확인 기록/.test(t), mark: /\[사용자가 거슬려 한 문장\]/.test(t) };
   has.wr = rxOn || has.mark; has.rx = has.wr && /\[지금 처방전\]/.test(t); has.hf = has.hab; has.nx = /\[조아 노트/.test(t); has.nxs = has.nx && has.sib;
    const late = []; const s = DX_SYS.replace(/⟦(\w+)⟧([\s\S]*?)⟦\/\1⟧/g, (m, k, x) => { if (!has[k]) return ''; if (['fix', 'sib', 'wr', 'hf', 'nx', 'nxs'].includes(k)) return x; late.push(x); return ''; }); return late.length ? s + '\n' + late.join('') : s; };
-const DX_KEEP = ['[유저 설정', '[조아 고정 설정', '[제작자 프롬 단서', '[버릇 확인 기록', '[캐릭터 프롬 확인 기록', '[조아 노트에서 틀렸다고', '[유저 캐릭터 ·', '[조아 노트에 정리된 호칭', '[조아 노트 · 호칭·말투'], DX_SLOW = ['[조아 노트 · 관계·서사', '[틀린 기록', '[조아메모리 임신', '[랙시들 방 인물별', '[인물별 평균 모습', '[같은 캐릭터 다른 방'];
+const DX_KEEP = ['[유저 설정', '[조아 고정 설정', '[제작자 프롬 단서', '[버릇 확인 기록', '[캐릭터 프롬 확인 기록', '[조아 노트에서 틀렸다고', '[유저 캐릭터 ·', '[조아 노트에 정리된 호칭', '[조아 노트 · 호칭·말투'], DX_SLOW = ['[성좌 원래 모습', '[조아 노트 · 관계·서사', '[틀린 기록', '[조아메모리 임신', '[랙시들 방 인물별', '[인물별 평균 모습', '[같은 캐릭터 다른 방'];
 const DX_VOL = ['[지난 진단에서 찾은 것]', '[띄엄띄엄', '[최근 6답 중', '[최근 답 틀', '[글자 검사로', '[사용자가 거슬려', '[지금 처방전', '[되풀이]', '[이 방 초반 어긋남', '[방 전체 판정', '[원래 모습', '[앞 흐름'], DX_SLOW2 = ['[조아 노트 · 관계·서사', '[틀린 기록'];
 const dxRank = p => p.startsWith('[모델]') ? 0 : DX_KEEP.some(h => p.startsWith(h)) ? 1 : DX_SLOW2.some(h => p.startsWith(h)) ? 2.5 : DX_SLOW.some(h => p.startsWith(h)) ? 2 : /^\[(유저\]|답 )/.test(p) ? 4 : DX_VOL.some(h => p.startsWith(h)) ? 3.5 : 3;
 function dxInput() {
@@ -741,6 +754,7 @@ function dxInput() {
   if (S.R.noteBad?.length) parts.push('[조아 노트에서 틀렸다고 확인된 것 · 캐릭터 AI가 제작자 프롬으로 두 번 넘게 확인 · 이건 노트 말고 이 답 쪽이 맞음 · 기억 엉킴으로 안 잡음]\n' + S.R.noteBad.map(x => x.q).join('\n'));
   { const ow = ownList().filter(o => ownOn(o) && !o.a); if (ow.length) parts.push('[유저가 원래 이렇다고 한 것 · 이 캐릭터 본래 모습 · items·rx에 넣지 않음]\n' + ow.slice(-15).map(o => KIND(o.k) + ' · ' + (o.t ? o.t.split('\n')[0].replace(/^#/, '') : '') + (o.q ? ' 「' + o.q.slice(0, 60) + '」' : '')).join('\n')); }
   const fl = fixedList(); if (fl.length) parts.push(`[조아 고정 설정 · 유저가 쓴 항목 ${fl.length}개 · 번호 항목만(새 항목 안 만듦) · 최근 답에 드러나는지 fix에 번호로 · 성격 항목 = 캐릭터 본래 모습(시킨 행동 아님) · 시대·세계관 항목 = 유저가 바꾼 배경(거기 맞춘 말투·호칭·배경은 버릇 아님) · dx·why·rx엔 안 씀]\n` + fl.map((x, i) => (i + 1) + ') ' + x.t.slice(0, 400)).join('\n'));
+  { const st = starSec(LS.get('first', {})[S.c], recent, rs); if (st) parts.push(st); }
   if (base.length || baseJ.length || byChar.length) parts.push('[원래 모습 · 이 방 처음~최근 전 대사·지문에서 고르게 · 인물 성격·태도·말투 기준 · 최근 답과 대 봄]\n' + [...base.map(q => '「' + q + '」'), ...baseJ].join('\n') + byChar.map(([n, a]) => '\n▸' + n + ' (이 인물은 이 줄들 기준)\n' + a.join('\n')).join(''));
   { const sw = stuckWords(rs.filter(r => !r.ooc), [S.R.names?.user, ...cn, ...notePcs(S.note)].filter(Boolean)); if (sw.length) parts.push('[띄엄띄엄 자꾸 나오는 낱말 · 최근 30답 중 나온 답 수 · 지문에서만 셈]\n' + sw.join(' · ') + '\n장면에 늘 있는 배경·몸·자세 낱말이면 그냥 둠 · 장면과 상관없이 같은 소품·사물(예: 생수병)에 꽂혀 되풀이하면 어휘로 잡고 그 낱말을 콕 집어 처방'); }
   { const rr = rs.filter(r => !r.ooc), lr = rr[rr.length - 1], gr = lr ? gestRep(lr, rr.slice(-6, -1)) : []; if (gr.length) parts.push('[최근 6답 중 5답↑ 지문에 나온 몸짓 낱말]\n' + gr.map(w => `${w} ${rr.slice(-6).filter(r => gests(r).has(w)).length}/6`).join(' · ')); }
