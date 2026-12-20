@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.360
+// @version      0.3.361
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.360', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.361', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -207,6 +207,7 @@ const frame = r => r._fr || (r._fr = (() => { const seq = [], lens = [], ono = [
 const frameRep = (r, near, past) => { const w = [...near.filter(x => !x.ooc).slice(-5), r], b = past.filter(x => !x.ooc).slice(0, 30); if (r.ooc || w.length < 6 || b.length < 10) return null;
   const F = w.map(frame), B = b.map(frame), f = F[5], n = (x, g) => x.filter(g).length, ev = (t, g) => ({ t, ev: F.filter(g).slice(-3).map(x => x.open).join(' / '), q: f.open });
   if (f.sig && n(F, x => x.sig === f.sig) >= 3 && n(B, x => x.sig === f.sig) < B.length / 2) return ev('같은 첫머리', x => x.sig === f.sig);
+  const SN = /향기|냄새|향이|향내|내음|체취/, sn = x => (narr(String(x.b)).match(SN) || [])[0], sw = w.map(sn); if (sw[5] && sw.filter(Boolean).length >= 5 && b.filter(sn).length < b.length / 2) return { t: '같은 감각(냄새·향을 매 답)', ev: w.slice(-3).map(x => sn(x) || '').join(' / '), q: sw[5] };
   const so = F.map(x => x.ono.length); if (so[5] && so.filter(Boolean).length >= 4 && so.reduce((a, x) => a + x, 0) >= 6 && n(B, x => x.ono.length) < B.length / 2) return { t: '같은 첫머리(소리말로 여는 문단)', ev: F.filter(x => x.ono.length).slice(-3).map(x => x.ono.join(' ')).join(' / '), q: f.ono[0] };
   const cv = a => a.map(x => x.cv).filter(v => v != null), c = cv(F), c0 = cv(B), avg = a => a.reduce((x, y) => x + y, 0) / a.length, sq = x => x.seq === f.seq;
   if (f.seq.length >= 4 && c.length >= 5 && c0.length >= 10 && avg(c) < 0.3 && avg(c) < avg(c0) * 0.6 && n(F, sq) >= 3 && n(B, sq) < B.length / 2) return ev('리듬이 똑같음', sq);
@@ -570,7 +571,7 @@ async function analyze(force) {
   return S;
 }
 
-const DX_TOOLS = ["show-don't-tell", 'verb-led', 'objective correlative', 'synesthesia', 'material transfer (feeling seeps into objects)', 'ambient noise', 'texture', 'scent', 'temperature', 'light·shadow', 'sound', 'micro-gesture', 'subtext', 'negative space (leave it unsaid)', 'rhythm shift (short↔long)', 'close-up→wide', 'pathetic fallacy', 'scent: whose + mixed with what', 'senses threaded into action·gaze', 'dissonant sense (against the mood)', 'near-touch pause (gap before·after contact)', 'scene-object metaphor (renew on scene change)', "opener variety (open with setting·object·adverbial phrase, not the character's body part)", 'season·weather sense'];
+const DX_TOOLS = ["show-don't-tell", 'verb-led', 'objective correlative', 'synesthesia', 'material transfer (feeling seeps into objects)', 'ambient noise', 'texture', 'temperature', 'light·shadow', 'sound', 'micro-gesture', 'subtext', 'negative space (leave it unsaid)', 'rhythm shift (short↔long)', 'close-up→wide', 'pathetic fallacy', 'scent: whose + mixed with what', 'senses threaded into action·gaze', 'dissonant sense (against the mood)', 'near-touch pause (gap before·after contact)', 'scene-object metaphor (renew on scene change)', "opener variety (open with setting·object·adverbial phrase, not the character's body part)", 'season·weather sense'];
 const codeOf = r => { const c = (clean(r.raw || '').match(/```[\s\S]*?```|`[^`\n]+`/g) || []).map(b => b.replace(/```\w*|`/g, '').trim()).filter(Boolean).join('\n').slice(0, 500); return c && c.replace(/\s/g, '').length < r.b.replace(/\s/g, '').length ? '(` 안 · HUD·상태창 원문)\n' + c + '\n(본문)\n' : ''; };
 const hudStuck = () => { const [r, p1, p2] = S.rs.slice(-3).reverse(); if (!p2) return ''; const kf = kaoRep(r, S.rs.slice(-6, -1)), bx = Object.entries(r.box || {}).find(([k, v]) => v.length >= 6 && p1.box?.[k] === v && p2.box?.[k] === v); if (!kf && !bx) return ''; const hud = t => { const ls = clean(t.raw || t.b).split('\n'); return [...new Set([...boxLines(t.raw || t.b), ...ls.filter(l => kf && l.includes(kf))].map(l => l.trim()).filter(Boolean))].slice(0, 6).join('\n'); }; return `\n\n[글자로 잡은 굳음] ${[kf && 'HUD 카오모지 ' + kf, bx && '상태창 「' + bx[0] + ': ' + bx[1].slice(0, 60) + '」'].filter(Boolean).join(' · ')} · 최근 세 답 똑같음\n[최근 세 답 HUD 원문]\n` + [p2, p1, r].map((x, i) => `(답 ${i + 1})\n` + hud(x)).join('\n'); };
 const DX_SYS = `[조아닥] You diagnose role-play (RP) chats that are going stale or breaking. Do not continue the story.
@@ -775,7 +776,7 @@ async function diagnose(why) {
   if (S.R.dxKey === dkey && S.R.diag) { aiBusy = false; if (why === 'manual') toast('바뀐 게 없어서 지난 진단 그대로예요'); return; }
   S.R.diagAt = recent[recent.length - 1].id; S.R.diagPos = S.rs.findIndex(r => r.id === S.R.diagAt) + 1; LS.set('c:' + c, S.R); if (open) render();
   try {
-    const raw = await Promise.race([askAI(dxSys(text), text + hudStuck() + '\n\n[묘사 기법]\n' + DX_TOOLS.map(x => [/^opener variety|^rhythm shift/.test(x) && text.includes('[최근 답 틀 · 글자 검사 참고 · 같은 첫머리') ? -1 : Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, 5).map(x => x[1]).join(' · '), { what: '진단', sz, ms: provNow() === 'sub' ? 310e3 : 125e3 }), new Promise((_, rej) => setTimeout(() => rej(new Error('AI 답이 너무 늦어요 · 다시 눌러 주세요')), provNow() === 'sub' ? 310e3 : 120e3))]);
+    const raw = await Promise.race([askAI(dxSys(text), text + hudStuck() + '\n\n[묘사 기법]\n' + DX_TOOLS.filter(x => !(/^scent/.test(x) && text.includes('같은 감각(냄새'))).map(x => [/^opener variety|^rhythm shift/.test(x) && text.includes('[최근 답 틀 · 글자 검사 참고 · 같은 첫머리') ? -1 : Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, 5).map(x => x[1]).join(' · '), { what: '진단', sz, ms: provNow() === 'sub' ? 310e3 : 125e3 }), new Promise((_, rej) => setTimeout(() => rej(new Error('AI 답이 너무 늦어요 · 다시 눌러 주세요')), provNow() === 'sub' ? 310e3 : 120e3))]);
     const o = jparse(raw); if (!o) throw new Error('AI 답을 못 읽었어요'); aiErr = null;
     if (!S || S.c !== c) return;
     const R = S.R;
@@ -824,6 +825,8 @@ function maybeDiagnose() {
 const STAT_RX = /\d\s*%|랙시|다른 방/;
 const RX_SURE = ['외국어', '끊김', '대행', '사칭', '반복', '양식', '검열', '오타', '이름', '서사', '표시'], OWN_ALL = ['질문', '되묻기', '이모티콘', '상태창', '시점', '어미', '음침', '대사끝', '줄표', '대사연달'];
 const KIND = k => ({ 대사끝: '대사로만 끝맺음', 줄표: '줄표 버릇', 대사연달: '대사만 줄줄이', 표시: '내가 거슬려 한 것' })[k] || CATS[k] || k;
+const RX_TOPIC = [/카오모지|이모티콘|kaomoji/i, /상태창/];
+const rxOnce = t => { const seen = new Set(); return rxSplit(t).filter(b => { const i = RX_TOPIC.findIndex(re => re.test(b.split('\n')[0])); if (i < 0) return true; if (seen.has(i)) return false; seen.add(i); return true; }).join('\n'); };
 const rxSplit = t => String(t || '').split(/\n(?=#)/).map(x => x.trim()).filter(Boolean), rxT = b => String(b).split('\n')[0].replace(/[^가-힣A-Za-z0-9]/g, ''), rxQs = b => [...String(b).matchAll(/「([^」]{2,})」/g)].map(m => m[1].trim());
 const rxStem = b => [...new Set((String(b).split('\n')[0].match(/[가-힣]{2,}/g) || []).map(w => w.slice(0, 2)))];
 const nearQ = (a, b) => a.some(x => b.some(y => x && y && (x.includes(y) || y.includes(x))));
@@ -898,7 +901,7 @@ function currentRx() {
   if (!S) return { text: '', from: '' };
   const kf = kaoRep(S.rs.slice(-1)[0] || {}, S.rs.slice(-6, -1)), fx = k => k === '이모티콘' && kf ? FIXED[k] + ' ' + kf : FIXED[k];
   const ks = fixedKs().filter(fixedOn);
-  const ai = S.R.rx ? rxKeep(S.R, S.R.rx, t => pregRx(noFixBlocks(t)).split('\n').map(l => /「/.test(l) ? rxDots(l) : l).join('\n')) : '';
+  const ai = S.R.rx ? rxOnce(rxKeep(S.R, S.R.rx, t => pregRx(noFixBlocks(t)).split('\n').map(l => /「/.test(l) ? rxDots(l) : l).join('\n'))) : '';
   const dr = LS.get('driftOn', true) && S.R.driftRx || '';
   if (ai || dr) return { text: [ai, dr].filter(Boolean).join('\n\n'), from: 'ai' };
   return { text: ks.map(fx).join('\n\n'), from: ks.length ? 'fixed' : '' };
@@ -2106,7 +2109,7 @@ pop.addEventListener('click', async e => {
     if (!y) toast('이 방 대사가 아직 부족해요');
     else { if (a === 'sibx') { y.x = y.x ? 0 : 1; if (y.x) y.g = 0; } else { y.g = y.g ? 0 : 1; if (y.g) y.x = 0; } LS.set(SIBK, all); if (a === 'sgood') toast(y.g ? '잘 뽑힌 방으로 표시했어요 · 같은 캐릭터 다른 방 진단 때 기준으로 더 무겁게 봐요' : '표시를 뺐어요'); }
   }
-  else if (a === 'rxyes') { const R = S.R, W = rxWait(); R.rxY = [...(R.rxY || []).filter(y => !W.some(x => rxSame(y, x))), ...W.map(x => ({ k: x.k, t: x.t }))].slice(-12); const add = W.filter(x => !x.fix); R.rxW = []; if (add.length) { R.rx = [R.rx, ...add.map(x => x.t)].filter(Boolean).join('\n'); for (const x of add) (R.rxB ||= {})[rxT(x.t)] = x.k; R.rxAt = 0; R.rxSet = Date.now(); R.clean = 0; R.quiet = 0; } saveRoom(); paintBtn(); toast(rxOn ? '다음 메시지부터 넣어요' : '골라 뒀어요 · 자동 관리를 켜면 넣어요'); }
+  else if (a === 'rxyes') { const R = S.R, W = rxWait(); R.rxY = [...(R.rxY || []).filter(y => !W.some(x => rxSame(y, x))), ...W.map(x => ({ k: x.k, t: x.t }))].slice(-12); const add = W.filter(x => !x.fix); R.rxW = []; if (add.length) { R.rx = rxOnce([R.rx, ...add.map(x => x.t)].filter(Boolean).join('\n')); for (const x of add) (R.rxB ||= {})[rxT(x.t)] = x.k; R.rxAt = 0; R.rxSet = Date.now(); R.clean = 0; R.quiet = 0; } saveRoom(); paintBtn(); toast(rxOn ? '다음 메시지부터 넣어요' : '골라 뒀어요 · 자동 관리를 켜면 넣어요'); }
   else if (a === 'rxdel') { const R = S.R; for (const x of rxWait()) { ownAdd(x.k, x.t, x.q); dropCats(x.k, x.q); } for (const b of rxSplit(R.rx)) ownAdd(R.rxB?.[rxT(b)] || '기타', b); R.rx = ''; R.rxW = []; R.rxY = []; R.rxAt = 0; R.rxPin = false; R.rxSet = Date.now(); saveRoom(); paintBtn(); toast('처방전을 지웠어요'); }
   else if (a === 'rxedit') rxEd = { text: rxAll().join('\n') };
   else if (a === 'rxedno') rxEd = null;
@@ -2194,7 +2197,7 @@ pop.addEventListener('click', async e => {
     for (const id of ids) { if (okc[id] !== 1) okc[id] = [...new Set([...(okc[id] || []), ...ks])]; if (R.amb?.[id]) { R.amb[id] = R.amb[id].filter(k => !ks.includes(k)); if (!R.amb[id].length) delete R.amb[id]; } } if (fresh) fbPost('ok', ids, ks);
     ambP = null; stoP.delete(whyKey(ids, ks)); const W = rxWait().filter(x => ks.includes(x.k) && (!x.fix || !canAI())), inRx = rxSplit(R.rx).some(b => ks.includes(R.rxB?.[rxT(b)])), k = ks[0], q0 = (t.closest('.it')?.querySelector('.q')?.textContent || '').trim().slice(0, 40);
     if (!W.length && !inRx) { const own = rxSplit(R.whyA?.[whyKey(ids, ks)]?.rx || '')[0] || (FIXED[k] ? FIXED[k] + (k === '이모티콘' && q0 ? ' ' + q0.split(' · ')[0] : '') : WHY_REP.includes(k) && q0 ? `#${KIND(k)}\n- 「${q0}」 이어서 되풀이하지 않음` : ''); if (own) W.push({ k, t: own, q: q0 }); }
-    if (W.length) { R.rxY = [...(R.rxY || []).filter(y => !W.some(x => rxSame(y, x))), ...W.map(x => ({ k: x.k, t: x.t }))].slice(-12); const add = W.filter(x => !x.fix); R.rxW = (R.rxW || []).filter(x => !W.some(y => rxSame(x, y))); if (add.length) { R.rx = [R.rx, ...add.map(x => x.t)].filter(Boolean).join('\n'); for (const x of add) (R.rxB ||= {})[rxT(x.t)] = x.k; R.rxAt = 0; R.rxSet = Date.now(); R.clean = 0; R.quiet = 0; } }
+    if (W.length) { R.rxY = [...(R.rxY || []).filter(y => !W.some(x => rxSame(y, x))), ...W.map(x => ({ k: x.k, t: x.t }))].slice(-12); const add = W.filter(x => !x.fix); R.rxW = (R.rxW || []).filter(x => !W.some(y => rxSame(x, y))); if (add.length) { R.rx = rxOnce([R.rx, ...add.map(x => x.t)].filter(Boolean).join('\n')); for (const x of add) (R.rxB ||= {})[rxT(x.t)] = x.k; R.rxAt = 0; R.rxSet = Date.now(); R.clean = 0; R.quiet = 0; } }
     whyAt = ''; noLast = null; saveRoom(); paintBtn(); toast(W.length ? (rxOn ? '처방에 넣었어요 · 다음 메시지부터 들어가요' : '처방에 넣었어요 · 자동 관리를 켜면 들어가요') : inRx ? '이미 처방에 들어 있어요' : '맞다고 표시했어요 · 다음 진단 때 처방을 만들어요'); }
   else if (a === 'fdel') { (S.R.ok || (S.R.ok = {}))[v] = 1; const r = S.rs.find(x => x.id === v); fbPost('no', [v], [...(r?.cats || [])]); if (r) r.cats = []; const auto = LS.get('auto', {}); if (auto[v]) { auto[v].c = []; LS.set('auto', auto); } saveRoom(); paintBtn(); unstat([v]); toast('버릇이 아닌 걸로 뺐어요'); }
   else if (a === 'prov') { LS.set('prov', v); aiSt = ''; }
