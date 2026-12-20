@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.356
+// @version      0.3.357
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.356', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.357', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -830,10 +830,10 @@ const ownKey = () => charKey() || chatId() || '', ownList = () => peek('own', {}
 const REST = { no: 30, amb: 15, story: 30 };
 let cNow = { c: '', n: 0 };
 const ownOn = o => !!(o.t || o.f || o.at == null) || o.c === cNow.c && cNow.n - o.at < o.r;
-const ownSame = (o, k, q) => o.k === k && !o.t && (!!o.all || OWN_ALL.includes(k) || !!q && (o.w ? o.w.split(' ').every(x => q.includes(x)) : nearQ([o.q], [q])));
+const ownSame = (o, k, q) => o.k === k && !o.t && (!!o.all || !!q && (o.w ? o.w.split(' ').every(x => q.includes(x)) : nearQ([o.q], [q])));
 const ownOf = (k, q) => ownList().find(o => ownSame(o, k, q));
 function ownRest(k, q, a, id, sc = 's', w = '') { const all = LS.get('own', {}), L = all[ownKey()] || []; q = String(q || '').trim().slice(0, 120); w = sc === 'w' ? w : ''; let o = L.find(x => !!x.all === (sc === 'k') && (x.w || '') === w && ownSame(x, k, q)); if (!o) L.push(o = { k, t: '', q, n: 0, ...(sc === 'k' ? { all: 1 } : w ? { w } : {}) }); if (a !== 'story') o.n = (o.n || 0) + 1; Object.assign(o, { at: cNow.n, c: cNow.c, r: RX_SURE.includes(k) && a !== 'story' ? 0 : REST[a], l: id, a: a === 'amb' ? 1 : 0 }); all[ownKey()] = L.slice(-40); LS.set('own', capObj(all, 100)); }
-const ownHas = (k, t, id) => ownList().some(o => o.k === k && ownOn(o) && (ownSame(o, k, String(t || '')) || OWN_ALL.includes(k) || !!t && (rxT(o.t) === rxT(t) || nearQ([...rxQs(o.t), o.q].filter(Boolean), [...rxQs(t), String(t).startsWith('#') ? '' : String(t)].filter(Boolean)))));
+const ownHas = (k, t, id) => ownList().some(o => o.k === k && ownOn(o) && (ownSame(o, k, String(t || '')) || !!t && (rxT(o.t) === rxT(t) || nearQ([...rxQs(o.t), o.q].filter(Boolean), [...rxQs(t), String(t).startsWith('#') ? '' : String(t)].filter(Boolean)))));
 const ownAdd = (k, t, q = '') => { if (RX_SURE.includes(k)) return; const all = LS.get('own', {}), L = all[ownKey()] || []; if (!L.some(o => o.k === k && o.t === t && o.q === q)) L.push({ k, t: String(t).slice(0, 400), q: String(q || '').slice(0, 120) }); all[ownKey()] = L.slice(-40); LS.set('own', capObj(all, 100)); };
 const rxMine = (R, b) => (R.rxY || []).some(y => y.mine && rxT(y.t) === rxT(b)), rxKeep = (R, t, f) => { const bs = rxSplit(t); return bs.some(b => rxMine(R, b)) ? bs.map(b => rxMine(R, b) ? b : f(b)).filter(Boolean).join('\n') : f(t); };
 const rxKinds = R => [...new Set(rxSplit(R.rx).map(b => R.rxB?.[rxT(b)]).filter(Boolean))];
