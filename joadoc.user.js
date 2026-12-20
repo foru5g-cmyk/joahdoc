@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.355
+// @version      0.3.356
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.355', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.356', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1257,7 +1257,9 @@ function syncRx(R, users, all = []) {
     for (let i = 1; i < lines.length; i++) if (/^금지/.test(lines[i - 1]) && !/^#|^※|^[-•(（]| = |:|것.?$/.test(lines[i])) lines.splice(i - 1, 2, lines[i - 1] + ' / ' + lines[i--]);
     fixed.add('말투 = 이 방에서 해 온 어미·호칭 그대로'); ['턴 끝 = 행동·묘사·대사 · 질문형 마무리 지양(정말 궁금할 때만)', '행동·발화 = 상황·성격 따라 먼저', '결정 = 인물이 성격대로 직접 · 유저에게 미루지 않음', '턴 끝 = 장면 속 행동·묘사·대사로 자연스럽게 닫음 · 묻거나 반응 기다리는 훅 없이(정말 궁금할 때만 질문)', '끝맺음 = 크랙 끝맺음 규칙(열린 결말·응답거리·돌발 훅)보다 이 방 흐름 먼저', '금지: 양자택일·의향 묻기로 공 넘기기'].forEach(l => fixed.add(l)); fixed.add('사건 = 흐름 속 자연 발생 · 규모는 지금 상황에 맞게');
     const own = lines.filter(l => !fixed.has(l) && !l.startsWith('※') && !/^#처음 말투$|^-어미·호칭·말버릇 = 이 방 처음 답들 그대로|^-서사로 바뀐 관계는 그대로$/.test(l)); 
-    if (own.length && hid(own.join('\n')) !== hid(R.rx)) { if (R === S?.R) sendRxFx(3, true); R.rx = own.join('\n'); R.rxY = rxSplit(R.rx).map(t => ({ k: R.rxB?.[rxT(t)] || '기타', t })); R.rxV = 1; R.rxAt = R.rxSet = at; R.clean = 0; if (!R.diagAt) { const lr = all.filter(r => idTime(r.id) <= at).pop(); if (lr) { R.diagAt = lr.id; R.diagPos = all.indexOf(lr) + 1; } } toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
+    const mine = R === S?.R && hid(currentRx().text) === line.replace(/\s*(?:\/\s*)?※ 조아닥 질문[^]*$/, '').trim();
+    if (mine) R.rxSet = Math.max(R.rxSet || 0, at);
+    else if (own.length && hid(own.join('\n')) !== hid(R.rx)) { if (R === S?.R) sendRxFx(3, true); R.rx = own.join('\n'); R.rxY = rxSplit(R.rx).map(t => ({ k: R.rxB?.[rxT(t)] || '기타', t })); R.rxV = 1; R.rxAt = R.rxSet = at; R.clean = 0; if (!R.diagAt) { const lr = all.filter(r => idTime(r.id) <= at).pop(); if (lr) { R.diagAt = lr.id; R.diagPos = all.indexOf(lr) + 1; } } toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
   }
   if (R.rx) R.rx = rxKeep(R, R.rx, t => tidyRx(t, users));
   return hit;
