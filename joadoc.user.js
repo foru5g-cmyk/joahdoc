@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.382
+// @version      0.3.383
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.382', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.383', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -530,7 +530,7 @@ async function analyze(force) {
   if (!R.rxV) { R.rxV = 1; if (R.rx && !R.rxPin) { const x = rxSort(R, R.rx, null, R.diag?.items || []); R.rx = x.on.join('\n'); R.rxW = x.ask; if (x.ask.length) R.rxSet = Date.now(); if (!R.rx) R.rxAt = 0; } const sb = R.diag?.sib; if (/^처방을 넣어도 같은 버릇\(/.test(sb?.w || '')) { sb.w = sb.w.replace(/^[^·]*· /, ''); sb.v = '무난'; } }
   if (R.rxHeld && R.rx && !R.rxPin) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxAsk = false; }
   if (R.rx && !R.rxPin && R.rxAt) { const need = 6 + 6 * Math.min(R.back || 0, 2), aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt), ks = new Set(rxKinds(R)); if (aft.length >= 30 || aft.length >= need && !aft.slice(-need).some(r => r.cats.some(k => ks.has(k)) || R.marks?.[r.id]?.s?.length)) { rxWithdraw(R, rs); } }
-  if (R.rx && !R.rxPin && R.rxAt) { const aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt).slice(-6); if (aft.length >= 6) { const txt = aft.map(r => r.b).join('\n'), hit = new Set(aft.flatMap(r => r.cats)), bs = R.rx.split(/\n(?=#)/), keep = bs.filter(x => { const h = x.split('\n')[0] || ''; if (!h.trim().startsWith('#')) return true; const qs = [...x.matchAll(/「([^」]{2,})」/g)].map(m => m[1]); if (qs.length) return qs.some(q => txt.includes(q)); if (/유저|user/i.test(h)) return hit.has('대행') || hit.has('사칭'); const k = R.rxB?.[rxT(x)]; if (k && TXT_K.has(k)) return hit.has(k); return true; }); if (keep.length < bs.length) { if (R === S?.R) sendRxFx(3, true); R.rx = keep.join('\n'); if (!R.rx.trim()) rxWithdraw(R, rs, false); } } }
+  if (R.rx && !R.rxPin && R.rxAt) { const aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt).slice(-6); if (aft.length >= 6) { const txt = aft.map(r => r.b).join('\n'), hit = new Set(aft.flatMap(r => r.cats)), bs = R.rx.split(/\n(?=#)/), keep = bs.filter(x => { const h = x.split('\n')[0] || ''; if (!h.trim().startsWith('#')) return true; const qs = [...x.matchAll(/「([^」]{2,})」/g)].map(m => m[1]); if (qs.length) return qs.some(q => txt.includes(q)); if (/유저|user/i.test(h)) return hit.has('대행') || hit.has('사칭'); return true; }); if (keep.length < bs.length) { if (R === S?.R) sendRxFx(3, true); R.rx = keep.join('\n'); if (!R.rx.trim()) rxWithdraw(R, rs, false); } } }
   const di = R.diag ? rs.findIndex(r => r.id === (R.diag.last || R.diagAt)) : -1, dxSeen = id => { const i = rs.findIndex(r => r.id === id); return di >= 0 && i <= di && i > di - 6; };
   for (const r of rs) {
     if (!auto[r.id]) auto[r.id] = { m: r.m, c: r.cats, t: r.t, ...(r.t && r.t < Date.now() - 3 * 864e5 ? { s: 1 } : {}) };
