@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.392
+// @version      0.3.393
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.392', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.393', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -941,7 +941,7 @@ function currentRx() {
   const ai = S.R.rx ? rxOnce(rxKeep(S.R, S.R.rx, t => pregRx(noFixBlocks(t)).split('\n').map(l => /「/.test(l) ? rxDots(l) : l).join('\n'))) : '';
   const dr = LS.get('driftOn', true) && S.R.driftRx || '';
   const rr = S.rs.filter(r => !r.ooc), i0 = Math.max(0, rr.length - 6), cnt = f => rr.slice(i0).filter((r, j) => f(r, rr.slice(Math.max(0, i0 + j - 5), i0 + j))).length, i3 = Math.max(0, rr.length - 3), c3 = f => rr.slice(i3).some((r, j) => f(r, rr.slice(Math.max(0, i3 + j - 5), i3 + j))), late = f => rr.slice(0, 30).filter(r => f(r)).length < Math.min(30, rr.length) / 2;
-  const el = [[/말줄임|줄임표/, () => rr.slice(-5).filter(r => frame(r).el.length).length >= 3 && c3(r => frame(r).el.length), EL_RX, () => rr.length >= 4 && rr.slice(-4).every(r => frame(r).el.length)], [/첫머리|첫 문장|첫 문단|여는/, () => rr.slice(-6).filter(r => frame(r).one).length >= 3 && late(r => frame(r).one) && c3(r => frame(r).one), OPEN_RX], [/같은 말|되풀이|반복/, () => cnt((r, n) => stuckPhrase(r, n)) >= 3 && c3((r, n) => stuckPhrase(r, n)), SAME_RX], [/카오모지|이모티콘/, () => cnt((r, n) => kaoRep(r, n)) >= 3 && c3((r, n) => kaoRep(r, n)), FIXED.이모티콘], [/끝맺|턴 끝|대사로/, () => glueKs(S.rs).includes('대사끝'), FIXED.대사끝], [/냄새|향/, () => cnt(r => /향기|냄새|향이|향내|내음|체취/.test(narr(String(r.b)))) >= 5 && late(r => /향기|냄새|향이|향내|내음|체취/.test(narr(String(r.b)))), SMELL_RX], [/표정|입꼬리|눈썹|몸짓/, () => cnt((r, n) => gestRep(r, n).length) >= 3 && c3((r, n) => gestRep(r, n).length), FACE_RX]].filter(([re, on, early]) => !re.test(ai) && (rr.length >= 15 ? on() : !!early && early())).slice(0, 2).map(x => x[2]).join('\n\n');
+  const el = [[/말줄임|줄임표/, () => rr.slice(-5).filter(r => frame(r).el.length).length >= 3 && c3(r => frame(r).el.length), EL_RX, () => rr.length >= 4 && rr.slice(-4).every(r => frame(r).el.length)], [/첫머리|첫 문장|첫 문단|여는/, () => rr.slice(-6).filter(r => frame(r).one).length >= 3 && late(r => frame(r).one) && c3(r => frame(r).one), OPEN_RX], [/같은 말|되풀이|반복/, () => cnt((r, n) => stuckPhrase(r, n)) >= 3 && c3((r, n) => stuckPhrase(r, n)), SAME_RX], [/카오모지|이모티콘/, () => cnt((r, n) => kaoRep(r, n)) >= 3 && c3((r, n) => kaoRep(r, n)), FIXED.이모티콘], [/끝맺|턴 끝|대사로/, () => glueKs(S.rs).includes('대사끝'), FIXED.대사끝], [/냄새|향/, () => cnt(r => /향기|냄새|향이|향내|내음|체취/.test(narr(String(r.b)))) >= 5 && late(r => /향기|냄새|향이|향내|내음|체취/.test(narr(String(r.b)))), SMELL_RX], [/표정|입꼬리|눈썹|몸짓/, () => cnt((r, n) => gestRep(r, n).length) >= 3 && c3((r, n) => gestRep(r, n).length), FACE_RX]].filter(([re, on, , early]) => !re.test(ai) && (rr.length >= 15 ? on() : typeof early === 'function' && early())).slice(0, 2).map(x => x[2]).join('\n\n');
   if (ai || dr) return { text: [ai, dr, el].filter(Boolean).join('\n\n'), from: 'ai' };
   const fl = [...ks.map(fx), el].filter(Boolean); return { text: fl.join('\n\n'), from: fl.length ? 'fixed' : '' };
 }
