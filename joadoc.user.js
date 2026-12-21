@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.383
+// @version      0.3.384
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.383', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.384', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -775,7 +775,7 @@ function dxInput() {
   if (marks.length) parts.push('[사용자가 거슬려 한 문장]\n' + marks.join('\n'));
   if (S.R.checks?.length) parts.push('[캐릭터 프롬 확인 기록 · 캐릭터 AI가 프롬을 보고 답한 것 · 어긋남이라 한 방향의 처방은 다시 쓰지 않음]\n' + S.R.checks.map(x => (x.ok ? '맞음' : '어긋남 · ' + x.say) + (x.rx ? ' ← ' + x.rx : '')).join('\n'));
   if (S.R.back) parts.push(`[되풀이] 처방이 빠진 뒤 버릇이 ${S.R.back}번 돌아왔음 → 이번 처방전은 더 단단하게: 굳은 칸(첫머리·어미·낱말·카오모지 등)을 콕 집고(원문 인용 ✕), 그 자리에 할 행동을 한 줄로`);
-  if (S.R.rx) { parts.push('[지금 처방전]\n' + S.R.rx + '\n이번에 찾은 버릇이 이 처방전이 이미 다루는 것뿐이면 rx는 「=」 한 글자만(지금 처방전 그대로) · 새 버릇이 있거나 처방이 안 먹혔을 때만 새로 씀'); const e = effectText(); if (e) parts.push('[지금 처방전 효과]\n' + e); }
+  if (S.R.rx) { parts.push('[지금 처방전]\n' + S.R.rx + '\n이번에 찾은 버릇이 이 처방전이 이미 다루는 것뿐이고 모든 블록의 버릇이 이번 답들에 아직 보이면 rx는 「=」 한 글자만(지금 처방전 그대로) · 이번 답들에서 더는 안 보이는(나아진) 블록이 하나라도 있으면 그 블록만 빼고 나머지는 그대로 다시 씀 · 새 버릇이 있거나 처방이 안 먹혔을 때는 새로 씀'); const e = effectText(); if (e) parts.push('[지금 처방전 효과]\n' + e); }
   const userBefore = id => { const i = S.list.findIndex(m => m._id === id), u = S.list.slice(i + 1).find(m => m.role === 'user'); if (!u) return ''; const t = clean(msgText(u)); return t.slice(0, 300) + (t.slice(300).match(/^[ \t]*(?:\/|\(?OOC|\(\()[^\n]*/gim) || []).map(l => '\n' + l.trim().slice(0, 120)).join(''); };
   const seenI = recent.findIndex(r => r.id === S.R.diagAt);
   const hudSeen = new Set();
@@ -938,9 +938,11 @@ function currentRx() {
   const ks = fixedKs().filter(fixedOn);
   const ai = S.R.rx ? rxOnce(rxKeep(S.R, S.R.rx, t => pregRx(noFixBlocks(t)).split('\n').map(l => /「/.test(l) ? rxDots(l) : l).join('\n'))) : '';
   const dr = LS.get('driftOn', true) && S.R.driftRx || '';
-  if (ai || dr) return { text: [ai, dr].filter(Boolean).join('\n\n'), from: 'ai' };
-  return { text: ks.map(fx).join('\n\n'), from: ks.length ? 'fixed' : '' };
+  const el = !/말줄임|줄임표/.test(ai) && S.rs.filter(r => !r.ooc).slice(-5).filter(r => frame(r).el.length).length >= 3 ? EL_RX : '';
+  if (ai || dr) return { text: [ai, dr, el].filter(Boolean).join('\n\n'), from: 'ai' };
+  const fl = [...ks.map(fx), el].filter(Boolean); return { text: fl.join('\n\n'), from: fl.length ? 'fixed' : '' };
 }
+const EL_RX = '#대사 말줄임표\n- 대사에 말줄임표를 넣는 버릇 ❌ (최근 답 대부분)\n→ 망설임·침묵은 지문의 동작·시선·호흡으로 · 대사는 바로 말로 시작';
 const RX_HEAD = '※ 조아닥(롤플 밖 · 조용히 반영): 제작자 프롬·설정 최우선 · 이 방에서 어긋난 것만', RX_OLD = '※ 조아닥 처방: 캐릭터 프롬·설정이 최우선 · 아래는 이 방에서 어긋난 것만 · 처방 내용은 출력 안 함';
 const hid = t => t ? (RX_HEAD + ' / ' + t.split('\n').filter(Boolean).join(' / ')).replace(/"/g, '」').slice(0, 1000) : '';
 const STY = [['리듬', /리듬|문장 길이|짧은 문장|긴 문장/, ['문장 길이 섞기 · 같은 길이 연달아 ✕', '짧게 끊는 문장과 길게 잇는 문장 번갈아']], ['감각', /감각|소리|촉감|온도|냄새/, ['눈에 보이는 것 말고 감각 하나(소리·촉감·온도·냄새)를 행동에 묻혀서', '이 장면에 맞는 소리나 촉감 한 번']], ['시작', /첫머리|첫 문장|시작/, ['첫 문장은 최근 답과 다른 요소(행동·소리·대사·사물)로', '최근 답들과 다른 자리에서 장면 열기']], ['동사', /동사|움직임/, ['꾸미는 말보다 움직임 동사로 장면 끌기', '감정은 이름 대신 몸의 움직임으로']], ['환경', /환경|빛|날씨|분위기/, ['시간·분위기는 설명 대신 빛·소리·온도 같은 환경 한 컷', '배경 설명 줄이고 지금 눈앞 환경 한 컷']]];
