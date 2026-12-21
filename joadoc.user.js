@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.373
+// @version      0.3.374
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -661,6 +661,7 @@ async function askAI0(system, input, signal, o = {}) {
   if (pu) spend(o, pu);
   if (!j) { if (r && !r.ok && [401, 403, 404, 429].includes(r.status)) { const j2 = await r.json().catch(() => null); throw bad(r.status, j2?.error?.message); } r = await call(false, r && r.status === 400 ? '' : lvNow()); j = await r.json().catch(() => null); if (!r.ok) throw bad(r.status, j?.error?.message); }
   spend(o, j?.usageMetadata);
+  if (!(j?.candidates?.[0]?.content?.parts || []).some(p => !p.thought && p.text) && !j?.promptFeedback?.blockReason && !/SAFETY|PROHIBITED|BLOCK|MAX_TOKENS/.test(j?.candidates?.[0]?.finishReason || '')) { const r3 = await call(false), j3 = await r3.json().catch(() => null); if (r3.ok) { spend(o, j3?.usageMetadata); j = j3; } }
   const text = (j?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
   if (!text) throw new Error(j?.promptFeedback?.blockReason || /SAFETY|PROHIBITED|BLOCK/.test(j?.candidates?.[0]?.finishReason || '') ? '구글 필터가 막았어요' : j?.candidates?.[0]?.finishReason === 'MAX_TOKENS' ? 'AI 답이 길어서 잘렸어요' : 'AI 답이 비었어요' + (j?.candidates?.[0]?.finishReason ? ' (' + j.candidates[0].finishReason + ')' : ''));
   return text;
