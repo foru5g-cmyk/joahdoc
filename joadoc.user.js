@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.364
+// @version      0.3.365
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.364', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.365', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -195,20 +195,21 @@ const GEST = /(눈썹|미간|콧등|콧대|입꼬리|아랫입술|귓불|귓바�
 const gests = r => r._ge || (r._ge = new Set(narr(String(r.b).replace(/```[\s\S]*?```/g, ' ')).split('\n').filter(l => !/^\s*[-•▸#>\[|│]/.test(l) && (l.match(/·/g) || []).length < 3).flatMap(l => l.match(GEST) || [])));
 const gestRep = (r, near) => near.length >= 4 ? [...gests(r)].filter(w => near.filter(n => gests(n).has(w)).length >= 4) : [];
 const BODYN = '발걸음|걸음|손길|손끝|손가락|눈동자|눈매|눈빛|눈꼬리|입꼬리|입술|귓바퀴|귀|어깨|눈썹|미간|시선|표정|숨결|숨|목소리|고개|꼬리|턱', RE_BR = new RegExp(`^[^.!?…]{0,40}?[가-힣]{1,6}의 (?:[가-힣]{1,6} )?(?:${BODYN})(?:이|가)(?: [가-힣]+){1,4}[,.…]`), RE_DA = /다[.…]*$/, RE_ONO = /^([가-힣]{1,4}(?:[,，]\s*[가-힣]{1,4}){0,2})(?<![은는이가을를의도])[—–―]/;
-const frame = r => r._fr || (r._fr = (() => { const seq = [], lens = [], ono = []; let pre = 0, open = '';
+const frame = r => r._fr || (r._fr = (() => { const seq = [], lens = [], ono = [], el = []; let pre = 0, open = '';
   for (const l0 of String(r.b).split('\n')) { const l = l0.trim(); if (!l || /^[>\[#•▸-]|^!\[/.test(l)) continue;
     const d = /^[\s*_]*(?:[가-힣A-Za-z0-9 ]{1,12}[\s*_]*[｜|:：][\s*_]*)?["“「『]/.test(l); if (!d && /[｜|│]/.test(l)) continue;
-    if (d) { if (seq[seq.length - 1] !== 'D') seq.push('D'); continue; }
+    if (d) { for (const m of l.matchAll(/(?:^|[\s｜|:：*_])["“「『]\s*((?:…|\.{3})[^"”」』\n]{0,12})/g)) el.push(m[1]); if (seq[seq.length - 1] !== 'D') seq.push('D'); continue; }
     const om = l.replace(/^[*_]+/, '').match(RE_ONO); if (om) ono.push(om[1]);
     const ss = sents(narr(l.replace(/[*_]/g, ''))); if (!ss.length) continue; if (seq[seq.length - 1] !== 'N') seq.push('N');
     for (const x of ss) { lens.push(x.replace(/\s/g, '').length); if (!seq.includes('D')) { pre++; open ||= x; } } }
   const m = lens.reduce((a, x) => a + x, 0) / (lens.length || 1), cv = lens.length >= 4 ? Math.sqrt(lens.reduce((a, x) => a + (x - m) ** 2, 0) / lens.length) / m : null;
-  return { open, pre, ono, seq: seq.join(''), cv, sig: seq[0] === 'N' && RE_BR.test(open) && RE_DA.test(open) ? 'B' : '' }; })());
+  return { open, pre, ono, el, seq: seq.join(''), cv, sig: seq[0] === 'N' && RE_BR.test(open) && RE_DA.test(open) ? 'B' : '' }; })());
 const frameRep = (r, near, past) => { const w = [...near.filter(x => !x.ooc).slice(-5), r], b = past.filter(x => !x.ooc).slice(0, 30); if (r.ooc || w.length < 6 || b.length < 10) return null;
   const F = w.map(frame), B = b.map(frame), f = F[5], n = (x, g) => x.filter(g).length, ev = (t, g) => ({ t, ev: F.filter(g).slice(-3).map(x => x.open).join(' / '), q: f.open });
   if (f.sig && n(F, x => x.sig === f.sig) >= 3 && n(B, x => x.sig === f.sig) < B.length / 2) return ev('같은 첫머리', x => x.sig === f.sig);
   const SN = /향기|냄새|향이|향내|내음|체취/, sn = x => (narr(String(x.b)).match(SN) || [])[0], sw = w.map(sn); if (sw[5] && sw.filter(Boolean).length >= 5 && b.filter(sn).length < b.length / 2) return { t: '같은 감각(냄새·향을 매 답)', ev: w.slice(-3).map(x => sn(x) || '').join(' / '), q: sw[5] };
   const so = F.map(x => x.ono.length); if (so[5] && so.filter(Boolean).length >= 4 && so.reduce((a, x) => a + x, 0) >= 6 && n(B, x => x.ono.length) < B.length / 2) return { t: '같은 첫머리(소리말로 여는 문단)', ev: F.filter(x => x.ono.length).slice(-3).map(x => x.ono.join(' ')).join(' / '), q: f.ono[0] };
+  const se = F.map(x => x.el.length); if (se[5] && se.filter(Boolean).length >= 4 && se.reduce((a, x) => a + x, 0) >= 6 && n(B, x => x.el.length) < B.length / 2) return { t: '같은 첫머리(대사를 「……」로 시작)', ev: F.filter(x => x.el.length).slice(-3).map(x => x.el[0]).join(' / '), q: f.el[0] };
   const cv = a => a.map(x => x.cv).filter(v => v != null), c = cv(F), c0 = cv(B), avg = a => a.reduce((x, y) => x + y, 0) / a.length, sq = x => x.seq === f.seq;
   if (f.seq.length >= 4 && c.length >= 5 && c0.length >= 10 && avg(c) < 0.3 && avg(c) < avg(c0) * 0.6 && n(F, sq) >= 3 && n(B, sq) < B.length / 2) return ev('리듬이 똑같음', sq);
   return null; };
