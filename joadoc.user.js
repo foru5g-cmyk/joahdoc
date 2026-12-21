@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.370
+// @version      0.3.371
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.370', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.371', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -901,7 +901,7 @@ const FIXED = {
 };
 const fixWords = () => fixedList().flatMap(x => x.h.replace(/^\[[^\]]*\]\s*/, '').split(/[\s·#{}]+/)).filter(w => w.length >= 2 && !/^(char|user)$/i.test(w)).map(w => w.toLowerCase());
 const dropBare = t => { const L = String(t).split('\n'); return L.filter((l, i) => { if (!l.trim().startsWith('#')) return true; const n = L.slice(i + 1).find(x => x.trim()); return !!n && !n.trim().startsWith('#'); }).join('\n'); };
-const noCharLines = t => dropBare(String(t).split('\n').filter(l => !/^\s*-?\s*(?:[가-힣]{1,4}[\s·]*){0,2}(태도|성격|대응|반응|말투|캐릭터성|관계\s*톤|톤|분위기|attitude|personality|tone|mood|reaction|demeanor|interaction|behavior)\s*[=:]/i.test(l)).filter(l => !(/^\s*-?\s*기준\s*=/.test(l) && /태도|모습|성격|말투/.test(l))).join('\n'));
+const noCharLines = t => dropBare(String(t).split('\n').filter(l => /…|\.{2,}|말줄임|줄임표/.test(l) || !/^\s*-?\s*(?:[가-힣]{1,4}[\s·]*){0,2}(태도|성격|대응|반응|말투|캐릭터성|관계\s*톤|톤|분위기|attitude|personality|tone|mood|reaction|demeanor|interaction|behavior)\s*[=:]/i.test(l)).filter(l => !(/^\s*-?\s*기준\s*=/.test(l) && /태도|모습|성격|말투/.test(l))).join('\n'));
 const noFixBlocks = t => { t = noCharLines(t); const w = fixWords(); return w.length ? String(t).split(/\n(?=#)/).filter(b => !w.some(x => (b.split('\n')[0] || '').toLowerCase().includes(x))).join('\n').trim() : String(t); };
 const PREG_BODY = /신체|몸|증상|반응|입덧|구토|메스꺼|헛구역|떨림|어지러|통증|태동|배가|배를|출혈|진통/;
 const PREG_N = /단태아|쌍태아|다태아|아기\s*수|임신[^\n]{0,30}쌍둥이|쌍둥이[^\n]{0,30}임신/;
