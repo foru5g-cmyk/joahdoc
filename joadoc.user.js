@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.365
+// @version      0.3.366
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.365', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.366', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -760,7 +760,7 @@ function dxInput() {
   if (base.length || baseJ.length || byChar.length) parts.push('[원래 모습 · 이 방 처음~최근 전 대사·지문에서 고르게 · 인물 성격·태도·말투 기준 · 최근 답과 대 봄]\n' + [...base.map(q => '「' + q + '」'), ...baseJ].join('\n') + byChar.map(([n, a]) => '\n▸' + n + ' (이 인물은 이 줄들 기준)\n' + a.join('\n')).join(''));
   { const sw = stuckWords(rs.filter(r => !r.ooc), [S.R.names?.user, ...cn, ...notePcs(S.note)].filter(Boolean)); if (sw.length) parts.push('[띄엄띄엄 자꾸 나오는 낱말 · 최근 30답 중 나온 답 수 · 지문에서만 셈]\n' + sw.join(' · ') + '\n장면에 늘 있는 배경·몸·자세 낱말이면 그냥 둠 · 장면과 상관없이 같은 소품·사물(예: 생수병)에 꽂혀 되풀이하면 어휘로 잡고 그 낱말을 콕 집어 처방'); }
   { const rr = rs.filter(r => !r.ooc), lr = rr[rr.length - 1], gr = lr ? gestRep(lr, rr.slice(-6, -1)) : []; if (gr.length) parts.push('[최근 6답 중 5답↑ 지문에 나온 몸짓 낱말]\n' + gr.map(w => `${w} ${rr.slice(-6).filter(r => gests(r).has(w)).length}/6`).join(' · ')); }
-  { const rr = rs.filter(r => !r.ooc), lr = rr[rr.length - 1], fe = lr && frameRep(lr, rr.slice(-6, -1), rr.slice(0, -1)); if (fe) parts.push(`[최근 답 틀 · 글자 검사 참고 · ${fe.t} · HUD·상태창 뺀 첫 지문과 대사 전 지문 문장 수]\n`  + rr.slice(-6).map(x => `${frame(x).open.slice(0, 70)} (${frame(x).pre}문장 · ${frame(x).seq}${frame(x).ono.length ? " · 소리말로 연 문단 " + frame(x).ono.join(" ") : ""})`).join('\n') + '\n인물·낱말만 바꾼 같은 첫머리 모양이 이어지는지 보고, 맞으면 고착(at 포함)으로 잡음 · 서사로 이어진 장면이면 안 잡음'); }
+  { const rr = rs.filter(r => !r.ooc), lr = rr[rr.length - 1], fe = lr && frameRep(lr, rr.slice(-6, -1), rr.slice(0, -1)); if (fe) parts.push(`[최근 답 틀 · 글자 검사 참고 · ${fe.t} · HUD·상태창 뺀 첫 지문과 대사 전 지문 문장 수]\n`  + rr.slice(-6).map(x => `${frame(x).open.slice(0, 70)} (${frame(x).pre}문장 · ${frame(x).seq}${frame(x).ono.length ? " · 소리말로 연 문단 " + frame(x).ono.join(" ") : ""}${frame(x).el.length ? " · 「……」로 연 대사 " + frame(x).el.length + "개: " + frame(x).el.slice(0, 2).join(" / ") : ""})`).join('\n') + '\n인물·낱말만 바꾼 같은 첫머리 모양이 이어지는지 보고, 맞으면 고착(at 포함)으로 잡음 · 서사로 이어진 장면이면 안 잡음' + (/「……」/.test(fe.t) ? ` · 대사 첫머리 「……」: 방 처음 30답 중 ${rr.slice(0, 30).filter(x => frame(x).el.length).length}답 → 최근 6답 중 ${rr.slice(-6).filter(x => frame(x).el.length).length}답 · 처음보다 몰렸으면 말수 적은 인물이어도 고착(버릇이 굳은 것)으로 잡음` : '')); }
   { const L = recent.flatMap((r, i) => (r.cnt || r.cats).filter(k => !S.R.nok?.[r.id]?.includes(k) && !ownHas(k, freeQ(r, [k], S.rs) || '', r.id) && !(S.R.diag?.items || []).some(x => x.id === r.id && x.k === k)).map(k => `답 ${i + 1} · ${k} · 「${String(freeQ(r, [k], S.rs) || '').slice(0, 60)}」`)).slice(0, 10); if (L.length) parts.push('[글자 검사로 걸린 것 · 아직 뜻은 안 봄]\n' + L.join('\n') + '\n하나씩 앞뒤를 보고, 계기가 있거나 정해진 때에만 나오거나 유저가 이끈 것(서사·인물 성격)이면 출력 JSON에 "ok":[{"n":답 번호,"k":"종류"}]도 넣음 · 같은 장면이 이어져 나오는 자세·상처·옷·장소·곁에 있는 사람도 ok · 장면이 달라도 되풀이되는 굳은 것만 items에 넣음(at도 같이) · 애매하면 둘 다 안 넣음'); }
   if (marks.length) parts.push('[사용자가 거슬려 한 문장]\n' + marks.join('\n'));
   if (S.R.checks?.length) parts.push('[캐릭터 프롬 확인 기록 · 캐릭터 AI가 프롬을 보고 답한 것 · 어긋남이라 한 방향의 처방은 다시 쓰지 않음]\n' + S.R.checks.map(x => (x.ok ? '맞음' : '어긋남 · ' + x.say) + (x.rx ? ' ← ' + x.rx : '')).join('\n'));
