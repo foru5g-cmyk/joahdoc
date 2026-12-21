@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.369
+// @version      0.3.370
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.369', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.370', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -190,7 +190,7 @@ function baseOf(rs) {
   };
 }
 const phr = r => r._ph || (r._ph = new Set((() => { const out = []; for (const l of String(r.b).replace(/```[\s\S]*?```/g, '').split('\n')) { if (/[|│┃｜»]|\d{1,2}:\d{2}|[월화수목금토일]요일|\d{4}[.년]/.test(l) || /^\s*[^가-힣A-Za-z\s"“「『*]/.test(l) || /[가-힣]{1,6}\s*[:：]/.test(l) || /\*\*\s*\[|지침|OOC/.test(l) || l.length < 45 && !/[다요죠지네까군]\s*(?:[.!?…~*"”」』]|$)/.test(l)) continue; const w = unQ(l).replace(/[(（][^)）\n]*[)）]/g, ' ').match(/[가-힣]{2,}/g) || []; for (let i = 0; i + 2 < w.length; i++) if (!/^(?:그|그녀|그들|나|너|당신|자신)(?:는|은|이|가|의|를|을|에게|도)?$/.test(w[i])) out.push(w[i] + ' ' + w[i + 1] + ' ' + w[i + 2]); } return out; })()));
-const stuckPhrase = (r, near) => { if (near.length < 3) return ''; for (const x of phr(r)) if (near.filter(n => phr(n).has(x)).length >= 3) return x; return ''; };
+const stuckPhrase = (r, near) => { if (near.length < 3) return ''; const n4 = near.slice(-4); for (const x of phr(r)) if (n4.filter(n => phr(n).has(x)).length >= 2) return x; return ''; };
 const GEST = /(눈썹|미간|콧등|콧대|입꼬리|아랫입술|귓불|귓바퀴|턱선|턱끝|뒷목|관자놀이|손톱)/g;
 const gests = r => r._ge || (r._ge = new Set(narr(String(r.b).replace(/```[\s\S]*?```/g, ' ')).split('\n').filter(l => !/^\s*[-•▸#>\[|│]/.test(l) && (l.match(/·/g) || []).length < 3).flatMap(l => l.match(GEST) || [])));
 const gestRep = (r, near) => near.length >= 4 ? [...gests(r)].filter(w => near.filter(n => gests(n).has(w)).length >= 4) : [];
@@ -301,7 +301,10 @@ function toRs(list) {
 }
 let sibBusy = false;
 const notePcs = raw => { const sec = (String(raw || '').match(/■\s*인물[^\n]*\n([\s\S]*?)(?=\n\s*■|$)/) || [])[1] || '', cards = sec.split('【').slice(1).map(b => b.split('】')[0].replace(/\s*[(（].*$/, '').trim()); return sec.split('【').slice(1).map(b => { const me = b.split('】')[0].replace(/\s*[(（].*$/, '').trim(), other = n => cards.some(c => c !== me && c && (c === n || c.split(/\s+/).includes(n) || n.split(/\s+/).includes(c)));  const pf = (b.match(/프로필\s*[:：][^\n]*/) || [''])[0].replace(/^[^:：]*[:：]/, ''); return pf.split(/\s*·\s*/).some(x => /^(유저|사용자|user|pc|유저\s*[(（]\s*pc\s*[)）])$/i.test(x.trim())) ? [b.split('】')[0].trim(), ...(b.split(/\n\s*【/)[0].split('\n').filter(l => !/→/.test(l)).join('\n').match(/「[^」\n]{1,12}」/g) || []).map(x => x.slice(1, -1)).filter(n => !other(n))] : []; }).flat().flatMap(n => [n, n.replace(/\s*[(（].*$/, '')]).map(n => n.trim()).filter(n => n.length >= 1 && !/^(공주님?|아가|아기|애기|자기|여보|꼬맹이|토끼|baby|princess|honey)$/i.test(n)) .filter((n, i, a) => a.indexOf(n) === i); };
-async function firstRead(id) { if (firstRead.on || LS.get('first', {})[id]) return; firstRead.on = 1; try { const list = []; let cur = '', n = 0; do { const j = await api(id + '/messages?limit=60' + (cur ? '&cursor=' + encodeURIComponent(cur) : '')).catch(() => null); if (!j) return; list.push(...(j?.data?.messages || j?.data || [])); cur = j?.data?.hasNext ? j.data.nextCursor || '' : ''; } while (cur && ++n < 40); if (cur) return; const rs = toRs(list).rs; if (rs.length < 20) return; const p = sibPart(rs.slice(1, 16)), all = LS.get('first', {}); all[id] = { s: p.s, q: p.q, at: Date.now() }; const st = starEarly(rs.slice(1, 16).filter(r => !r.ooc)); if (Object.keys(st).length) all[id].star = st; LS.set('first', capObj(all, 200)); } finally { firstRead.on = 0; } }
+const firstStale = id => { const f = LS.get('first', {})[id]; return !f || f.v !== 2 || (S?.c === id && S.rs.length > (f.n || 0) + 30); };
+async function firstRead(id) { if (firstRead.on || !firstStale(id)) return; firstRead.on = 1; try { const list = []; let cur = '', n = 0; do { const j = await api(id + '/messages?limit=60' + (cur ? '&cursor=' + encodeURIComponent(cur) : '')).catch(() => null); if (!j) return; list.push(...(j?.data?.messages || j?.data || [])); cur = j?.data?.hasNext ? j.data.nextCursor || '' : ''; } while (cur && ++n < 40); if (cur) return; const rs = toRs(list).rs; if (rs.length < 20) return; const p = sibPart(rs.slice(1, 16)), all = LS.get('first', {}), ok = rs.filter(r => !r.ooc), deb = {}, cnt = {}, per = [];
+  ok.forEach((r, i) => { for (const [n, q] of talkOf([r.b])) { deb[n] ??= i; if (i - deb[n] <= 20 && (cnt[n] || 0) < 8) { cnt[n] = (cnt[n] || 0) + 1; per.push(n + '|' + q.slice(0, 60)); } } });
+  all[id] = { s: per.length ? per : p.s, q: p.q, at: Date.now(), v: 2, n: rs.length }; const st = starEarly(rs.slice(1, 16).filter(r => !r.ooc)); if (Object.keys(st).length) all[id].star = st; LS.set('first', capObj(all, 80)); } finally { firstRead.on = 0; } }
 async function readRoom(id) {
   const list = []; let cur = '', n = 0;
   do { const mu = id + '/messages?limit=60' + (cur ? '&cursor=' + encodeURIComponent(cur) : ''), j = await api(mu).catch(() => new Promise(r => setTimeout(r, 1500)).then(() => api(mu))); list.push(...(j?.data?.messages || j?.data || [])); cur = j?.data?.hasNext ? j.data.nextCursor || '' : ''; if (!n && !cur && list.filter(m => m.role === 'assistant').length < SIB_TURNS) break; } while (cur && ++n < 20);
@@ -787,7 +790,7 @@ function sibDecide(o, oldSib, items, big) { const R = S.R;
   { const sw = items.find(it => big(it)); if (sib?.v === '잘 뽑힘' && sw) sib = { ...sib, v: '무난', w: `최근 답에 ${sw.w || CATS[sw.k]}가 있어 지켜보는 중 · ` + (sib.w || '') }; }
   return sib; }
 async function diagnose(why) {
-  if (S && LS.get('driftOn', true) && !LS.get('first', {})[S.c]) firstRead(S.c).catch(() => {});
+  if (S && LS.get('driftOn', true) && firstStale(S.c)) firstRead(S.c).catch(() => {});
   if (aiBusy || !S || !S.rs.length) return;
   if (!canAI()) { if (why === 'manual') toast('AI 진단은 키가 있어야 해요 · 설정을 봐 주세요'); return; }
   aiBusy = true; const c = S.c;
