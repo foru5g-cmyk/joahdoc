@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.387
+// @version      0.3.388
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.387', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.388', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -532,7 +532,7 @@ async function analyze(force) {
   if (R.rxHeld && R.rx && !R.rxPin) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxAsk = false; }
   if (R.rx && !R.rxPin && R.rxAt) { const need = 6 + 6 * Math.min(R.back || 0, 2), aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt), ks = new Set(rxKinds(R)); if (aft.length >= 30 || aft.length >= need && !aft.slice(-need).some(r => r.cats.some(k => ks.has(k)) || R.marks?.[r.id]?.s?.length)) { rxWithdraw(R, rs); } }
   if (R.rx && !R.rxPin && R.rxAt) { const all = rs.filter(r => !r.ooc), seen = R.rxSeen || {}, now = {}; for (const x of R.rx.split(/\n(?=#)/)) { const t = rxT(x); now[t] = seen[t] ?? all.length; } R.rxSeen = now; }
-  if (R.rx && !R.rxPin && R.rxAt) { const aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt).slice(-6), all = rs.filter(r => !r.ooc), seen = R.rxSeen || {}; if (aft.length >= 6) { const txt = aft.map(r => r.b).join('\n'), hit = new Set(aft.flatMap(r => r.cats)), bs = R.rx.split(/\n(?=#)/), keep = bs.filter(x => { const h = x.split('\n')[0] || ''; if (!h.trim().startsWith('#')) return true; const qs = [...x.matchAll(/「([^」]{2,})」/g)].map(m => m[1]); if (qs.length) return qs.some(q => txt.includes(q)); if (/유저|user/i.test(h)) return hit.has('대행') || hit.has('사칭'); if (all.length - (seen[rxT(x)] ?? all.length) < 6) return true; if (/성좌/.test(h)) return !starVaried(aft); const k = R.rxB?.[rxT(x)]; if (k && TXT_K.has(k) && k !== '고착') return hit.has(k); return true; }); if (keep.length < bs.length) { if (R === S?.R) sendRxFx(3, true); R.rx = keep.join('\n'); if (!R.rx.trim()) rxWithdraw(R, rs, false); } } }
+  if (R.rx && !R.rxPin && R.rxAt) { const aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt).slice(-3), all = rs.filter(r => !r.ooc), seen = R.rxSeen || {}; if (aft.length >= 3) { const txt = aft.map(r => r.b).join('\n'), hit = new Set(aft.flatMap(r => r.cats)), bs = R.rx.split(/\n(?=#)/), keep = bs.filter(x => { const h = x.split('\n')[0] || ''; if (!h.trim().startsWith('#')) return true; const qs = [...x.matchAll(/「([^」]{2,})」/g)].map(m => m[1]); if (qs.length) return qs.some(q => txt.includes(q)); if (/유저|user/i.test(h)) return hit.has('대행') || hit.has('사칭'); const age = all.length - (seen[rxT(x)] ?? all.length); if (age < 3) return true; if (/성좌/.test(h)) return starStuck(aft); const k = R.rxB?.[rxT(x)]; if (k && TXT_K.has(k) && k !== '고착') return hit.has(k); return age < 12; }); if (keep.length < bs.length) { if (R === S?.R) sendRxFx(3, true); R.rx = keep.join('\n'); if (!R.rx.trim()) rxWithdraw(R, rs, false); } } }
   const di = R.diag ? rs.findIndex(r => r.id === (R.diag.last || R.diagAt)) : -1, dxSeen = id => { const i = rs.findIndex(r => r.id === id); return di >= 0 && i <= di && i > di - 6; };
   for (const r of rs) {
     if (!auto[r.id]) auto[r.id] = { m: r.m, c: r.cats, t: r.t, ...(r.t && r.t < Date.now() - 3 * 864e5 ? { s: 1 } : {}) };
@@ -701,7 +701,7 @@ async function aiTest() {
 const aiMode = () => LS.get('aiMode', 'auto');
 
 const noteSec = name => ((S.note.match(new RegExp('■\\s*' + name + '[^\\n]*\\n([\\s\\S]*?)(?=\\n\\s*■|$)')) || [])[1] || '').trim();
-const starVaried = rs => { const a = rs.map(r => { const L = String(r.b || '').split('\n').map(l => l.trim()).filter(Boolean), n = L.filter(l => STAR_RE.test(l)).length; return n ? n + (STAR_RE.test(L[L.length - 1]) ? 'e' : 'm') : ''; }).filter(Boolean); return a.length >= 3 && new Set(a).size > 1; };
+const starStuck = rs => { const c = {}; for (const r of rs) { const L = String(r.b || '').split('\n').map(l => l.trim()).filter(Boolean), n = L.filter(l => STAR_RE.test(l)).length; if (n) { const k = n + (STAR_RE.test(L[L.length - 1]) ? 'e' : 'm'); c[k] = (c[k] || 0) + 1; } } return Math.max(0, ...Object.values(c)) >= Math.min(4, rs.length); };
 const STAR_RE = /^\s*`?\s*\[\s*성좌\s*[「『]\s*([^」』\n]{1,30}?)\s*[」』]\s*[이가]\s[^\n]*\]\s*`?\s*$/;
 const starParse = rs => { const m = new Map(); for (const r of rs) for (const l of String(r.b || '').split('\n')) { const x = l.match(STAR_RE); if (x) { const n = x[1].replace(/\s+/g, ' '); (m.get(n) || m.set(n, []).get(n)).push(l.trim()); } } return m; };
 const starEarly = rs => { const m = starParse(rs), o = {}; for (const [n, a] of [...m].filter(([, a]) => a.length >= 2).sort((x, y) => y[1].length - x[1].length).slice(0, 8)) o[n] = spread(a, 3).map(l => l.slice(0, 120)); return o; };
@@ -854,9 +854,8 @@ const freshOf = R => { const ids = S.rs.map(r => r.id), at = ids.indexOf(R.diagA
 function maybeDiagnose() {
   if (!S || aiMode() !== 'auto' || !rxOn || aiBusy || S.rs.length < (peerProf().length ? 5 : WARM)) return;
   const R = S.R, fresh = freshOf(R);
-  const nw = S.rs.slice(S.rs.length - fresh), ks = new Set([...rxKinds(R), ...(R.diag?.items || []).map(x => x.k)]);
-  const hs = hudStuck(), hudBad = hs && (/HUD 카오모지/.test(hs) || /\d{1,4}\s*[년.\/-]\s*\d{1,2}/.test(hs.split('\n')[2] || '')), at0 = S.rs.length - fresh, seenK = new Set(S.rs.slice(Math.max(0, at0 - 6), at0).flatMap(r => r.cnt || r.cats || [])), better = [...ks].some(k => seenK.has(k) && !nw.some(r => (r.cnt || r.cats || []).includes(k)));
-  const need = !R.diag || !R.rx || R.clean || R.waitSwerve || hudBad || better || (R.diag?.items || []).some(x => x?.k && !TXT_K.has(x.k)) || nw.some(r => R.marks?.[r.id]?.s?.length || (r.cnt || r.cats || []).some(k => !ks.has(k))) ? 6 : 12;
+  const nw = S.rs.slice(S.rs.length - fresh), hs = hudStuck(), hudBad = hs && (/HUD 카오모지/.test(hs) || /\d{1,4}\s*[년.\/-]\s*\d{1,2}/.test(hs.split('\n')[2] || ''));
+  const need = !R.diag || R.waitSwerve || hudBad || nw.some(r => R.marks?.[r.id]?.s?.length || (r.cnt || r.cats || []).length) ? 6 : 12;
   const hot = (x => (x?.cnt || x?.cats || []).length > 0)(S.rs.slice(-1)[0]); if (fresh >= need || (hot && fresh >= 1 && !R.diag) || (R.waitSwerve && fresh >= 1)) diagnose('auto');
 }
 
@@ -941,8 +940,8 @@ function currentRx() {
   const ks = fixedKs().filter(fixedOn);
   const ai = S.R.rx ? rxOnce(rxKeep(S.R, S.R.rx, t => pregRx(noFixBlocks(t)).split('\n').map(l => /「/.test(l) ? rxDots(l) : l).join('\n'))) : '';
   const dr = LS.get('driftOn', true) && S.R.driftRx || '';
-  const rr = S.rs.filter(r => !r.ooc), i0 = Math.max(0, rr.length - 6), cnt = f => rr.slice(i0).filter((r, j) => f(r, rr.slice(Math.max(0, i0 + j - 5), i0 + j))).length;
-  const el = [[/말줄임|줄임표/, () => rr.slice(-5).filter(r => frame(r).el.length).length >= 3, EL_RX], [/첫머리|첫 문장|첫 문단|여는/, () => rr.slice(-6).filter(r => frame(r).one).length >= 3 && rr.slice(0, 30).filter(r => frame(r).one).length < Math.min(30, rr.length) / 2, OPEN_RX], [/같은 말|되풀이|반복/, () => cnt((r, n) => stuckPhrase(r, n)) >= 3, SAME_RX], [/카오모지|이모티콘/, () => cnt((r, n) => kaoRep(r, n)) >= 3, FIXED.이모티콘], [/끝맺|턴 끝|대사로/, () => glueKs(S.rs).includes('대사끝'), FIXED.대사끝], [/냄새|향/, () => cnt(r => /향기|냄새|향이|향내|내음|체취/.test(narr(String(r.b)))) >= 5, SMELL_RX], [/표정|입꼬리|눈썹|몸짓/, () => cnt((r, n) => gestRep(r, n).length) >= 3, FACE_RX]].filter(([re, on]) => !re.test(ai) && on()).slice(0, 2).map(x => x[2]).join('\n\n');
+  const rr = S.rs.filter(r => !r.ooc), i0 = Math.max(0, rr.length - 6), cnt = f => rr.slice(i0).filter((r, j) => f(r, rr.slice(Math.max(0, i0 + j - 5), i0 + j))).length, i3 = Math.max(0, rr.length - 3), c3 = f => rr.slice(i3).some((r, j) => f(r, rr.slice(Math.max(0, i3 + j - 5), i3 + j)));
+  const el = [[/말줄임|줄임표/, () => rr.slice(-5).filter(r => frame(r).el.length).length >= 3 && c3(r => frame(r).el.length), EL_RX], [/첫머리|첫 문장|첫 문단|여는/, () => rr.slice(-6).filter(r => frame(r).one).length >= 3 && rr.slice(0, 30).filter(r => frame(r).one).length < Math.min(30, rr.length) / 2 && c3(r => frame(r).one), OPEN_RX], [/같은 말|되풀이|반복/, () => cnt((r, n) => stuckPhrase(r, n)) >= 3 && c3((r, n) => stuckPhrase(r, n)), SAME_RX], [/카오모지|이모티콘/, () => cnt((r, n) => kaoRep(r, n)) >= 3 && c3((r, n) => kaoRep(r, n)), FIXED.이모티콘], [/끝맺|턴 끝|대사로/, () => glueKs(S.rs).includes('대사끝'), FIXED.대사끝], [/냄새|향/, () => cnt(r => /향기|냄새|향이|향내|내음|체취/.test(narr(String(r.b)))) >= 5, SMELL_RX], [/표정|입꼬리|눈썹|몸짓/, () => cnt((r, n) => gestRep(r, n).length) >= 3 && c3((r, n) => gestRep(r, n).length), FACE_RX]].filter(([re, on]) => !re.test(ai) && on()).slice(0, 2).map(x => x[2]).join('\n\n');
   if (ai || dr) return { text: [ai, dr, el].filter(Boolean).join('\n\n'), from: 'ai' };
   const fl = [...ks.map(fx), el].filter(Boolean); return { text: fl.join('\n\n'), from: fl.length ? 'fixed' : '' };
 }
@@ -2068,7 +2067,7 @@ ${perKind()}
 ${spendHtml()}
 <div class="jcard"><div class="tp"><b>언제 볼까요?</b></div>
 <div class="opt">${[['off', '끄기'], ['tap', '누를 때만'], ['auto', '자동']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-a="mode" data-v="${k}">${l}</button>`).join('')}</div>
-<p class="small" style="margin:8px 0 0">자동은 새 답에 걸리는 게 있을 때만(6답마다 한 번까지 · 이미 처방 중인 버릇만 되풀이되면 12답마다) · 자동 관리가 켜져 있을 때만</p></div>
+<p class="small" style="margin:8px 0 0">자동은 새 답에 걸리는 게 있을 때만(6답마다 한 번까지 · 걸리는 게 없으면 12답마다) · 자동 관리가 켜져 있을 때만</p></div>
 <div class="jcard"><div class="jrow"><div class="t"><b>말투 분석</b><small>처음 15턴과 최근 대사 어미를 세서 말투가 흘러가면 알려요 · AI 안 써요</small></div><button class="sw${LS.get('driftOn', true) ? ' on' : ''}" data-a="dftsw" role="switch" aria-label="말투 분석"></button></div></div>${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>통계에 보태기</b><small>버릇·서술 숫자, 작품 제목, 인물 특징 줄을 보내요 · 대화 글·프롬·유저 이름은 안 보내요</small></div><button class="sw${LS.get('shareStats', false) ? ' on' : ''}" data-a="sst" role="switch" aria-label="통계에 보태기"></button></div></div>` : ''}
 
 <div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>이 기기 기록 · 키는 그대로</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
@@ -2088,7 +2087,7 @@ function helpHtml() {
     + sec('peer', '👥 랙시들 방과 비교', li(['같은 작품을 롤플한 다른 랙시들 방과 견줘요(작품끼리만 · 랙시 = 사람 수 · 폰·컴을 같이 써도 1명)', '<b>캐릭터성</b> = 조아메모리가 정리한 방의 인물 카드에서 가져와, 여러 랙시가 같은 뜻으로 본 성격·습관·말버릇·외형만 남겨요 · 유저를 대하는 모습·호칭·애칭과 한 사람 서사에만 있는 일·아이·가족, 조아 고정 설정에 내가 넣은 인물은 빼요 · 조아 노트에 그 인물이 있는 랙시가 3명 넘을 때만 가져와요(폰·컴 같이 써도 1명) · 혼자 만든 인물은 안 가져와요', '<b>유저 PC</b> = 이 방 조아 노트의 유저(PC) 이름(없으면 다른 방에서 찾은 이름) · 올릴 때는 다른 방·프로필에서 찾은 유저 이름까지 다 가리고, 결혼해서 NPC 성이 붙은 이름은 이름 부분까지 가려요 · 틀리면 고치기', '다른 작품에서 유저였던 이름이 이 작품 NPC 이름이면 유저로 안 봐요', '<b>help!</b> = 맨 위 판 번호 옆 빨간 알약 · 한 글자만 다른 이름이 같은 인물인지 물어요 · 랙시 3명이 같은 답을 하면 반영돼요(한 사람 한 번만 셈)']))
     + sec('joa', '🤝 조아메모리랑 같이', li(['조아 노트의 줄거리·현재상태는 <b>관계가 변해 온 기록</b>으로 봐요 · 인물 기준은 조아 노트 인물 카드뿐이에요', '조아 고정 설정과 겹치는 처방 블록은 조아닥이 안 넣어요(중복 없음)', '조아메모리 6.0.191부터 조아닥 숨은 줄이 조아 기억에 안 섞여요']))
     + sec('send', '🔒 무엇이 어디로 가나요', li(['<b>게시판 서버</b> · 모델 버릇 숫자 · 시간대 · ✓?× 판단 = 「통계에 보태기」 켜져 있을 때만 · 숫자만 가요', '<b>게시판 서버</b> · 랙시들 방과 비교(같은 작품끼리) · 방 서술 숫자 5개 · 내 방들에서 뽑은 인물 특징 줄(인물 이름 포함 · 유저 캐릭터 이름은 지움) = 「통계에 보태기」 켜져 있을 때만 · 대사·지문·프롬은 안 가요', '<b>게시판 서버</b> · 처방전 올리기·추천·지우기 = 그 버튼을 누를 때만 · 인물 이름은 {{char}}·{{user}}로 바뀌어요', '<b>AI 진단</b>(설정에 넣은 AI 키 쪽) · 최근 답 글 · 조아 노트 줄거리·현재상태 · 고정 설정 = 진단할 때만 · 대화 글이 나가는 건 여기뿐이에요 · 키가 없거나 AI 진단을 끄면 안 가요', '<b>크랙</b> · 처방전이 다음 메시지에 숨겨져서 가요(화면엔 안 보여요) · 크랙에 따로 묻는 건 없어요']))
-    + sec('limit', '⚠️ 한계', li(['한 번만 나온 건 버릇으로 안 쳐요(2~3답 이어질 때)', 'AI 진단은 새 답에 걸리는 게 있을 때만 · 6답마다 한 번까지(자동 관리 켜짐 · 이미 처방 중인 버릇만 되풀이되면 12답마다) · 다른 방 비교는 15답에 한 번(돈 아낌)', '제작자 프롬은 조아닥이 못 봐요 · 인물 기준은 조아 노트 인물 카드뿐이에요', '크랙이 자체로 넣는 규칙이 처방보다 셀 때도 있어요', '진단·찾은 것·키·설정은 기기마다 따로예요 · 처방전은 방을 열면 따라와요']))
+    + sec('limit', '⚠️ 한계', li(['한 번만 나온 건 버릇으로 안 쳐요(2~3답 이어질 때)', 'AI 진단은 새 답에 걸리는 게 있을 때만 · 6답마다 한 번까지(자동 관리 켜짐 · 걸리는 게 없으면 12답마다) · 다른 방 비교는 15답에 한 번(돈 아낌)', '제작자 프롬은 조아닥이 못 봐요 · 인물 기준은 조아 노트 인물 카드뿐이에요', '크랙이 자체로 넣는 규칙이 처방보다 셀 때도 있어요', '진단·찾은 것·키·설정은 기기마다 따로예요 · 처방전은 방을 열면 따라와요']))
     + `<p class="small" style="margin:12px 2px 0">지금 판 v${VER}${hasUpdate() ? ` · <a class="lnk" href="${RAW}?v=${encodeURIComponent(newVer)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(newVer)} 업데이트 받기</a>` : ' · 최신이에요'}</p>`;
 }
 function foot() {
