@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.376
+// @version      0.3.377
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.376', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.377', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -108,6 +108,7 @@ function segs(t) {
 const idTime = id => parseInt(String(id).slice(0, 8), 16) * 1000;
 const quotes = t => [...t.matchAll(/["“「『]([^"”」』\n]{1,300})["”」』]/g)].map(m => m[1]);
 
+const TXT_K = new Set(['검열', '고착', '끊김', '되묻기', '문체', '반복', '상태창', '시점', '양식', '어미', '어휘', '오타', '외국어', '이모티콘', '질문']);
 const CATS = {
   오타: '오타·맞춤법', 사건: '뜬금 사건', 질문: '질문 끝맺음', 어미: '어미 붕괴', 반복: '앞 답 되풀이', 음침: '음침한 암시', 외국어: '외국어 튐', 시점: '시점 튐',
   표독: '말투가 날 섬', 호칭: '호칭이 바뀜', 대행: '유저 대신 씀', 모순: '설정과 어긋남', 고착: '같은 틀 반복', 어휘: '거슬리는 낱말', 이모티콘: '같은 이모티콘', 되묻기: '되묻기', 급호감: '개연성 없는 호감', 강압: '갑자기 강압적', 상태창: '상태창 굳음', 양식: '양식 깨짐', 문체: '문체 찐빠', 검열: '검열(영어로 바뀜)', 급전개: '급전개', 캐붕: '캐릭터 붕괴', 사칭: '유저 사칭', 이름: '이름 틀림', 외형: '외형 틀림', 서사: '서사 어긋남', 끊김: '답이 중간에 끊김', 기타: '기타',
@@ -529,7 +530,7 @@ async function analyze(force) {
   if (!R.rxV) { R.rxV = 1; if (R.rx && !R.rxPin) { const x = rxSort(R, R.rx, null, R.diag?.items || []); R.rx = x.on.join('\n'); R.rxW = x.ask; if (x.ask.length) R.rxSet = Date.now(); if (!R.rx) R.rxAt = 0; } const sb = R.diag?.sib; if (/^처방을 넣어도 같은 버릇\(/.test(sb?.w || '')) { sb.w = sb.w.replace(/^[^·]*· /, ''); sb.v = '무난'; } }
   if (R.rxHeld && R.rx && !R.rxPin) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxAsk = false; }
   if (R.rx && !R.rxPin && R.rxAt) { const need = 6 + 6 * Math.min(R.back || 0, 2), aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt), ks = new Set(rxKinds(R)); if (aft.length >= 30 || aft.length >= need && !aft.slice(-need).some(r => r.cats.some(k => ks.has(k)) || R.marks?.[r.id]?.s?.length)) { rxWithdraw(R, rs); } }
-  if (R.rx && !R.rxPin && R.rxAt) { const aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt).slice(-6); if (aft.length >= 6) { const txt = aft.map(r => r.b).join('\n'), hit = new Set(aft.flatMap(r => r.cats)), bs = R.rx.split(/\n(?=#)/), keep = bs.filter(x => { const h = x.split('\n')[0] || ''; if (!h.trim().startsWith('#')) return true; const qs = [...x.matchAll(/「([^」]{2,})」/g)].map(m => m[1]); if (qs.length) return qs.some(q => txt.includes(q)); if (/유저|user/i.test(h)) return hit.has('대행') || hit.has('사칭'); return true; }); if (keep.length < bs.length) { if (R === S?.R) sendRxFx(3, true); R.rx = keep.join('\n'); if (!R.rx.trim()) rxWithdraw(R, rs, false); } } }
+  if (R.rx && !R.rxPin && R.rxAt) { const aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt).slice(-6); if (aft.length >= 6) { const txt = aft.map(r => r.b).join('\n'), hit = new Set(aft.flatMap(r => r.cats)), bs = R.rx.split(/\n(?=#)/), keep = bs.filter(x => { const h = x.split('\n')[0] || ''; if (!h.trim().startsWith('#')) return true; const qs = [...x.matchAll(/「([^」]{2,})」/g)].map(m => m[1]); if (qs.length) return qs.some(q => txt.includes(q)); if (/유저|user/i.test(h)) return hit.has('대행') || hit.has('사칭'); const k = R.rxB?.[rxT(x)]; if (k && TXT_K.has(k)) return hit.has(k); return true; }); if (keep.length < bs.length) { if (R === S?.R) sendRxFx(3, true); R.rx = keep.join('\n'); if (!R.rx.trim()) rxWithdraw(R, rs, false); } } }
   const di = R.diag ? rs.findIndex(r => r.id === (R.diag.last || R.diagAt)) : -1, dxSeen = id => { const i = rs.findIndex(r => r.id === id); return di >= 0 && i <= di && i > di - 6; };
   for (const r of rs) {
     if (!auto[r.id]) auto[r.id] = { m: r.m, c: r.cats, t: r.t, ...(r.t && r.t < Date.now() - 3 * 864e5 ? { s: 1 } : {}) };
@@ -850,7 +851,7 @@ function maybeDiagnose() {
   const R = S.R, fresh = freshOf(R);
   const nw = S.rs.slice(S.rs.length - fresh), ks = new Set([...rxKinds(R), ...(R.diag?.items || []).map(x => x.k)]);
   const hs = hudStuck(), hudBad = hs && (/HUD 카오모지/.test(hs) || /\d{1,4}\s*[년.\/-]\s*\d{1,2}/.test(hs.split('\n')[2] || '')), at0 = S.rs.length - fresh, seenK = new Set(S.rs.slice(Math.max(0, at0 - 6), at0).flatMap(r => r.cnt || r.cats || [])), better = [...ks].some(k => seenK.has(k) && !nw.some(r => (r.cnt || r.cats || []).includes(k)));
-  const need = !R.diag || !R.rx || R.clean || R.waitSwerve || hudBad || better || nw.some(r => R.marks?.[r.id]?.s?.length || (r.cnt || r.cats || []).some(k => !ks.has(k))) ? 6 : 12;
+  const need = !R.diag || !R.rx || R.clean || R.waitSwerve || hudBad || better || (R.diag?.items || []).some(x => x?.k && !TXT_K.has(x.k)) || nw.some(r => R.marks?.[r.id]?.s?.length || (r.cnt || r.cats || []).some(k => !ks.has(k))) ? 6 : 12;
   const hot = (x => (x?.cnt || x?.cats || []).length > 0)(S.rs.slice(-1)[0]); if (fresh >= need || (hot && fresh >= 1 && !R.diag) || (R.waitSwerve && fresh >= 1)) diagnose('auto');
 }
 
@@ -1271,7 +1272,7 @@ const rxTitle = l => l.replace(/^[\[【［]\s*([^\[\]【】［］]{1,30}?)\s*[\]
 const RX_NARR = /지문|묘사|서술|문체|반복|고착|빈도|버릇|습관|접촉/, RX_TECH = /\s*[\[(（][^\])）가-힣]*(?:ambient noise|micro-gesture|light·shadow|subtext|texture|objective correlative|negative space|pathetic fallacy|synesthesia)[^\])）가-힣]*[\])）]\s*:?/gi;
 const DAY_DATE = /\d{3,4}\.\d{1,2}\.\d{1,2}|\d{1,2}월 ?\d{1,2}일/, DAY_W = '(?:오늘|어제|엊그제|그제|그저께|내일|당일)';
 const noDayWord = l => l.replace(new RegExp('「[^」]*' + DAY_W + '[^」]*」', 'g'), '').replace(new RegExp('\\(\\s*' + DAY_W + '[^()]*\\)', 'g'), '').replace(new RegExp('(?<![가-힣])' + DAY_W + '(?:\\s*(?:일|오후|오전|밤|저녁|아침|새벽))?(?![가-힣])\\s*(?:[❌✕]\\s*)?', 'g'), '').replace(/\(\s*\)/g, '').replace(/(\s*·\s*)+$/, '').replace(/\s*·\s*(·\s*)+/g, ' · ').replace(/\s{2,}/g, ' ').trim();
-const KAO_Q = /[`「『'"]\s*[(（][^가-힣`」』'"]{1,14}[)）]\s*[`」』'"]/;
+const KAO_Q = /[`「『'"]\s*[(（](?![^)）]*(?:[1-9]|(?![oOuUwWvVxXtTqQ])[A-Za-z]))[^가-힣`」』'"]{1,14}[)）]\s*[`」』'"]/;
 const noKaoQ = l => l.replace(new RegExp(KAO_Q.source + '(?:\\s*[·,、/]\\s*' + KAO_Q.source + ')*(?:\\s*(?:등|같은))?', 'g'), '').replace(/\s{2,}/g, ' ').replace(/\s+([❌✕,·])/g, ' $1').trim();
 function tidyRx(t, users, rs, marked) {
   const said = users.map(u => clean(msgText(u))).join('\n');
@@ -1327,9 +1328,10 @@ const soon = ms => { clearTimeout(refreshT); refreshT = setTimeout(() => analyze
       if (rxOn && S && typeof d === 'string' && d.startsWith('42')) {
         const i = d.indexOf('['), a = JSON.parse(d.slice(i)), p = a[1];
         if (a[0] === 'send' && p && typeof p.message === 'string' && String(p.chatId) === S.c && S.c === chatId()) {
-          const base = rxHidden(), sty = styLine(currentRx().text), line = (base ? base + ' / ' : '') + sty;
-          const joaLater = !/MEMO_STY |MEMO_NOTE/.test(p.message), room = joaLater ? p.message.length + line.length + 600 <= 2000 : clean(p.message).length + line.length < 1900;
-          if (line && room) {
+          const base = rxHidden(), sty = styLine(currentRx().text);
+          const joaLater = !/MEMO_STY |MEMO_NOTE/.test(p.message), fits = x => joaLater ? p.message.length + x.length + 600 <= 2000 : clean(p.message).length + x.length < 1900;
+          const line = [(base ? base + ' / ' : '') + sty, base].find(x => x && fits(x)) || '';
+          if (line) {
             d = d.slice(0, i) + JSON.stringify([a[0], { ...p, message: p.message + '\n[ ](# "MEMO_DOC ' + line + '")' }, ...a.slice(2)]);
             if (base) { const sent = LS.get('rxSent', []), h = hash(base); if (!sent.includes(h)) LS.set('rxSent', [...sent, h].slice(-40)); }
             if (base && !S.R.rxAt) { S.R.rxAt = Date.now(); saveRoom(); }
