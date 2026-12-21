@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.366
+// @version      0.3.367
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.366', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.367', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -197,8 +197,9 @@ const gestRep = (r, near) => near.length >= 4 ? [...gests(r)].filter(w => near.f
 const BODYN = '발걸음|걸음|손길|손끝|손가락|눈동자|눈매|눈빛|눈꼬리|입꼬리|입술|귓바퀴|귀|어깨|눈썹|미간|시선|표정|숨결|숨|목소리|고개|꼬리|턱', RE_BR = new RegExp(`^[^.!?…]{0,40}?[가-힣]{1,6}의 (?:[가-힣]{1,6} )?(?:${BODYN})(?:이|가)(?: [가-힣]+){1,4}[,.…]`), RE_DA = /다[.…]*$/, RE_ONO = /^([가-힣]{1,4}(?:[,，]\s*[가-힣]{1,4}){0,2})(?<![은는이가을를의도])[—–―]/;
 const frame = r => r._fr || (r._fr = (() => { const seq = [], lens = [], ono = [], el = []; let pre = 0, open = '';
   for (const l0 of String(r.b).split('\n')) { const l = l0.trim(); if (!l || /^[>\[#•▸-]|^!\[/.test(l)) continue;
+    for (const m of l.matchAll(/(?:^|[\s｜|:：*_])["“「『]\s*((?:…|\.{3})[^"”」』\n]{0,12})/g)) el.push(m[1]);
     const d = /^[\s*_]*(?:[가-힣A-Za-z0-9 ]{1,12}[\s*_]*[｜|:：][\s*_]*)?["“「『]/.test(l); if (!d && /[｜|│]/.test(l)) continue;
-    if (d) { for (const m of l.matchAll(/(?:^|[\s｜|:：*_])["“「『]\s*((?:…|\.{3})[^"”」』\n]{0,12})/g)) el.push(m[1]); if (seq[seq.length - 1] !== 'D') seq.push('D'); continue; }
+    if (d) { if (seq[seq.length - 1] !== 'D') seq.push('D'); continue; }
     const om = l.replace(/^[*_]+/, '').match(RE_ONO); if (om) ono.push(om[1]);
     const ss = sents(narr(l.replace(/[*_]/g, ''))); if (!ss.length) continue; if (seq[seq.length - 1] !== 'N') seq.push('N');
     for (const x of ss) { lens.push(x.replace(/\s/g, '').length); if (!seq.includes('D')) { pre++; open ||= x; } } }
@@ -209,7 +210,7 @@ const frameRep = (r, near, past) => { const w = [...near.filter(x => !x.ooc).sli
   if (f.sig && n(F, x => x.sig === f.sig) >= 3 && n(B, x => x.sig === f.sig) < B.length / 2) return ev('같은 첫머리', x => x.sig === f.sig);
   const SN = /향기|냄새|향이|향내|내음|체취/, sn = x => (narr(String(x.b)).match(SN) || [])[0], sw = w.map(sn); if (sw[5] && sw.filter(Boolean).length >= 5 && b.filter(sn).length < b.length / 2) return { t: '같은 감각(냄새·향을 매 답)', ev: w.slice(-3).map(x => sn(x) || '').join(' / '), q: sw[5] };
   const so = F.map(x => x.ono.length); if (so[5] && so.filter(Boolean).length >= 4 && so.reduce((a, x) => a + x, 0) >= 6 && n(B, x => x.ono.length) < B.length / 2) return { t: '같은 첫머리(소리말로 여는 문단)', ev: F.filter(x => x.ono.length).slice(-3).map(x => x.ono.join(' ')).join(' / '), q: f.ono[0] };
-  const se = F.map(x => x.el.length); if (se[5] && se.filter(Boolean).length >= 4 && se.reduce((a, x) => a + x, 0) >= 6 && n(B, x => x.el.length) < B.length / 2) return { t: '같은 첫머리(대사를 「……」로 시작)', ev: F.filter(x => x.el.length).slice(-3).map(x => x.el[0]).join(' / '), q: f.el[0] };
+  const t10 = [...past.filter(x => !x.ooc).slice(-9), r].map(frame), sh = t10.filter(x => x.el.length).length / t10.length, sh0 = n(B, x => x.el.length) / B.length; if (f.el.length && t10.length >= 10 && sh >= 0.6 && sh0 < 0.5 && sh >= sh0 * 1.6) return { t: '같은 첫머리(대사를 「……」로 시작)', ev: t10.filter(x => x.el.length).slice(-3).map(x => x.el[0]).join(' / '), q: f.el[0] };
   const cv = a => a.map(x => x.cv).filter(v => v != null), c = cv(F), c0 = cv(B), avg = a => a.reduce((x, y) => x + y, 0) / a.length, sq = x => x.seq === f.seq;
   if (f.seq.length >= 4 && c.length >= 5 && c0.length >= 10 && avg(c) < 0.3 && avg(c) < avg(c0) * 0.6 && n(F, sq) >= 3 && n(B, sq) < B.length / 2) return ev('리듬이 똑같음', sq);
   return null; };
@@ -760,7 +761,7 @@ function dxInput() {
   if (base.length || baseJ.length || byChar.length) parts.push('[원래 모습 · 이 방 처음~최근 전 대사·지문에서 고르게 · 인물 성격·태도·말투 기준 · 최근 답과 대 봄]\n' + [...base.map(q => '「' + q + '」'), ...baseJ].join('\n') + byChar.map(([n, a]) => '\n▸' + n + ' (이 인물은 이 줄들 기준)\n' + a.join('\n')).join(''));
   { const sw = stuckWords(rs.filter(r => !r.ooc), [S.R.names?.user, ...cn, ...notePcs(S.note)].filter(Boolean)); if (sw.length) parts.push('[띄엄띄엄 자꾸 나오는 낱말 · 최근 30답 중 나온 답 수 · 지문에서만 셈]\n' + sw.join(' · ') + '\n장면에 늘 있는 배경·몸·자세 낱말이면 그냥 둠 · 장면과 상관없이 같은 소품·사물(예: 생수병)에 꽂혀 되풀이하면 어휘로 잡고 그 낱말을 콕 집어 처방'); }
   { const rr = rs.filter(r => !r.ooc), lr = rr[rr.length - 1], gr = lr ? gestRep(lr, rr.slice(-6, -1)) : []; if (gr.length) parts.push('[최근 6답 중 5답↑ 지문에 나온 몸짓 낱말]\n' + gr.map(w => `${w} ${rr.slice(-6).filter(r => gests(r).has(w)).length}/6`).join(' · ')); }
-  { const rr = rs.filter(r => !r.ooc), lr = rr[rr.length - 1], fe = lr && frameRep(lr, rr.slice(-6, -1), rr.slice(0, -1)); if (fe) parts.push(`[최근 답 틀 · 글자 검사 참고 · ${fe.t} · HUD·상태창 뺀 첫 지문과 대사 전 지문 문장 수]\n`  + rr.slice(-6).map(x => `${frame(x).open.slice(0, 70)} (${frame(x).pre}문장 · ${frame(x).seq}${frame(x).ono.length ? " · 소리말로 연 문단 " + frame(x).ono.join(" ") : ""}${frame(x).el.length ? " · 「……」로 연 대사 " + frame(x).el.length + "개: " + frame(x).el.slice(0, 2).join(" / ") : ""})`).join('\n') + '\n인물·낱말만 바꾼 같은 첫머리 모양이 이어지는지 보고, 맞으면 고착(at 포함)으로 잡음 · 서사로 이어진 장면이면 안 잡음' + (/「……」/.test(fe.t) ? ` · 대사 첫머리 「……」: 방 처음 30답 중 ${rr.slice(0, 30).filter(x => frame(x).el.length).length}답 → 최근 6답 중 ${rr.slice(-6).filter(x => frame(x).el.length).length}답 · 처음보다 몰렸으면 말수 적은 인물이어도 고착(버릇이 굳은 것)으로 잡음` : '')); }
+  { const rr = rs.filter(r => !r.ooc), lr = rr[rr.length - 1], fe = lr && frameRep(lr, rr.slice(-6, -1), rr.slice(0, -1)); if (fe) parts.push(`[최근 답 틀 · 글자 검사 참고 · ${fe.t} · HUD·상태창 뺀 첫 지문과 대사 전 지문 문장 수]\n`  + rr.slice(-6).map(x => `${frame(x).open.slice(0, 70)} (${frame(x).pre}문장 · ${frame(x).seq}${frame(x).ono.length ? " · 소리말로 연 문단 " + frame(x).ono.join(" ") : ""}${frame(x).el.length ? " · 「……」로 연 대사 " + frame(x).el.length + "개: " + frame(x).el.slice(0, 2).join(" / ") : ""})`).join('\n') + '\n인물·낱말만 바꾼 같은 첫머리 모양이 이어지는지 보고, 맞으면 고착(at 포함)으로 잡음 · 서사로 이어진 장면이면 안 잡음' + (/「……」/.test(fe.t) ? ` · 대사 첫머리 「……」: 방 처음 30답 중 ${rr.slice(0, 30).filter(x => frame(x).el.length).length}답 → 최근 10답 중 ${rr.slice(-10).filter(x => frame(x).el.length).length}답 · 처음보다 몰렸으면 말수 적은 인물이어도 고착(버릇이 굳은 것)으로 잡음` : '')); }
   { const L = recent.flatMap((r, i) => (r.cnt || r.cats).filter(k => !S.R.nok?.[r.id]?.includes(k) && !ownHas(k, freeQ(r, [k], S.rs) || '', r.id) && !(S.R.diag?.items || []).some(x => x.id === r.id && x.k === k)).map(k => `답 ${i + 1} · ${k} · 「${String(freeQ(r, [k], S.rs) || '').slice(0, 60)}」`)).slice(0, 10); if (L.length) parts.push('[글자 검사로 걸린 것 · 아직 뜻은 안 봄]\n' + L.join('\n') + '\n하나씩 앞뒤를 보고, 계기가 있거나 정해진 때에만 나오거나 유저가 이끈 것(서사·인물 성격)이면 출력 JSON에 "ok":[{"n":답 번호,"k":"종류"}]도 넣음 · 같은 장면이 이어져 나오는 자세·상처·옷·장소·곁에 있는 사람도 ok · 장면이 달라도 되풀이되는 굳은 것만 items에 넣음(at도 같이) · 애매하면 둘 다 안 넣음'); }
   if (marks.length) parts.push('[사용자가 거슬려 한 문장]\n' + marks.join('\n'));
   if (S.R.checks?.length) parts.push('[캐릭터 프롬 확인 기록 · 캐릭터 AI가 프롬을 보고 답한 것 · 어긋남이라 한 방향의 처방은 다시 쓰지 않음]\n' + S.R.checks.map(x => (x.ok ? '맞음' : '어긋남 · ' + x.say) + (x.rx ? ' ← ' + x.rx : '')).join('\n'));
@@ -2063,7 +2064,7 @@ function helpHtml() {
     + sec('joa', '🤝 조아메모리랑 같이', li(['조아 노트의 줄거리·현재상태는 <b>관계가 변해 온 기록</b>으로 봐요 · 인물 기준은 조아 노트 인물 카드뿐이에요', '조아 고정 설정과 겹치는 처방 블록은 조아닥이 안 넣어요(중복 없음)', '조아메모리 6.0.191부터 조아닥 숨은 줄이 조아 기억에 안 섞여요']))
     + sec('send', '🔒 무엇이 어디로 가나요', li(['<b>게시판 서버</b> · 모델 버릇 숫자 · 시간대 · ✓?× 판단 = 「통계에 보태기」 켜져 있을 때만 · 숫자만 가요', '<b>게시판 서버</b> · 랙시들 방과 비교(같은 작품끼리) · 방 서술 숫자 5개 · 내 방들에서 뽑은 인물 특징 줄(인물 이름 포함 · 유저 캐릭터 이름은 지움) = 「통계에 보태기」 켜져 있을 때만 · 대사·지문·프롬은 안 가요', '<b>게시판 서버</b> · 처방전 올리기·추천·지우기 = 그 버튼을 누를 때만 · 인물 이름은 {{char}}·{{user}}로 바뀌어요', '<b>AI 진단</b>(설정에 넣은 AI 키 쪽) · 최근 답 글 · 조아 노트 줄거리·현재상태 · 고정 설정 = 진단할 때만 · 대화 글이 나가는 건 여기뿐이에요 · 키가 없거나 AI 진단을 끄면 안 가요', '<b>크랙</b> · 처방전이 다음 메시지에 숨겨져서 가요(화면엔 안 보여요) · 크랙에 따로 묻는 건 없어요']))
     + sec('limit', '⚠️ 한계', li(['한 번만 나온 건 버릇으로 안 쳐요(2~3답 이어질 때)', 'AI 진단은 새 답에 걸리는 게 있을 때만 · 6답마다 한 번까지(자동 관리 켜짐) · 다른 방 비교는 15답에 한 번(돈 아낌)', '제작자 프롬은 조아닥이 못 봐요 · 인물 기준은 조아 노트 인물 카드뿐이에요', '크랙이 자체로 넣는 규칙이 처방보다 셀 때도 있어요', '진단·찾은 것·키·설정은 기기마다 따로예요 · 처방전은 방을 열면 따라와요']))
-    + `<p class="small" style="margin:12px 2px 0">지금 판 v${VER}${hasUpdate() ? ` · <a class="lnk" href="${RAW}" target="_blank" rel="noopener" style="text-decoration:none">${esc(newVer)} 업데이트 받기</a>` : ' · 최신이에요'}</p>`;
+    + `<p class="small" style="margin:12px 2px 0">지금 판 v${VER}${hasUpdate() ? ` · <a class="lnk" href="${RAW}?v=${encodeURIComponent(newVer)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(newVer)} 업데이트 받기</a>` : ' · 최신이에요'}</p>`;
 }
 function foot() {
   if (view === 'help' || view === 'sib' || view === 'peer' || view === 'my' || view === 'day') return '';
