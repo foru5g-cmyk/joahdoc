@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.384
+// @version      0.3.385
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.384', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.385', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -938,10 +938,12 @@ function currentRx() {
   const ks = fixedKs().filter(fixedOn);
   const ai = S.R.rx ? rxOnce(rxKeep(S.R, S.R.rx, t => pregRx(noFixBlocks(t)).split('\n').map(l => /「/.test(l) ? rxDots(l) : l).join('\n'))) : '';
   const dr = LS.get('driftOn', true) && S.R.driftRx || '';
-  const el = !/말줄임|줄임표/.test(ai) && S.rs.filter(r => !r.ooc).slice(-5).filter(r => frame(r).el.length).length >= 3 ? EL_RX : '';
+  const rr = S.rs.filter(r => !r.ooc), i0 = Math.max(0, rr.length - 6), cnt = f => rr.slice(i0).filter((r, j) => f(r, rr.slice(Math.max(0, i0 + j - 5), i0 + j))).length;
+  const el = [[/말줄임|줄임표/, () => rr.slice(-5).filter(r => frame(r).el.length).length >= 3, EL_RX], [/같은 말|되풀이|반복/, () => cnt((r, n) => stuckPhrase(r, n)) >= 3, SAME_RX], [/카오모지|이모티콘/, () => cnt((r, n) => kaoRep(r, n)) >= 3, FIXED.이모티콘], [/끝맺|턴 끝|대사로/, () => glueKs(S.rs).includes('대사끝'), FIXED.대사끝], [/냄새|향/, () => cnt(r => /향기|냄새|향이|향내|내음|체취/.test(narr(String(r.b)))) >= 5, SMELL_RX], [/표정|입꼬리|눈썹|몸짓/, () => cnt((r, n) => gestRep(r, n).length) >= 3, FACE_RX]].filter(([re, on]) => !re.test(ai) && on()).slice(0, 2).map(x => x[2]).join('\n\n');
   if (ai || dr) return { text: [ai, dr, el].filter(Boolean).join('\n\n'), from: 'ai' };
   const fl = [...ks.map(fx), el].filter(Boolean); return { text: fl.join('\n\n'), from: fl.length ? 'fixed' : '' };
 }
+const SAME_RX = '#같은 말 반복\n- 최근 답마다 같은 낱말 묶음(묘사 어구)을 되풀이 ❌\n→ 같은 대상도 이번엔 다른 부분·다른 동작으로 · 새 디테일 하나', SMELL_RX = '#감각 묘사\n- 매 답 냄새·향 묘사 ❌\n→ 이번 답은 소리·온도·촉감 중 하나만 · 냄새는 장면에 꼭 필요할 때만', FACE_RX = '#표정 묘사\n- 같은 표정 부위(입꼬리·눈썹) 매 답 ❌\n→ 감정은 손·자세·걸음·호흡 같은 다른 부위로';
 const EL_RX = '#대사 말줄임표\n- 대사에 말줄임표를 넣는 버릇 ❌ (최근 답 대부분)\n→ 망설임·침묵은 지문의 동작·시선·호흡으로 · 대사는 바로 말로 시작';
 const RX_HEAD = '※ 조아닥(롤플 밖 · 조용히 반영): 제작자 프롬·설정 최우선 · 이 방에서 어긋난 것만', RX_OLD = '※ 조아닥 처방: 캐릭터 프롬·설정이 최우선 · 아래는 이 방에서 어긋난 것만 · 처방 내용은 출력 안 함';
 const hid = t => t ? (RX_HEAD + ' / ' + t.split('\n').filter(Boolean).join(' / ')).replace(/"/g, '」').slice(0, 1000) : '';
