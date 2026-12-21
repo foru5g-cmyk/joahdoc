@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.371
+// @version      0.3.372
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -716,7 +716,7 @@ const DX_KEEP = ['[유저 설정', '[조아 고정 설정', '[제작자 프롬 �
 const DX_VOL = ['[지난 진단에서 찾은 것]', '[띄엄띄엄', '[최근 6답 중', '[최근 답 틀', '[글자 검사로', '[사용자가 거슬려', '[지금 처방전', '[되풀이]', '[이 방 초반 어긋남', '[방 전체 판정', '[원래 모습', '[앞 흐름'], DX_SLOW2 = ['[조아 노트 · 관계·서사', '[틀린 기록'];
 const dxRank = p => p.startsWith('[모델]') ? 0 : DX_KEEP.some(h => p.startsWith(h)) ? 1 : DX_SLOW2.some(h => p.startsWith(h)) ? 2.5 : DX_SLOW.some(h => p.startsWith(h)) ? 2 : /^\[(유저\]|답 )/.test(p) ? 4 : DX_VOL.some(h => p.startsWith(h)) ? 3.5 : 3;
 function dxInput() {
-  const rs = S.rs, story6 = rs.filter(r => !r.ooc), recent = (story6.length ? story6 : rs).slice(-6), early = rs.slice(0, -8);
+  const rs = S.rs, story6 = rs.filter(r => !r.ooc), recent = (story6.length ? story6 : rs).slice(S.R.diag ? -Math.min(12, Math.max(6, freshOf(S.R))) : -6), early = rs.slice(0, -8);
   const early1 = early.filter(r => !r.ooc), cn = S.R.names?.chars || [];
   const base = spread(early1.flatMap(r => quotes(r.b)).filter(q => q.length >= 6 && q.length <= 80), 8);
   const ssE = early1.flatMap(r => r.ss).filter(t => t.length >= 15 && t.length <= 160);
@@ -773,10 +773,10 @@ function dxInput() {
   const userBefore = id => { const i = S.list.findIndex(m => m._id === id), u = S.list.slice(i + 1).find(m => m.role === 'user'); if (!u) return ''; const t = clean(msgText(u)); return t.slice(0, 300) + (t.slice(300).match(/^[ \t]*(?:\/|\(?OOC|\(\()[^\n]*/gim) || []).map(l => '\n' + l.trim().slice(0, 120)).join(''); };
   const seenI = recent.findIndex(r => r.id === S.R.diagAt);
   const hudSeen = new Set();
-  recent.forEach((r, i) => { const u = userBefore(r.id), cap = i <= seenI ? 1200 : 5000; let dup = 0;
+  recent.forEach((r, i) => { const u = userBefore(r.id), cap = i <= seenI || i < recent.length - 6 ? 1200 : 5000; let dup = 0;
     const cut = (t, code) => t.split('\n').filter(l => { const k = l.trim(); if (k.length < 4 || k.length > 80 || !code && !/^(?:>|\||\*{0,2}\[)/.test(k)) return true; if (hudSeen.has(k)) { dup++; return false; } hudSeen.add(k); return true; }).join('\n');
     const cd = codeOf(r).replace(/^(\(` 안 · HUD·상태창 원문\)\n)([\s\S]*)(\n\(본문\)\n)$/, (m, h, c, z) => (c = cut(c, 1)) ? h + c + z : ''), rb = cut(r.b, 0), dm = dup ? '(HUD·상태창 줄 ' + dup + '개는 앞 답과 똑같아 생략)\n' : '';
-    parts.push((u ? '[유저]\n' + u + '\n' : '') + `[답 ${i + 1} · ${turnOf(r)}]\n` + dm + cd + (rb.length > cap ? rb.slice(0, cap / 2) + '\n…(조아닥이 중간 생략' + (cap < 5000 ? ' · 지난 진단에서 본 답' : '') + ')…\n' + rb.slice(-cap / 2) : rb) ); });
+    parts.push((u ? '[유저]\n' + u + '\n' : '') + `[답 ${i + 1} · ${turnOf(r)}]\n` + dm + cd + (rb.length > cap ? rb.slice(0, cap / 2) + '\n…(조아닥이 중간 생략' + (i <= seenI ? ' · 지난 진단에서 본 답' : cap < 5000 ? ' · 앞쪽 답이라 줄임' : '') + ')…\n' + rb.slice(-cap / 2) : rb) ); });
   const sz = Object.entries(parts.reduce((a, p) => { const k = /^\[(유저\]|답 )/.test(p) ? '최근 답' : (p.match(/^\[([^\]·\n]{1,14})/) || [0, '기타'])[1].trim(); a[k] = (a[k] || 0) + p.length; return a; }, { 지시문: DX_SYS.length })).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => k + ' ' + Math.round(n / 100) / 10 + '천').join(' · ');
   return { text: parts.map((p, i) => [dxRank(p), i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).join('\n\n'), recent, sz };
 }
@@ -841,10 +841,13 @@ async function diagnose(why) {
   } catch (e) { aiErr = { t: String(e.message || '까닭 모름').slice(0, 80), at: Date.now() }; if (why === 'manual' || open) toast('진단 못 했어요 · ' + (e.message || '')); else { flashBtn(); if (diagnose.err !== aiErr.t) toast('조아닥 진단을 못 했어요 · ' + aiErr.t); } diagnose.err = aiErr.t; }
   finally { aiBusy = false; if (open) render(); }
 }
+const freshOf = R => { const ids = S.rs.map(r => r.id), at = ids.indexOf(R.diagAt); return at >= 0 ? ids.length - 1 - at : R.diagPos ? Math.max(0, ids.length - R.diagPos) : ids.length; };
 function maybeDiagnose() {
   if (!S || aiMode() !== 'auto' || !rxOn || aiBusy || S.rs.length < (peerProf().length ? 5 : WARM)) return;
-  const R = S.R, ids = S.rs.map(r => r.id), at = ids.indexOf(R.diagAt), fresh = at >= 0 ? ids.length - 1 - at : R.diagPos ? Math.max(0, ids.length - R.diagPos) : ids.length;
-  const hot = (x => (x?.cnt || x?.cats || []).length > 0)(S.rs.slice(-1)[0]); if (fresh >= 6 || (hot && fresh >= 1 && !R.diag) || (R.waitSwerve && fresh >= 1)) diagnose('auto');
+  const R = S.R, fresh = freshOf(R);
+  const nw = S.rs.slice(S.rs.length - fresh), ks = new Set([...rxKinds(R), ...(R.diag?.items || []).map(x => x.k)]);
+  const need = !R.diag || !R.rx || R.clean || R.waitSwerve || nw.some(r => R.marks?.[r.id]?.s?.length || (r.cnt || r.cats || []).some(k => !ks.has(k))) ? 6 : 12;
+  const hot = (x => (x?.cnt || x?.cats || []).length > 0)(S.rs.slice(-1)[0]); if (fresh >= need || (hot && fresh >= 1 && !R.diag) || (R.waitSwerve && fresh >= 1)) diagnose('auto');
 }
 
 const STAT_RX = /\d\s*%|랙시|다른 방/;
@@ -2041,7 +2044,7 @@ ${perKind()}
 ${spendHtml()}
 <div class="jcard"><div class="tp"><b>언제 볼까요?</b></div>
 <div class="opt">${[['off', '끄기'], ['tap', '누를 때만'], ['auto', '자동']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-a="mode" data-v="${k}">${l}</button>`).join('')}</div>
-<p class="small" style="margin:8px 0 0">자동은 새 답에 걸리는 게 있을 때만(6답마다 한 번까지) · 자동 관리가 켜져 있을 때만</p></div>
+<p class="small" style="margin:8px 0 0">자동은 새 답에 걸리는 게 있을 때만(6답마다 한 번까지 · 이미 처방 중인 버릇만 되풀이되면 12답마다) · 자동 관리가 켜져 있을 때만</p></div>
 <div class="jcard"><div class="jrow"><div class="t"><b>말투 분석</b><small>처음 15턴과 최근 대사 어미를 세서 말투가 흘러가면 알려요 · AI 안 써요</small></div><button class="sw${LS.get('driftOn', true) ? ' on' : ''}" data-a="dftsw" role="switch" aria-label="말투 분석"></button></div></div>${BOARD ? `<div class="jcard"><div class="jrow"><div class="t"><b>통계에 보태기</b><small>버릇·서술 숫자, 작품 제목, 인물 특징 줄을 보내요 · 대화 글·프롬·유저 이름은 안 보내요</small></div><button class="sw${LS.get('shareStats', false) ? ' on' : ''}" data-a="sst" role="switch" aria-label="통계에 보태기"></button></div></div>` : ''}
 
 <div class="jcard"><div class="jrow"><div class="t"><b>기록 지우기</b><small>이 기기 기록 · 키는 그대로</small></div><button class="b${wipeAsk ? ' on' : ''}" data-a="wipe">${wipeAsk ? '정말 지우기' : '지우기'}</button></div></div>`;
@@ -2061,7 +2064,7 @@ function helpHtml() {
     + sec('peer', '👥 랙시들 방과 비교', li(['같은 작품을 롤플한 다른 랙시들 방과 견줘요(작품끼리만 · 랙시 = 사람 수 · 폰·컴을 같이 써도 1명)', '<b>캐릭터성</b> = 조아메모리가 정리한 방의 인물 카드에서 가져와, 여러 랙시가 같은 뜻으로 본 성격·습관·말버릇·외형만 남겨요 · 유저를 대하는 모습·호칭·애칭과 한 사람 서사에만 있는 일·아이·가족, 조아 고정 설정에 내가 넣은 인물은 빼요 · 조아 노트에 그 인물이 있는 랙시가 3명 넘을 때만 가져와요(폰·컴 같이 써도 1명) · 혼자 만든 인물은 안 가져와요', '<b>유저 PC</b> = 이 방 조아 노트의 유저(PC) 이름(없으면 다른 방에서 찾은 이름) · 올릴 때는 다른 방·프로필에서 찾은 유저 이름까지 다 가리고, 결혼해서 NPC 성이 붙은 이름은 이름 부분까지 가려요 · 틀리면 고치기', '다른 작품에서 유저였던 이름이 이 작품 NPC 이름이면 유저로 안 봐요', '<b>help!</b> = 맨 위 판 번호 옆 빨간 알약 · 한 글자만 다른 이름이 같은 인물인지 물어요 · 랙시 3명이 같은 답을 하면 반영돼요(한 사람 한 번만 셈)']))
     + sec('joa', '🤝 조아메모리랑 같이', li(['조아 노트의 줄거리·현재상태는 <b>관계가 변해 온 기록</b>으로 봐요 · 인물 기준은 조아 노트 인물 카드뿐이에요', '조아 고정 설정과 겹치는 처방 블록은 조아닥이 안 넣어요(중복 없음)', '조아메모리 6.0.191부터 조아닥 숨은 줄이 조아 기억에 안 섞여요']))
     + sec('send', '🔒 무엇이 어디로 가나요', li(['<b>게시판 서버</b> · 모델 버릇 숫자 · 시간대 · ✓?× 판단 = 「통계에 보태기」 켜져 있을 때만 · 숫자만 가요', '<b>게시판 서버</b> · 랙시들 방과 비교(같은 작품끼리) · 방 서술 숫자 5개 · 내 방들에서 뽑은 인물 특징 줄(인물 이름 포함 · 유저 캐릭터 이름은 지움) = 「통계에 보태기」 켜져 있을 때만 · 대사·지문·프롬은 안 가요', '<b>게시판 서버</b> · 처방전 올리기·추천·지우기 = 그 버튼을 누를 때만 · 인물 이름은 {{char}}·{{user}}로 바뀌어요', '<b>AI 진단</b>(설정에 넣은 AI 키 쪽) · 최근 답 글 · 조아 노트 줄거리·현재상태 · 고정 설정 = 진단할 때만 · 대화 글이 나가는 건 여기뿐이에요 · 키가 없거나 AI 진단을 끄면 안 가요', '<b>크랙</b> · 처방전이 다음 메시지에 숨겨져서 가요(화면엔 안 보여요) · 크랙에 따로 묻는 건 없어요']))
-    + sec('limit', '⚠️ 한계', li(['한 번만 나온 건 버릇으로 안 쳐요(2~3답 이어질 때)', 'AI 진단은 새 답에 걸리는 게 있을 때만 · 6답마다 한 번까지(자동 관리 켜짐) · 다른 방 비교는 15답에 한 번(돈 아낌)', '제작자 프롬은 조아닥이 못 봐요 · 인물 기준은 조아 노트 인물 카드뿐이에요', '크랙이 자체로 넣는 규칙이 처방보다 셀 때도 있어요', '진단·찾은 것·키·설정은 기기마다 따로예요 · 처방전은 방을 열면 따라와요']))
+    + sec('limit', '⚠️ 한계', li(['한 번만 나온 건 버릇으로 안 쳐요(2~3답 이어질 때)', 'AI 진단은 새 답에 걸리는 게 있을 때만 · 6답마다 한 번까지(자동 관리 켜짐 · 이미 처방 중인 버릇만 되풀이되면 12답마다) · 다른 방 비교는 15답에 한 번(돈 아낌)', '제작자 프롬은 조아닥이 못 봐요 · 인물 기준은 조아 노트 인물 카드뿐이에요', '크랙이 자체로 넣는 규칙이 처방보다 셀 때도 있어요', '진단·찾은 것·키·설정은 기기마다 따로예요 · 처방전은 방을 열면 따라와요']))
     + `<p class="small" style="margin:12px 2px 0">지금 판 v${VER}${hasUpdate() ? ` · <a class="lnk" href="${RAW}?v=${encodeURIComponent(newVer)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(newVer)} 업데이트 받기</a>` : ' · 최신이에요'}</p>`;
 }
 function foot() {
