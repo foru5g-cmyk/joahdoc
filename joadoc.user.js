@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.388
+// @version      0.3.389
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.388', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.389', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -530,7 +530,7 @@ async function analyze(force) {
   if (R.diag?.items) { const bad = R.diag.items.filter(x => REPK.includes(x.k) && !x.at && !repOld(x, rs) || x.k === '어휘' && !crudeOf(rs.find(r => r.id === x.id)).length); if (bad.length) { R.diag.items = R.diag.items.filter(x => !bad.includes(x)); for (const b of bad) { if (auto[b.id]) auto[b.id].c = auto[b.id].c.filter(k => k !== b.k); if (b.q) R.rxW = (R.rxW || []).filter(x => !(x.k === b.k && x.q === b.q)); } } }
   if (!R.rxV) { R.rxV = 1; if (R.rx && !R.rxPin) { const x = rxSort(R, R.rx, null, R.diag?.items || []); R.rx = x.on.join('\n'); R.rxW = x.ask; if (x.ask.length) R.rxSet = Date.now(); if (!R.rx) R.rxAt = 0; } const sb = R.diag?.sib; if (/^처방을 넣어도 같은 버릇\(/.test(sb?.w || '')) { sb.w = sb.w.replace(/^[^·]*· /, ''); sb.v = '무난'; } }
   if (R.rxHeld && R.rx && !R.rxPin) { if (R === S?.R) sendRxFx(3, true); R.rx = ''; R.rxAt = 0; R.rxAsk = false; }
-  if (R.rx && !R.rxPin && R.rxAt) { const need = 6 + 6 * Math.min(R.back || 0, 2), aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt), ks = new Set(rxKinds(R)); if (aft.length >= 30 || aft.length >= need && !aft.slice(-need).some(r => r.cats.some(k => ks.has(k)) || R.marks?.[r.id]?.s?.length)) { rxWithdraw(R, rs); } }
+  if (R.rx && !R.rxPin && R.rxAt) { const need = 6 + 3 * Math.min(R.back || 0, 2), aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt), ks = new Set(rxKinds(R)); if (aft.length >= 30 || aft.length >= need && !aft.slice(-need).some(r => r.cats.some(k => ks.has(k)) || R.marks?.[r.id]?.s?.length)) { rxWithdraw(R, rs); } }
   if (R.rx && !R.rxPin && R.rxAt) { const all = rs.filter(r => !r.ooc), seen = R.rxSeen || {}, now = {}; for (const x of R.rx.split(/\n(?=#)/)) { const t = rxT(x); now[t] = seen[t] ?? all.length; } R.rxSeen = now; }
   if (R.rx && !R.rxPin && R.rxAt) { const aft = rs.filter(r => !r.ooc && idTime(r.id) >= R.rxAt).slice(-3), all = rs.filter(r => !r.ooc), seen = R.rxSeen || {}; if (aft.length >= 3) { const txt = aft.map(r => r.b).join('\n'), hit = new Set(aft.flatMap(r => r.cats)), bs = R.rx.split(/\n(?=#)/), keep = bs.filter(x => { const h = x.split('\n')[0] || ''; if (!h.trim().startsWith('#')) return true; const qs = [...x.matchAll(/「([^」]{2,})」/g)].map(m => m[1]); if (qs.length) return qs.some(q => txt.includes(q)); if (/유저|user/i.test(h)) return hit.has('대행') || hit.has('사칭'); const age = all.length - (seen[rxT(x)] ?? all.length); if (age < 3) return true; if (/성좌/.test(h)) return starStuck(aft); const k = R.rxB?.[rxT(x)]; if (k && TXT_K.has(k) && k !== '고착') return hit.has(k); return age < 12; }); if (keep.length < bs.length) { if (R === S?.R) sendRxFx(3, true); R.rx = keep.join('\n'); if (!R.rx.trim()) rxWithdraw(R, rs, false); } } }
   const di = R.diag ? rs.findIndex(r => r.id === (R.diag.last || R.diagAt)) : -1, dxSeen = id => { const i = rs.findIndex(r => r.id === id); return di >= 0 && i <= di && i > di - 6; };
@@ -778,7 +778,7 @@ function dxInput() {
   if (marks.length) parts.push('[사용자가 거슬려 한 문장]\n' + marks.join('\n'));
   if (S.R.checks?.length) parts.push('[캐릭터 프롬 확인 기록 · 캐릭터 AI가 프롬을 보고 답한 것 · 어긋남이라 한 방향의 처방은 다시 쓰지 않음]\n' + S.R.checks.map(x => (x.ok ? '맞음' : '어긋남 · ' + x.say) + (x.rx ? ' ← ' + x.rx : '')).join('\n'));
   if (S.R.back) parts.push(`[되풀이] 처방이 빠진 뒤 버릇이 ${S.R.back}번 돌아왔음 → 이번 처방전은 더 단단하게: 굳은 칸(첫머리·어미·낱말·카오모지 등)을 콕 집고(원문 인용 ✕), 그 자리에 할 행동을 한 줄로`);
-  if (S.R.rx) { parts.push('[지금 처방전]\n' + S.R.rx + '\n이번에 찾은 버릇이 이 처방전이 이미 다루는 것뿐이고 모든 블록의 버릇이 이번 답들에 아직 보이면 rx는 「=」 한 글자만(지금 처방전 그대로) · 이번 답들에서 더는 안 보이는(나아진) 블록이 하나라도 있으면 그 블록만 빼고 나머지는 그대로 다시 씀 · 새 버릇이 있거나 처방이 안 먹혔을 때는 새로 씀'); const e = effectText(); if (e) parts.push('[지금 처방전 효과]\n' + e); }
+  if (S.R.rx) { parts.push('[지금 처방전]\n' + S.R.rx + '\nrx는 「=」 한 글자만(지금 처방전 그대로): 처방이 먹혀서 그 버릇이 줄고 있고 새 버릇도 없을 때만 · 이번 답들에서 더는 안 보이는(나아진) 블록은 뺌 · 버릇이 그대로이거나 다른 모양으로 옮겨 갔으면 같은 문구를 되풀이하지 않고 지금 보이는 모양에 맞춰 다른 방법으로 새로 씀'); const e = effectText(); if (e) parts.push('[지금 처방전 효과]\n' + e); }
   const userBefore = id => { const i = S.list.findIndex(m => m._id === id), u = S.list.slice(i + 1).find(m => m.role === 'user'); if (!u) return ''; const t = clean(msgText(u)); return t.slice(0, 300) + (t.slice(300).match(/^[ \t]*(?:\/|\(?OOC|\(\()[^\n]*/gim) || []).map(l => '\n' + l.trim().slice(0, 120)).join(''); };
   const seenI = recent.findIndex(r => r.id === S.R.diagAt);
   const hudSeen = new Set();
@@ -835,7 +835,7 @@ async function diagnose(why) {
     R.waitSwerve = ''; for (const it of items) if (big(it) && (it.id === lastId || it.watch) && !R.seenSwerve?.[it.id]) { it.wait = 1; R.waitSwerve = it.id; }
     R.seenSwerve = Object.fromEntries(items.filter(big).map(it => [it.id, 1]));
     if (rx) { R.rxHeld = 0; if (!R.rx && R.dropped) { const same = items.find(it => (R.rxK || []).includes(it.k)); if (same) { R.back = (R.back || 0) + 1; R.backK = same.k; } R.dropped = false; } if (!R.rxPin) { if (rx !== R.rx) { if (R === S?.R) sendRxFx(3, true); rxReplace(R, rx); R.rxK = rxKinds(R); } } R.clean = 0; }
-    else if (R.rx && !R.rxPin && (rxOn || marked.length) && (R.quiet || ++R.clean >= 2 + 2 * Math.min(R.back || 0, 2))) { rxWithdraw(R, S.rs); }
+    else if (R.rx && !R.rxPin && (rxOn || marked.length) && (R.quiet || ++R.clean >= 2 + Math.min(R.back || 0, 2))) { rxWithdraw(R, S.rs); }
     if (R.diag.dx) { R.hist = [{ t: R.diag.turn, dx: R.diag.dx.replace(/\*\*/g, '') }, ...(R.hist || [])].slice(0, 6); }
     const auto = LS.get('auto', {}); for (const it of items) { if (R.ok?.[it.id] || it.wait) continue; const a = auto[it.id] || (auto[it.id] = { m: recent.find(r => r.id === it.id)?.m || '', c: [] }); if (!a.s && !a.c.includes(it.k) && !R.nok?.[it.id]?.includes(it.k) && !R.amb?.[it.id]?.includes(it.k)) a.c.push(it.k); } LS.set('auto', auto);
     R.diag.fix = typeof o.fix?.ok === 'boolean' && fixedNote() ? { ok: o.fix.ok, w: String(o.fix.w || '').trim().slice(0, 160), items: (fl => (Array.isArray(o.fix.items) ? o.fix.items : []).filter(x => x && typeof x.ok === 'boolean' && fl[Number(x.i) - 1]).slice(0, 12).map(x => ({ r: fl[Number(x.i) - 1].h.slice(0, 40), ok: x.ok, w: String(x.w || '').slice(0, 120) })))(fixedList()) } : null;
