@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.393
+// @version      0.3.394
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.393', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.394', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -868,7 +868,7 @@ const rxSplit = t => String(t || '').split(/\n(?=#)/).map(x => x.trim()).filter(
 const rxStem = b => [...new Set((String(b).split('\n')[0].match(/[가-힣]{2,}/g) || []).map(w => w.slice(0, 2)))];
 const nearQ = (a, b) => a.some(x => b.some(y => x && y && (x.includes(y) || y.includes(x))));
 const rxSame = (a, b) => a.k === b.k && (OWN_ALL.includes(a.k) || rxT(a.t) === rxT(b.t) || rxStem(a.t).filter(w => rxStem(b.t).includes(w)).length >= 2 || nearQ(rxQs(a.t), rxQs(b.t)));
-const ownKey = () => charKey() || chatId() || '', ownList = () => peek('own', {})[ownKey()] || [];
+const ownKey = () => chatId() || '', ownList = () => { const c = ownKey(), L = peek('own', {})[c]; if (L || !c || S?.c !== c || !S.rs?.length) return L || []; const A = LS.get('own', {}); A[c] = S.rs.length > 15 ? (A[charKey()] || []).slice() : []; LS.set('own', A); return A[c]; };
 const REST = { no: 30, amb: 15, story: 30 };
 let cNow = { c: '', n: 0 };
 const ownOn = o => !!(o.t || o.f || o.at == null) || o.c === cNow.c && cNow.n - o.at < o.r;
