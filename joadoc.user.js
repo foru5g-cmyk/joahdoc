@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.395
+// @version      0.3.396
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.395', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.396', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1171,7 +1171,7 @@ async function peerLoad(gap = 8 * 60e3) {
     const pr0 = await qP, pr = pr0 || [];
     const pcr = await qC, pc = pcr && Object.fromEntries(pcr.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[2]) || 0])), pcn = pcr && Object.fromEntries(pcr.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[3]) || 0])), pct = pcr && Object.fromEntries(pcr.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[4]) || 0]));
     const sm = await qM.then(x => { try { const w = JSON.parse(x[0]?.[2] || 'null'); return Array.isArray(w) ? { sig: String(x[0][0]), at: Number(x[0][1]) || 0, merged: w.filter(y => y && typeof y.n === 'string' && Array.isArray(y.t)).map(y => ({ n: y.n.slice(0, 20), c: Number(y.c) || 0, t: y.t.map(z => String(z).slice(0, 220)).filter(z => !PEER_BAD.test(z)).slice(0, 10) })) } : null; } catch (_) { return null; } }).catch(() => null);
-    all[k] = { ...all[k], ...(sm ? { sm } : {}), ...(ms ? { ms } : {}), ...(pc ? { pc, pcn, pct } : {}), at: rows0 && pr0 ? Date.now() : Date.now() - 25 * 60e3, rows: rows0 ? rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]) : all[k]?.rows || [], profs: !pr0 ? all[k]?.profs || [] : oneName(pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => clipW(scrubUser(z), 160)).filter(z => !PEER_BAD.test(z)).slice(0, 6)]).filter(y => y[1].length).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean), pc || all[k]?.pc) }; LS.set('peer', capObj(all, 30)); if (open) render(); peerMerge(k); } catch (_) { all[k] = { ...all[k], at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); }
+    all[k] = { ...all[k], ...(sm ? { sm, merged: sm.merged } : {}), ...(ms ? { ms } : {}), ...(pc ? { pc, pcn, pct } : {}), at: rows0 && pr0 ? Date.now() : Date.now() - 25 * 60e3, rows: rows0 ? rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]) : all[k]?.rows || [], profs: !pr0 ? all[k]?.profs || [] : oneName(pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => clipW(scrubUser(z), 160)).filter(z => !PEER_BAD.test(z)).slice(0, 6)]).filter(y => y[1].length).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean), pc || all[k]?.pc) }; LS.set('peer', capObj(all, 30)); if (open) render(); peerMerge(k); } catch (_) { all[k] = { ...all[k], at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); }
   peerBusy = false; if (open && view === 'peer') render();
 }
 let peerWho = '', peerQ = false;
@@ -1190,7 +1190,7 @@ function peerCalc() {
   const odd = L.filter(x => x[4] && x[4] !== '비슷' && x[5]).map(x => x[0] === '찐빠' ? '찐빠 ' + x[4] : x[0] === '유저 대신 씀' ? '대신 씀 많음' : x[4]);
   const au = peek('auto', {}), cnt = {}; for (const r of (S?.rs || []).filter(r => !r.ooc && !r.pro).slice(-60)) for (const k of new Set(au[r.id]?.c || r.cats || [])) if (JJIN.includes(k) && k !== '기타') cnt[k] = (cnt[k] || 0) + 1;
   const top = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 3);
-  return { rows, n, np, me, ok, L, odd, top, pp: (pp => { if ((pe.profs || []).length < PROF_MIN) return pp; const nd = {}; for (const who of pe.profs) for (const n of new Set(who.map(w => String(w[0]).trim()))) if (n && !NOT_CHAR.test(n) && nameLike(n)) nd[n] = (nd[n] || 0) + 1; const pa1 = peek('pfAsk', {})[charKey()] || {}, miss = Object.entries(nd).filter(([n, k]) => k >= 2 && !pp.some(p => p.n.includes(n) || n.includes(p.n)) && !(((pe.pc || {})[n + '|@인물확인'] || 0) <= -2)).map(([n, k]) => ({ n, c: k, t: [], okp: ((pe.pc || {})[n + '|@인물확인'] || 0) > 0 || pa1[n + '|@인물확인'] === 1 })); return [...pp, ...miss].filter(x => x.okp && (x.c || 0) >= 2).sort((a, b) => b.c - a.c); })(peerProf())  , sameM: sn >= PEER_MIN ? cm : '' };
+  return { rows, n, np, me, ok, L, odd, top, pp: (pp => { if ((pe.profs || []).length < PROF_MIN) return pp; const nd = {}; for (const who of pe.profs) for (const n of new Set(who.map(w => String(w[0]).trim()))) if (n && !NOT_CHAR.test(n) && nameLike(n)) nd[n] = (nd[n] || 0) + 1; const pa1 = peek('pfAsk', {})[charKey()] || {}, miss = Object.entries(nd).filter(([n, k]) => k >= 2 && !pp.some(p => p.n.includes(n) || n.includes(p.n)) && !(((pe.pc || {})[n + '|@인물확인'] || 0) <= -2)).map(([n, k]) => ({ n, c: k, t: [], okp: ((pe.pc || {})[n + '|@인물확인'] || 0) > 0 || pa1[n + '|@인물확인'] === 1 })); return [...pp, ...miss].filter(x => x.okp ? (x.c || 0) >= 2 : (x.c || 0) >= 3 && x.t.length).sort((a, b) => b.c - a.c); })(peerProf())  , sameM: sn >= PEER_MIN ? cm : '' };
 }
 function peerRow() {
   if (!charKey()) return ''; const c = peerCalc(), has = c.ok || c.pp.length;
