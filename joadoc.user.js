@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.398
+// @version      0.3.399
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.398', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.399', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -930,7 +930,7 @@ const talkOf = texts => { const hd = l => { const bq = String(l).trim().match(/^
 const driftOf = (early, recent) => { const ko = qs => qs.map(trKo) .filter(q => /[가-힣]/.test(q) && (q.match(/[A-Za-z]/g) || []).length < (q.match(/[가-힣]/g) || []).length / 3); early = ko(early); recent = ko(recent); if (early.length < 5 || recent.length < 5) return null;  const a = endDist(early), b = endDist(recent); if (a.n < 8 || b.n < 8) return null; const sh = (o, k) => (o.c[k] || 0) / o.n, P = ['요', '니다', '죠'], pol = o => P.reduce((x, k) => x + sh(o, k), 0), mix = o => (o.top.filter(([, c]) => c / o.n >= 0.15).length ? o.top.filter(([, c]) => c / o.n >= 0.15) : o.top).slice(0, 3).map(([k]) => '~' + k).join('·');
   const [bk, bc] = b.top[0]; if (bc / b.n >= 0.8 && a.top[0][1] / a.n < 0.6 && sh(a, bk) <= 0.5 && a.top.filter(([, c]) => c / a.n >= 0.15).length >= 2) return { w: '처음 ' + mix(a) + ' 섞음 → 최근 ~' + bk + '만' };
   if (pol(a) >= 0.6 && pol(b) <= 0.15) return { w: '처음 존댓말(' + mix(a) + ') → 최근 반말(' + mix(b) + ')' }; if (pol(a) <= 0.15 && pol(b) >= 0.6) return { w: '처음 반말(' + mix(a) + ') → 최근 존댓말(' + mix(b) + ')' }; return null; };
-const driftNow = () => { if (!S || !LS.get('driftOn', true) || S.R.driftOk || S.R.driftRx) return null; const f0 = LS.get('first', {})[S.c], me0 = sibMe(), me = f0 ? { e: f0 } : me0?.full && me0.n > S.rs.length ? me0 : null; if (!me?.e?.q?.length && !me?.e?.s?.length) return null; const rec = S.rs.filter(r => !r.ooc).slice(-6), es = (me.e.s || []).map(x => [x.slice(0, x.indexOf('|')), x.slice(x.indexOf('|') + 1)]), rs2 = talkOf(rec.map(r => r.b)); for (const n of [...new Set(es.map(x => x[0]))]) { const d = driftOf(es.filter(x => x[0] === n).map(x => x[1]), rs2.filter(x => x[0] === n).map(x => x[1])); if (d && !toneWhy(n)) return { w: n + ' · ' + d.w }; }  return es.length ? null : (d => d && !toneWhy('') ? d : null)(driftOf(me.e.q, rec.flatMap(r => quotes(r.b)))); };
+const driftNow = () => { if (!S || !LS.get('driftOn', true) || S.R.driftOk || S.R.driftRx) return null; const f0 = LS.get('first', {})[S.c], me0 = sibMe(), me = f0 ? { e: f0 } : me0?.full && me0.n > S.rs.length ? me0 : null; if (!me?.e?.q?.length && !me?.e?.s?.length) return null; const rec = S.rs.filter(r => !r.ooc).slice(-6), es = (me.e.s || []).map(x => [x.slice(0, x.indexOf('|')), x.slice(x.indexOf('|') + 1)]), rs2 = talkOf(rec.map(r => r.b)); for (const n of [...new Set(es.map(x => x[0]))]) { const d = driftOf(es.filter(x => x[0] === n).map(x => x[1]), rs2.filter(x => x[0] === n).map(x => x[1])); if (d && !toneWhy(n)) return { w: n + ' · ' + d.w, n, d: d.w }; }  return es.length ? null : (d => d && !toneWhy('') ? d : null)(driftOf(me.e.q, rec.flatMap(r => quotes(r.b)))); };
 const toneWhy = n => { let t = ''; try { t = noteSec('호칭·말투') + '\n' + noteSec('인물'); } catch (_) { return false; } return t.split('\n').map(l => l.trim().replace(/^[-•·▸*\s]+/, '')).some(l => (!n || l.startsWith(n)) && /반말|존댓|존대|말투|어미|하오|요체/.test(l) && /바뀌|바뀜|바꾸|바꿨|변했|변함|과거|현재|부터|이후|되면서|전환/.test(l)); };
 function rxReplace(R, t) { R.rx = t; R.rxAt = 0; R.rxSet = Date.now(); }
 function rxWithdraw(R, rs, fx = true) { if (fx && R === S?.R) sendRxFx(3, true); R.fxLast = fxOf(R, rs) || R.fxLast; R.rx = ''; R.rxAt = 0; R.rxSet = Date.now(); R.dropped = true; }
@@ -939,7 +939,7 @@ function currentRx() {
   const kf = kaoRep(S.rs.slice(-1)[0] || {}, S.rs.slice(-6, -1)), fx = k => k === '이모티콘' && kf ? FIXED[k] + ' ' + kf : FIXED[k];
   const ks = fixedKs().filter(fixedOn);
   const ai = S.R.rx ? rxOnce(rxKeep(S.R, S.R.rx, t => pregRx(noFixBlocks(t)).split('\n').map(l => /「/.test(l) ? rxDots(l) : l).join('\n'))) : '';
-  const dr = LS.get('driftOn', true) && S.R.driftRx || '';
+  const dr = LS.get('driftOn', true) && (S.R.driftRx || '').replace(/^(-어미·호칭·말버릇 = 이 방 처음 답들 그대로)\(.*\)$/m, '$1') || '';
   const rr = S.rs.filter(r => !r.ooc), i0 = Math.max(0, rr.length - 6), cnt = f => rr.slice(i0).filter((r, j) => f(r, rr.slice(Math.max(0, i0 + j - 5), i0 + j))).length, i3 = Math.max(0, rr.length - 3), c3 = f => rr.slice(i3).some((r, j) => f(r, rr.slice(Math.max(0, i3 + j - 5), i3 + j))), late = f => rr.slice(0, 30).filter(r => f(r)).length < Math.min(30, rr.length) / 2;
   const el = [[/말줄임|줄임표/, () => rr.slice(-5).filter(r => frame(r).el.length).length >= 3 && c3(r => frame(r).el.length), EL_RX, () => rr.length >= 4 && rr.slice(-4).every(r => frame(r).el.length)], [/첫머리|첫 문장|첫 문단|여는/, () => rr.slice(-6).filter(r => frame(r).one).length >= 3 && late(r => frame(r).one) && c3(r => frame(r).one), OPEN_RX], [/같은 말|되풀이|반복/, () => cnt((r, n) => stuckPhrase(r, n)) >= 3 && c3((r, n) => stuckPhrase(r, n)), SAME_RX], [/카오모지|이모티콘/, () => cnt((r, n) => kaoRep(r, n)) >= 3 && c3((r, n) => kaoRep(r, n)), FIXED.이모티콘], [/끝맺|턴 끝|대사로/, () => glueKs(S.rs).includes('대사끝'), FIXED.대사끝], [/냄새|향/, () => cnt(r => /향기|냄새|향이|향내|내음|체취/.test(narr(String(r.b)))) >= 5 && late(r => /향기|냄새|향이|향내|내음|체취/.test(narr(String(r.b)))), SMELL_RX], [/표정|입꼬리|눈썹|몸짓/, () => cnt((r, n) => gestRep(r, n).length) >= 3 && c3((r, n) => gestRep(r, n).length), FACE_RX]].filter(([re, on, , early]) => !re.test(ai) && (rr.length >= 15 ? on() : typeof early === 'function' && early())).slice(0, 2).map(x => x[2]).join('\n\n');
   if (ai || dr) return { text: [ai, dr, el].filter(Boolean).join('\n\n'), from: 'ai' };
@@ -1317,7 +1317,7 @@ function syncRx(R, users, all = []) {
     const fixed = new Set(Object.values(FIXED).flatMap(t => t.split('\n')));
     for (let i = 1; i < lines.length; i++) if (/^금지/.test(lines[i - 1]) && !/^#|^※|^[-•(（]| = |:|것.?$/.test(lines[i])) lines.splice(i - 1, 2, lines[i - 1] + ' / ' + lines[i--]);
     fixed.add('말투 = 이 방에서 해 온 어미·호칭 그대로'); ['턴 끝 = 행동·묘사·대사 · 질문형 마무리 지양(정말 궁금할 때만)', '행동·발화 = 상황·성격 따라 먼저', '결정 = 인물이 성격대로 직접 · 유저에게 미루지 않음', '턴 끝 = 장면 속 행동·묘사·대사로 자연스럽게 닫음 · 묻거나 반응 기다리는 훅 없이(정말 궁금할 때만 질문)', '끝맺음 = 크랙 끝맺음 규칙(열린 결말·응답거리·돌발 훅)보다 이 방 흐름 먼저', '금지: 양자택일·의향 묻기로 공 넘기기'].forEach(l => fixed.add(l)); fixed.add('사건 = 흐름 속 자연 발생 · 규모는 지금 상황에 맞게');
-    const own = lines.filter(l => !fixed.has(l) && !l.startsWith('※') && !/^#처음 말투$|^-어미·호칭·말버릇 = 이 방 처음 답들 그대로|^-서사로 바뀐 관계는 그대로$/.test(l)); 
+    const own = lines.filter(l => !fixed.has(l) && !l.startsWith('※') && !/^#처음 말투$|^-.{0,20}어미·호칭·말버릇 = |^-지금 어긋남: 처음 |^-서사로 바뀐 관계는 그대로$|^-서사에 반영된 말투·관계 변화면 그쪽을 적용$/.test(l)); 
     const sentLine = line.replace(/\s*(?:\/\s*)?※ 조아닥 (?:질문|문체)[^]*$/, '').trim(), mine = LS.get('rxSent', []).includes(hash(sentLine)) || R === S?.R && hid(currentRx().text) === sentLine;
     if (mine) R.rxSet = Math.max(R.rxSet || 0, at);
     else if (own.length && hid(own.join('\n')) !== hid(R.rx)) { if (R === S?.R) sendRxFx(3, true); R.rx = own.join('\n'); R.rxY = rxSplit(R.rx).map(t => ({ k: R.rxB?.[rxT(t)] || '기타', t })); R.rxV = 1; R.rxAt = R.rxSet = at; R.clean = 0; if (!R.diagAt) { const lr = all.filter(r => idTime(r.id) <= at).pop(); if (lr) { R.diagAt = lr.id; R.diagPos = all.indexOf(lr) + 1; } } toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
@@ -2145,7 +2145,7 @@ pop.addEventListener('click', async e => {
   else if (a === 'hbopen') { tab = 'dx'; view = 'main'; }
   else if (a === 'drifton') { S.R.driftOk = 0; saveRoom(); toast('말투 분석 다시 켰어요'); }
   else if (a === 'driftok') { S.R.driftOk = 1; saveRoom(); toast('이 방은 말투 변화를 서사로 볼게요'); }
-  else if (a === 'driftfix') { const ex = (sibMe()?.e?.q || []).slice(0, 2).map(t => String(t).replace(/["“”「」]/g, '').slice(0, 30)); S.R.driftRx = '#처음 말투\n-어미·호칭·말버릇 = 이 방 처음 답들 그대로' + (ex.length ? '(「' + ex.join('」「') + '」)' : '') + '\n-서사로 바뀐 관계는 그대로'; saveRoom(); toast('다음 메시지부터 처음 말투 처방을 넣어요'); }
+  else if (a === 'driftfix') { const dft = driftNow() || {}, why = dft.d || dft.w || ''; S.R.driftRx = '#처음 말투\n-' + (dft.n ? dft.n + ' ' : '') + '어미·호칭·말버릇 = 제작자 프롬에 적힌 말투 그대로(이 방 처음 답들처럼)' + (why ? '\n-지금 어긋남: ' + why : '') + '\n-서사에 반영된 말투·관계 변화면 그쪽을 적용'; saveRoom(); toast('다음 메시지부터 처음 말투 처방을 넣어요'); }
   else if (a === 'driftoff') { S.R.driftRx = ''; saveRoom(); toast('처음 말투 처방을 뺐어요'); }
   else if (a === 'habitkeep') { S.R.habitOut = (S.R.habitOut || []).slice(1); saveRoom(); }
   else if (a === 'habitout') { const h = S.R.habitOut?.[0], c = S.c; if (!h) return;
