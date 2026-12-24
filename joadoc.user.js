@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.405
+// @version      0.3.406
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.405', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.406', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -196,22 +196,24 @@ const GEST = /(눈썹|미간|콧등|콧대|입꼬리|아랫입술|귓불|귓바�
 const gests = r => r._ge || (r._ge = new Set(narr(String(r.b).replace(/```[\s\S]*?```/g, ' ')).split('\n').filter(l => !/^\s*[-•▸#>\[|│]/.test(l) && (l.match(/·/g) || []).length < 3).flatMap(l => l.match(GEST) || [])));
 const gestRep = (r, near) => near.length >= 4 ? [...gests(r)].filter(w => near.filter(n => gests(n).has(w)).length >= 4) : [];
 const BODYN = '발걸음|걸음|손길|손끝|손가락|눈동자|눈매|눈빛|눈꼬리|입꼬리|입술|귓바퀴|귀|어깨|눈썹|미간|시선|표정|숨결|숨|목소리|고개|꼬리|턱', RE_BR = new RegExp(`^[^.!?…]{0,40}?[가-힣]{1,6}의 (?:[가-힣]{1,6} )?(?:${BODYN})(?:이|가)(?: [가-힣]+){1,4}[,.…]`), RE_DA = /다[.…]*$/, RE_ONO = /^([가-힣]{1,4}(?:[,，]\s*[가-힣]{1,4}){0,2})(?<![은는이가을를의도])[—–―]/;
+const RE_SND = /(?<![가-힣])(?!서서|내내|점점|곳곳|몇몇|하나하나|각각|종종|스스|다다)(?:([가-힣]{1,3})\1(?!하|한|해|했|함|합|히|이|은|는|을|를)|[가-힣]{1,3}[릉렁룽컹킁쿵쾅꽝퍽륵](?=[^가-힣]|$|거리|거렸|거린|대며|대는|하고|하는)|[툭톡탁뚝딱쿵쾅퍽쩍훅휙쓱](?![가-힣]))/g, sndOf = t => [...new Set(t.match(RE_SND) || [])];
 const frame = r => r._fr || (r._fr = (() => { const seq = [], lens = [], ono = [], el = []; let pre = 0, open = '', ek = 0, one = null;
   for (const l0 of String(r.b).split('\n')) { const l = l0.trim(); if (!l || /^[>\[#•▸-]|^!\[/.test(l)) continue;
     for (const m of l.matchAll(/["“「『]([^"”」』\n]{1,300})["”」』]/g)) if (/…|\.{2,}/.test(m[1])) el.push(m[1].slice(0, 16)); ek += (l.match(/…+|\.{2,}/g) || []).length;
     const d = /^[\s*_]*(?:[가-힣A-Za-z0-9 ]{1,12}[\s*_]*[｜|:：][\s*_]*)?["“「『]/.test(l); if (!d && /[｜|│]/.test(l)) continue;
     if (d) { if (seq[seq.length - 1] !== 'D') seq.push('D'); continue; }
-    const om = l.replace(/^[*_]+/, '').match(RE_ONO); if (om) ono.push(om[1]);
+    const l1 = l.replace(/^[*_]+/, ''), om = l1.match(RE_ONO) || l1.match(/^([가-힣]{1,6})[.,…!~]/); if (om && (/[—–―]/.test(om[0]) || sndOf(om[1]).length)) ono.push(om[1]);
     const ss = sents(narr(l.replace(/[*_]/g, ''))); if (!ss.length) continue; if (one === null) one = !seq.length && ss.length === 1 && ss[0].replace(/\s/g, '').length <= 34; if (seq[seq.length - 1] !== 'N') seq.push('N');
     for (const x of ss) { lens.push(x.replace(/\s/g, '').length); if (!seq.includes('D')) { pre++; open ||= x; } } }
   const m = lens.reduce((a, x) => a + x, 0) / (lens.length || 1), cv = lens.length >= 4 ? Math.sqrt(lens.reduce((a, x) => a + (x - m) ** 2, 0) / lens.length) / m : null;
-  return { open, pre, one: !!one && seq.length > 1, ono, el, ek, seq: seq.join(''), cv, sig: seq[0] === 'N' && RE_BR.test(open) && RE_DA.test(open) ? 'B' : '' }; })());
+  return { open, pre, snd: sndOf(narr(String(r.b))), one: !!one && seq.length > 1, ono, el, ek, seq: seq.join(''), cv, sig: seq[0] === 'N' && RE_BR.test(open) && RE_DA.test(open) ? 'B' : '' }; })());
 const frameRep = (r, near, past) => { const w = [...near.filter(x => !x.ooc).slice(-5), r], b = past.filter(x => !x.ooc).slice(0, 30); if (r.ooc || w.length < 6 || b.length < 10) return null;
   const F = w.map(frame), B = b.map(frame), f = F[5], n = (x, g) => x.filter(g).length, ev = (t, g) => ({ t, ev: F.filter(g).slice(-3).map(x => x.open).join(' / '), q: f.open });
   if (f.sig && n(F, x => x.sig === f.sig) >= 3 && n(B, x => x.sig === f.sig) < B.length / 2) return ev('같은 첫머리', x => x.sig === f.sig);
   if (f.one && n(F, x => x.one) >= 3 && n(B, x => x.one) < B.length / 2) return ev('같은 첫머리(짧은 한 문장을 한 문단으로 떼어 엶)', x => x.one);
   const SN = /향기|냄새|향이|향내|내음|체취/, sn = x => (narr(String(x.b)).match(SN) || [])[0], sw = w.map(sn); if (sw[5] && sw.filter(Boolean).length >= 5 && b.filter(sn).length < b.length / 2) return { t: '같은 감각(냄새·향을 매 답)', ev: w.slice(-3).map(x => sn(x) || '').join(' / '), q: sw[5] };
   const so = F.map(x => x.ono.length); if (so[5] && so.filter(Boolean).length >= 4 && so.reduce((a, x) => a + x, 0) >= 6 && n(B, x => x.ono.length) < B.length / 2) return { t: '같은 첫머리(소리말로 여는 문단)', ev: F.filter(x => x.ono.length).slice(-3).map(x => x.ono.join(' ')).join(' / '), q: f.ono[0] };
+  const sd = b.length >= 15 && f.snd.find(s => !w.some(x => String(x.u || '').includes(s)) && n(F, x => x.snd.includes(s)) >= 4 && n(B.slice(0, 15), x => x.snd.includes(s)) < 2); if (sd) return { t: `같은 소리말 「${sd}」(최근 6답 중 ${n(F, x => x.snd.includes(sd))}답)`, ev: sd, q: sd };
   const t3 = [...past.filter(x => !x.ooc).slice(-4), r].map(frame); if (f.el.length && (t3.filter(x => x.el.length).length >= 3 || f.ek >= 5)) return { t: '같은 버릇(대사에 「……」 말줄임)', ev: t3.filter(x => x.el.length).slice(-3).map(x => x.el[0]).join(' / '), q: f.el[0] };
   const cv = a => a.map(x => x.cv).filter(v => v != null), c = cv(F), c0 = cv(B), avg = a => a.reduce((x, y) => x + y, 0) / a.length, sq = x => x.seq === f.seq;
   if (f.seq.length >= 4 && c.length >= 5 && c0.length >= 10 && avg(c) < 0.3 && avg(c) < avg(c0) * 0.6 && n(F, sq) >= 3 && n(B, sq) < B.length / 2) return ev('리듬이 똑같음', sq);
