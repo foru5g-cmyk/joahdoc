@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.408
+// @version      0.3.409
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.408', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.409', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -521,6 +521,8 @@ async function sibJudgeAll(every = false, profOnly = false, force = false) {
   } catch (e) { console.error('[조아닥] 방 판정 실패', e); say(''); toast('방 판정 실패 · ' + (e.message || '')); }
 }
 const sibAIv = id => (peek('sibJudge', {})[charKey()] || {})[id];
+const jNear = (v, j) => !j.a && (v.nx || v.n || 0) - j.t + (v.at ? S.rs.filter(r => !r.ooc && idTime(r.id) > v.at).length : 0) < 30;
+const jdLive = v => v?.v === '찐빠 의심' && (!v.j?.length || !!v.nb?.length || v.j.some(j => jNear(v, j)));
 async function analyze(force) {
   const c = chatId(); if (!c) return null;
   if (!force && S && S.c === c && Date.now() - S.at < 8000) return S;
@@ -765,7 +767,7 @@ function dxInput() {
   if (good.length) parts.push('[같은 모델에서 효과 좋았던 처방 · 이 모델이 잘 알아듣는 모양·말투만 참고 · 내용은 이 방 버릇에 맞게 새로]\n' + good.join('\n---\n'));
   { const me = sibMe(), jd = sibAIv(S.c);
     if (me?.bad >= SIB_BAD) parts.push(`[이 방 초반 어긋남 · 글자 검사: 초반 20답 중 ${Math.round(me.bad * 20)}답(${me.bk})] dx를 「안정적」으로 쓰지 않음 · 「초반엔 ○○ 어긋남 · 최근 답은 ~」로 나눠 말함`);
-    if (jd?.v === '찐빠 의심' && (!jd.j?.length || jd.j.some(j => !j.a && rs.filter(r => !r.ooc).length - j.t < 30))) parts.push(`[방 전체 판정 · 처음부터 끝까지 본 것] 찐빠 의심 · ${jd.w}\ndx를 「안정적」으로 쓰지 않음 · 이 튄 곳을 dx에 같이 말함 · 튄 인물이 있으면 rx에 그 인물 블록 하나: 무엇이 어떻게 튀었는지 이 방 말로 짚고, 이 방 [원래 모습]·확인된 제작자 프롬·지금까지 서사·관계에 이어지게(랙시들 평균 모습·다른 방 비교·통계 숫자는 판정에만 쓰고 옮기지 않음 · 프롬 확인 기록이 있으면 그 방향이 먼저 · 서사·유저가 이끈 변화는 따라감)`);
+    if (jdLive(jd)) parts.push(`[방 전체 판정 · 처음부터 끝까지 본 것] 찐빠 의심 · ${jd.w}\ndx를 「안정적」으로 쓰지 않음 · 이 튄 곳을 dx에 같이 말함 · 튄 인물이 있으면 rx에 그 인물 블록 하나: 무엇이 어떻게 튀었는지 이 방 말로 짚고, 이 방 [원래 모습]·확인된 제작자 프롬·지금까지 서사·관계에 이어지게(랙시들 평균 모습·다른 방 비교·통계 숫자는 판정에만 쓰고 옮기지 않음 · 프롬 확인 기록이 있으면 그 방향이 먼저 · 서사·유저가 이끈 변화는 따라감)`);
     const nb = [...(S.R.noteBad || []).map(x => x.q), ...(jd?.nb || []).map(x => x.q + (x.w ? ' (' + x.w + ')' : ''))].filter(Boolean).slice(0, 5);
     if (nb.length) parts.push('[틀린 기록 · AI 실수를 조아 노트가 그대로 적었고 이야기에도 굳었을 수 있음 · 제작자 설정이 맞음]\n' + nb.join('\n') + '\nrx 맨 앞에 「#정정」 블록: 틀린 것 → 맞는 것 한 줄씩(이름·성·외형·설정 · 누구와 어떤 사이인지는 정정하지 않음 · 「맞는 것 (틀린 것 ❌)」 꼴) · 이야기 속에서 자연스럽게 바로잡게(갑자기 설명하지 않음)');
     { const note = String(S.note || ''), safe = v => String(v ?? '').replace(/[\n\r\[\]`]/g, ' ').trim(), src = [...peerProf().filter(x => !x.amb).map(x => [x.n, x.t]), ...(peek('sibProf', {})[charKey()]?.who || []).map(x => [x.n, (x.t || []).filter(y => !PEER_BAD.test(y.x)).map(y => y.x)])], seen = new Set(), ls = [];
@@ -803,9 +805,10 @@ function dxInput() {
 const noStat = t => rxSplit(t).map(b => b.split('\n')).filter(L => !STAT_RX.test(L[0])).map(L => L.filter((l, i) => !i || !STAT_RX.test(l))).filter(L => L.length > 1).map(L => L.join('\n')).join('\n');
 const nameW = w => /(?<![가-힣])성씨|(?<![가-힣])성(?:이|을)? ?(?:바뀜|바뀌|틀림|변경)|이름 ?(?:바뀜|바뀌|변경)/.test(w) && !/이름 틀림/.test(w) ? '이름 틀림 ' + w.replace(/^설정\s*/, '') : w;
 function sibDecide(o, oldSib, items, big) { const R = S.R;
+  if (/^방 전체 판정에서/.test(oldSib?.w || '') && !jdLive(sibAIv(S.c))) oldSib = null;
   const sv = String(o.sib?.v || '').trim(); let sib = !/^(잘 뽑힘|무난|찐빠 의심)$/.test(sv) && oldSib && sibRooms().length === oldSib.n ? oldSib : /^(잘 뽑힘|무난|찐빠 의심)$/.test(sv) ? { v: sv, w: String(o.sib?.w || '').trim().slice(0, 200), same: String(o.sib?.same || '').trim().slice(0, 200), diff: String(o.sib?.diff || '').trim().slice(0, 200), n: sibRooms().length, h: sibHash() } : null;
   if (oldSib?.v === '찐빠 의심' && sib?.v !== '찐빠 의심') { const i = S.rs.findIndex(r => r.id === R.sibAt); if (i >= 0 && S.rs.length - 1 - i < 10) sib = oldSib; }
-  { const jd = sibAIv(S.c); if (jd?.v === '찐빠 의심' && sib?.v !== '찐빠 의심' && (!jd.j?.length || jd.j.some(j => !j.a && S.rs.filter(r => !r.ooc).length - j.t < 30))) sib = { ...(sib || { same: '', diff: '', n: sibRooms().length, h: sibHash() }), v: '찐빠 의심', w: '방 전체 판정에서 튄 곳이 있어요 · ' + (jd.w0 || jd.w || '').slice(0, 150) }; }
+  { const jd = sibAIv(S.c); if (jdLive(jd) && sib?.v !== '찐빠 의심') sib = { ...(sib || { same: '', diff: '', n: sibRooms().length, h: sibHash() }), v: '찐빠 의심', w: '방 전체 판정에서 튄 곳이 있어요 · ' + (jd.w0 || jd.w || '').slice(0, 150) }; }
   if (R.jjin && sib && sib.v !== '찐빠 의심') sib = { ...sib, v: '찐빠 의심', w: R.jjin.of ? `최근 ${R.jjin.of}답 중 ${R.jjin.n}답에 어긋남(${R.jjin.top}) · 턴마다 이어져요` : '턴마다 어긋남이 이어져요' };
   { const sw = items.find(it => big(it)); if (sib?.v === '잘 뽑힘' && sw) sib = { ...sib, v: '무난', w: `최근 답에 ${sw.w || CATS[sw.k]}가 있어 지켜보는 중 · ` + (sib.w || '') }; }
   return sib; }
@@ -817,13 +820,14 @@ async function diagnose(why) {
   if (Date.now() - (S.R.usAt || 0) > 3600e3) { const d = await api(c).catch(() => null); if (d && S?.c === c) { const x = d.data || {}, cut = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 600); S.R.us = x.story?.userNote?.content ? '유저노트: ' + cut(x.story.userNote.content) : ''; S.R.usAt = Date.now(); } }
   if (BOARD && !B) await boardLoad().catch(() => {});
   if (S?.c !== c) { aiBusy = false; return; }
-  const { text, recent, sz } = dxInput(), dkey = hash(text + hudStuck() + '|' + (rxOn ? 1 : 0));
-  if (S.R.dxKey === dkey && S.R.diag) { aiBusy = false; if (why === 'manual') toast('바뀐 게 없어서 지난 진단 그대로예요'); return; }
-  S.R.diagAt = recent[recent.length - 1].id; S.R.diagPos = S.rs.findIndex(r => r.id === S.R.diagAt) + 1; LS.set('c:' + c, S.R); if (open) render();
+  const was = S.R.diagAt, back = () => { const R = S?.c === c ? S.R : room(c); R.diagAt = was; LS.set('c:' + c, R); };
   try {
+  const { text, recent, sz } = dxInput(), dkey = hash(text + hudStuck() + '|' + (rxOn ? 1 : 0));
+  if (S.R.dxKey === dkey && S.R.diag) { if (why === 'manual') toast('바뀐 게 없어서 지난 진단 그대로예요'); return; }
+  S.R.diagAt = recent[recent.length - 1].id; LS.set('c:' + c, S.R); if (open) render();
     const raw = await Promise.race([askAI(dxSys(text), text + hudStuck() + '\n\n[묘사 기법]\n' + DX_TOOLS.filter(x => !(/^scent/.test(x) && text.includes('같은 감각(냄새'))).map(x => [/^opener variety|^rhythm shift/.test(x) && text.includes('[최근 답 틀 · 글자 검사 참고 · 같은 첫머리') ? -1 : Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, 5).map(x => x[1]).join(' · '), { what: '진단', sz, ms: provNow() === 'sub' ? 310e3 : 125e3 }), new Promise((_, rej) => setTimeout(() => rej(new Error('AI 답이 너무 늦어요 · 다시 눌러 주세요')), provNow() === 'sub' ? 310e3 : 120e3))]);
-    const o = jparse(raw); if (!o) throw new Error('AI 답을 못 읽었어요'); aiErr = null; diagnose.err = '';
-    if (!S || S.c !== c) return;
+    const o = jparse(raw); if (!o) throw new Error('AI 답을 못 읽었어요'); aiErr = null;
+    if (!S || S.c !== c) return back();
     const R = S.R;
     const pick = n => { const v = Number(n) || 1, t = v > recent.length ? recent.findIndex(r => parseInt(turnOf(r), 10) === v) : -1; return recent[t >= 0 ? t : Math.max(0, Math.min(recent.length - 1, v - 1))]; };
     { const L = Array.isArray(o.items) ? o.items : [], no = new Set(); o.items = L.filter(x => { if (wornIt(x, pick(x?.n), noteNow(S.note))) { no.add(x.k); return false; } if (x?.k === '어휘' && !crudeOf(pick(x.n)).length) { no.add('어휘'); return false; } if (!REPK.includes(x?.k)) return true; x.at = repAt(x.at, pick); const r = pick(x.n), ok = x.at.length >= (x.k === '반복' ? 2 : 3) || (r.cnt || r.cats).includes(x.k); if (!ok) no.add(x.k); return ok; }); for (const x of o.items) no.delete(x?.k); const bl = rxSplit(o.rx); if (no.size && Array.isArray(o.rxk) && bl.length === o.rxk.length) { const keep = bl.map((b, i) => !no.has(o.rxk[i])); o.rx = bl.filter((b, i) => keep[i]).join('\n'); o.rxk = o.rxk.filter((k, i) => keep[i]); } }
@@ -835,7 +839,7 @@ async function diagnose(why) {
     const keepRx = String(o.rx || '').trim() === '=' && !!R.rx, rx0 = keepRx ? '' : noStat(noFixBlocks(String(o.rx || '').replace(/"/g, '」').trim()));
     const marked = recent.flatMap(r => S.R.marks[r.id]?.s || []), its = (Array.isArray(o.items) ? o.items : []).filter(x => CATS[x?.k] && x.k !== '모순' && !pgBody(x)), freshIt = its.filter(x => !(R.diag?.items || []).some(y => y.k === x.k && y.q === String(x.q || '').slice(0, 120))) , aft = R.rxAt ? S.rs.filter(r => idTime(r.id) >= R.rxAt) : [];
     if (R.rx && !R.rxPin && !marked.length && !freshIt.length && !(R.noteBad || []).length && (aft.length >= 30 || aft.length >= 6 && !aft.some(r => r.cats.length))) R.quiet = 1; else if (freshIt.length || marked.length) R.quiet = 0;
-    const found = (R.quiet ? freshIt : its).length || marked.length || !R.quiet && hudStuck()  || (jd0 => !R.quiet && jd0?.v === '찐빠 의심' && (jd0.j || []).some(j => j.who && !j.a && S.rs.filter(r => !r.ooc).length - j.t < 30) || (jd0?.nb || []).length)(sibAIv(S.c)) || (S.R.noteBad || []).length;
+    const found = (R.quiet ? freshIt : its).length || marked.length || !R.quiet && hudStuck()  || (jd0 => !R.quiet && jd0?.v === '찐빠 의심' && (jd0.j || []).some(j => j.who && jNear(jd0, j)) || (jd0?.nb || []).length)(sibAIv(S.c)) || (S.R.noteBad || []).length;
     let rx = found ? (keepRx ? R.rx : tidyRx(rx0.slice(0, 900), S.users, recent, marked)) : '';
     if (!keepRx && !R.rxPin && (rxOn || marked.length)) { const was = (R.rxW || []).map(x => rxT(x.t)).join(), x = rx ? rxSort(R, rx, Array.isArray(o.rxk) ? o.rxk : null, items, rx0) : { on: [], ask: [] }; rx = x.on.join('\n'); R.rxW = x.ask; if (x.ask.length && x.ask.map(y => rxT(y.t)).join() !== was) spinBtn(); }
     { const old = R.diag?.items || [], ty = x => (CATS[x.k] || x.k) + (x.w ? ' · ' + x.w : ''); for (const d of (Array.isArray(o.drop) ? o.drop : []).slice(0, 4)) { const q = String(d?.q || '').trim(), x = q.length >= 2 && old.find(y => !y.wait && (y.q.includes(q) || q.includes(y.q))); if (!x) continue; for (let i = items.length; i--;) if (items[i].id === x.id && items[i].k === x.k) items.splice(i, 1); if (R === S?.R) dropKind([x.id], x.k, x.q, 'story'); goneAdd(R, ty(x), x.id, String(d?.why || '').trim().slice(0, 80)); }
@@ -857,11 +861,11 @@ async function diagnose(why) {
     { const oldSib = prevDiag?.sib; R.diag.sib = sibDecide(o, oldSib, items, big); if (R.diag.sib && R.diag.sib !== oldSib) R.sibAt = recent[recent.length - 1].id; }
     if (o.names && typeof o.names === 'object') R.names = { user: String(o.names.user || '').slice(0, 30), chars: (Array.isArray(o.names.chars) ? o.names.chars : []).map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 12) };
     LS.set('c:' + c, R);
-    await analyze(true).catch(() => {});
-  } catch (e) { aiErr = { t: String(e.message || '까닭 모름').slice(0, 80), at: Date.now() }; if (why === 'manual' || open) toast('진단 못 했어요 · ' + (e.message || '')); else { flashBtn(); if (diagnose.err !== aiErr.t) toast('조아닥 진단을 못 했어요 · ' + aiErr.t); } diagnose.err = aiErr.t; }
+    await analyze(true).catch(() => {}); diagnose.err = '';
+  } catch (e) { if (!diagnose.err) back(); aiErr = { t: String(e.message || '까닭 모름').slice(0, 80), at: Date.now() }; if (why === 'manual' || open) toast('진단 못 했어요 · ' + (e.message || '')); else { flashBtn(); if (diagnose.err !== aiErr.t) toast('조아닥 진단을 못 했어요 · ' + aiErr.t); } diagnose.err = aiErr.t; }
   finally { aiBusy = false; if (open) render(); }
 }
-const freshOf = R => { const ids = S.rs.map(r => r.id), at = ids.indexOf(R.diagAt); return at >= 0 ? ids.length - 1 - at : R.diagPos ? Math.max(0, ids.length - R.diagPos) : ids.length; };
+const freshOf = R => { const rs = S.rs, at = rs.findIndex(r => r.id === R.diagAt); if (at >= 0) return rs.length - 1 - at; const t = idTime(R.diagAt), n = rs.filter(r => !(idTime(r.id) <= t)).length; return n && n < rs.length ? n - 1 : n; };
 const liveKs = r => (r.cnt || r.cats || []).filter(k => !S.R.nok?.[r.id]?.includes(k) && !ownHas(k, freeQ(r, [k], S.rs) || '', r.id));
 function maybeDiagnose() {
   if (!S || aiMode() !== 'auto' || !rxOn || aiBusy || S.rs.length < (peerProf().length ? 5 : WARM)) return;
@@ -1333,7 +1337,7 @@ function syncRx(R, users, all = []) {
     const own = lines.filter(l => !fixed.has(l) && !l.startsWith('※') && !/^#처음 말투$|^-.{0,20}어미·호칭·말버릇 = |^-지금 어긋남: 처음 |^-서사로 바뀐 관계는 그대로$|^-서사에 반영된 말투·관계 변화면 그쪽을 적용$/.test(l)); 
     const sentLine = line.replace(/\s*(?:\/\s*)?※ 조아닥 (?:질문|문체)[^]*$/, '').trim(), mine = LS.get('rxSent', []).includes(hash(sentLine)) || R === S?.R && hid(currentRx().text) === sentLine;
     if (mine) R.rxSet = Math.max(R.rxSet || 0, at);
-    else if (own.length && hid(own.join('\n')) !== hid(R.rx)) { if (R === S?.R) sendRxFx(3, true); R.rx = own.join('\n'); R.rxY = rxSplit(R.rx).map(t => ({ k: R.rxB?.[rxT(t)] || '기타', t })); R.rxV = 1; R.rxAt = R.rxSet = at; R.clean = 0; if (!R.diagAt) { const lr = all.filter(r => idTime(r.id) <= at).pop(); if (lr) { R.diagAt = lr.id; R.diagPos = all.indexOf(lr) + 1; } } toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
+    else if (own.length && hid(own.join('\n')) !== hid(R.rx)) { if (R === S?.R) sendRxFx(3, true); R.rx = own.join('\n'); R.rxY = rxSplit(R.rx).map(t => ({ k: R.rxB?.[rxT(t)] || '기타', t })); R.rxV = 1; R.rxAt = R.rxSet = at; R.clean = 0; if (!R.diagAt) { const lr = all.filter(r => idTime(r.id) <= at).pop(); if (lr) R.diagAt = lr.id; } toast('다른 기기에서 쓰던 처방전을 받아 왔어요'); }
   }
   if (R.rx) R.rx = rxKeep(R, R.rx, t => tidyRx(t, users));
   return hit;
@@ -1823,8 +1827,8 @@ const paperHtml = rx => { const W = rxWait(); if (!rx.text && !W.length) return 
 const ownHtml = () => { const L = ownList(), nOn = L.filter(o => ownOn(o)).length; return nOn ? `<button class="lnk" data-a="owntog" aria-expanded="${ownOpen}" style="margin-top:12px;font-size:12.5px">뺀 것 ${nOn}개</button>${ownOpen ? `<div class="own">${L.map((o, i) => !ownOn(o) ? '' : `<div><span>${esc(o.t ? o.t.split('\n')[0].replace(/^#\s*/, '') : KIND(o.k))}${o.all ? ' 전부' : !o.t && (o.w || o.q) ? ` 「${esc((o.w || o.q).slice(0, 40))}」` : ''}${o.at != null && !o.f && !o.t ? ` · ${o.r - (cNow.n - o.at)}답 쉬는 중` : ''}</span><button class="lnk" data-a="ownback" data-v="${i}">되돌리기</button></div>`).join('')}</div>` : ''}` : ''; };
 function dxHtml() { let dft = null;
   const rs = S.rs, R = S.R; if (!rs.length) return '<p class="small">아직 AI 답이 없어요.</p>';
-  const d = R.diag, last5 = rs.slice(-5), bad5 = last5.filter(r => r.cats.length).length, fresh = d && (rs.some(r => r.id === R.diagAt) || R.diagPos > 0 && rs.length - R.diagPos < 3);
-  const jdv = sibAIv(S.c), nOk = rs.filter(r => !r.ooc).length, roomBad = R.jjin || (jdv?.v === '찐빠 의심' && (!jdv.j?.length || jdv.j.some(j => !j.a && nOk - j.t < 30))) ||  (R.diag?.sib?.v === '찐빠 의심' && !/^방 전체 판정에서/.test(R.diag.sib.w || '')), tone = bad5 >= 4 ? ['#FFF5F3', '#EC7B72', '#FBE3DF'] : bad5 === 3 ? ['#FFF5F9', '#EE84A6', '#FBE2EB'] : bad5 || roomBad ? ['#FFF9EF', '#EE9E55', '#FAEAD4'] : ['#F3FBF6', '#4FAE86', '#DCF1E5'];
+  const d = R.diag, last5 = rs.slice(-5), bad5 = last5.filter(r => r.cats.length).length, fresh = d && freshOf(R) < rs.length;
+  const jdv = sibAIv(S.c), roomBad = R.jjin || jdLive(jdv) ||  (R.diag?.sib?.v === '찐빠 의심' && !/^방 전체 판정에서/.test(R.diag.sib.w || '')), tone = bad5 >= 4 ? ['#FFF5F3', '#EC7B72', '#FBE3DF'] : bad5 === 3 ? ['#FFF5F9', '#EE84A6', '#FBE2EB'] : bad5 || roomBad ? ['#FFF9EF', '#EE9E55', '#FAEAD4'] : ['#F3FBF6', '#4FAE86', '#DCF1E5'];
   const kinds = [...new Set(last5.flatMap(r => r.cats))];
   const warm = rs.length < WARM && !(d && fresh);
   const title = warm ? '성격 알아 가는 중이에요' : d && fresh && d.dx ? emphWhy(noSet(d.dx), (Array.isArray(d.why) ? d.why : []).map(y => ({ ...y, t: noSet(y.t) }))) : bad5 >= 3 ? '방이 굳는 중이에요' : bad5 ? '살짝 튀는 중이에요' : '지금은 괜찮아요';
