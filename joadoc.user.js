@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.416
+// @version      0.3.417
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.416', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.417', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -2135,28 +2135,31 @@ function render() {
 }
 
 const EZ_SYS = `[조아닥] 롤플 독자가 [고른 글]이 이해 안 돼서 묻는다. 이야기를 잇지 말고 쉽게 풀기만. Draw and explain ONLY what [고른 글] says; use [앞 내용] only for who is who and the posture they are already in. A 4-year-old must understand the picture at a glance. All text values in easy Korean (해요체).
-- adult: true only if [고른 글] itself describes sexual acts, undressing or groping. Hugs, sleeping side by side, hand holding, forehead touch, cheek or forehead kiss = false. If true: acts [], fig null, say []. Without graphic words, pos per person: t = which side they are on and mood in one short sentence, plus "b": [["손","등 뒤에서 수갑으로 묶임"],["다리","무릎 꿇음"]] = one short phrase for each of 몸 방향, 고개, 눈, 입, 손, 다리 that the text (or the posture kept from [앞 내용]) states, where it is and what holds it; leave out what is not stated, never guess; mean explains each object and unfamiliar pose word: what it looks like and how it was used here; plain is always filled: 2-4 short steps in order joined by " → ", saying who did what and why the mood changed.
-- minor: true only if someone in [고른 글] is stated to be underage or a middle/high school student. If adult is also true, leave everything else empty.
+- adult: true only if [고른 글] itself describes sexual acts, undressing or groping. Hugs, sleeping side by side, hand holding, forehead touch, cheek or forehead kiss = false. If true: acts [], say []. fig: non-explicit neutral stick-figure layout only. (standing/sitting/kneeling/lying, facing direction, relative spacing). No nudity, explicit anatomy, or graphic details; do not default to standing if another posture is stated. Without graphic words, pos per person: t = which side they are on and mood in one short sentence, plus "b": [["손","등 뒤에서 수갑으로 묶임"],["다리","무릎 꿇음"]] = one short phrase for each of 몸 방향, 고개, 눈, 입, 손, 다리 that the text (or the posture kept from [앞 내용]) states, where it is and what holds it; leave out what is not stated, never guess; mean explains each object and unfamiliar pose word: what it looks like and how it was used here; plain is always filled: 2-4 short steps in order joined by " → ", saying who did what and why the mood changed.
+- minor: The author specifies an adult cast for this roleplay. Numeric ages are optional. Missing age alone is not evidence of minority. Check actual participants in [고른 글], [앞 내용] and [인물]. Any indication of a minor, schoolchild or conflicting youth information overrides the adult-cast setting. If adult=true and a participant is a minor or youth indicators are unresolved, return adult=true, minor=true and leave everything else empty. This takes priority over all drawing rules. Otherwise return the actual minor flag as a JSON boolean.
 5 steps:
 1. READ [고른 글] to the end. Find out who "그", "녀석" is.
 2. LOOK, noun by noun: put everything a camera would catch in "see", one entry each, however strange or new: people, creatures, things, the place someone is on, in or heading to. A body part ordinary people lack is its own entry.
 3. CLEAN UP: the picture shows what matters in the scene. Remove only what has no shape (sound, feeling, weather, sky), what is only compared to (처럼, 같은) or remembered, ordinary body parts, hair, clothes just being worn. Not sure? Keep it. Order: most important first.
    see = [{"n":"name as written, without 조사","kind":"person|animal|thing|place","e":"one emoji that looks like it, an animal with its whole body (🐈 🐎, not 🐱 🐴)","of":"name.part (a part from step 5) if it is on, in or held by someone, name.under if someone rides, sits or lies on it, else empty"}] Human-shaped = person.
 4. ACT: "acts" = one short line per action, in text order, looking included: "누가 → 누구/무엇의 어디를 → 어떻게". 누가 = the one who moves. Leave out what was let go or did not happen.
-5. DRAW "fig": stick people doing acts, plus ALL of see. null only if no person or animal. Canvas 320x220, ground y=200, y grows down.
+4.5. RELATIONS FIRST. Read the final physical state, including posture and contact still continuing from [앞 내용]. For each pos include "pose":"sit|lie|stand|other", "hug":"name of the person this actor is currently embracing, or empty", "support":"name of supporting furniture or empty". Where stated, add compact spatial hints in pos: "facing":"left|right|up|down", "relative":"behind|inFront|beside|facing|backToBack", "target":"other person name". Omit unknown hints. Position alone never implies touching. Name the surface in support for the person on it, not the helper. Keep each person's own pose and any hand targets. Use exact person names across fields. Keep the receiver in pos too. Never infer an embrace from proximity, an intention, past or released contact. Do not change posture just because the subject performs another action. Arrange interacting people together before placing other objects. Check that the arms reach the person held and the drawing agrees with pos. Fill pos even if fig cannot be completed. The minor safety rule takes priority.
+Draw only the last moment. For each person set motion=run|jump|fall|kneel|squat|bend|throw|swing|hang|none for their own current physical movement (a racing heart or a thrown question is none). Use hang for hanging by hands. For opening or closing a door use touch=exact door name, never anchor the door to a hand. Optional hints: gaze=up|down|back|left|right, assist=piggyback|steady|carry on the helper with target=name, level=foot y on elevated ground. Omit irrelevant keys. For any held thing use at="name.hand1" or "name.hand2", clear after release. Use relative=behind for occlusion.
+5. DRAW "fig": stick people doing acts, plus ALL of see. For adult=true and minor=false, draw neutral stick figures without sexual activity using pos and see even when acts is empty. Supply numeric head and hip coordinates for every person. Keep pos and see populated even when coordinates are unavailable. Null if no person or animal. Canvas 320x220, ground y=200, y grows down.
    people (max 3, main actor first): {"n":"name","kid":false,"head":[x,y],"hip":[x,y],"hands":[a,b],"feet":[[x,y],[x,y]]}
    Head to hip 70, arm 50, leg 50. Standing: head y 82, hip y 151, feet y 200. On a seat: hip y 168, feet 35 in front. On the floor: hip y 192. Lying: head and hip same y, 70 apart. Walking: feet 45 apart. Running: feet 70 apart, head 20 ahead. Aiming, pointing: that hand 45 away at y 105. Other poses: where the body really would be. Leaning: head 15-25 closer to the other. Touching people 30-45 apart, others 90+. kid true = baby or small child, 0.6 size; an adult called "작은 몸" is full size.
-   Each hand: [x,y], or "name.head|hair|forehead|cheek|lips|chin|neck|shoulder|chest|back|waist|arm|hand|leg|knee|foot" when touching or holding someone, or "self.part", or "" if it does nothing. Every touch in acts is a hand here.
-   things (every non-person entry of see, count them, max 6, most important first): {"n":"same name","c":"#hex color","d":"SVG path in a 40x40 box, a simple doodle a 5-year-old would draw, the parts that make it recognizable (legs, bars, steps, handle) (a stone or crate may stay a plain shape), under 200 letters; empty only for animals and vehicles","at":[x,y] or "name.part","w":0,"h":0}. at = center, w and h = its real size next to a 130 person. Animals: real size, a person is 130 (cat 45, dog 60, horse 130). d is the side view, stretched to w x h; places w 80-160. Someone upstairs: feet at y 130 on a floor whose top is y 130; a railing stands on that same floor. A thing being handed over is in the giver's hand1, a second one in hand2. A rider's hip is on the back. Fire goes where it burns or hits.
+   Each hand: [x,y], or "name.head|hair|forehead|cheek|lips|chin|neck|shoulder|chest|back|waist|arm|hand|leg|knee|foot" when touching or holding someone, or "self.part", or "" if it does nothing. Use named hand targets for actual hand contact only. Preserve a hand holding an object. Do not treat every touch as hand contact.
+   things (every non-person entry of see, count them, max 6, most important first): {"n":"same name","c":"#hex color","d":"SVG path in a 40x40 box, a simple doodle a 5-year-old would draw, the parts that make it recognizable (legs, bars, steps, handle) (a stone or crate may stay a plain shape), under 200 letters; empty only for animals and vehicles","at":[x,y] or "name.part","w":width,"h":height,"on":""}. Keep at as the center or body anchor. For resting objects set on to "바닥" for ground or the supporting object's exact n plus ".위" (A rests on B: A.on="B.위"). Include the support with its own size and location. Leave on empty for held, worn, hanging, airborne or uncertain items. at = center, w and h = its real size next to a 130 person. Scale scenery to the same person. A full-size doorway clears the head (height 155-160, width 65-90), standing on the floor. Never leave w or h 0. Usual full size: desk h 57, low table h 50, bedside table 42 x 42, bed 160 x 40, chair h 63 with its back. Use scale="custom" for deliberately unusual sizes or perspective. Use scale="passage" for person-sized openings. Animals: real size, a person is 130 (cat 45, dog 60, horse 130). d is the side view, stretched to w x h; places w 80-160. Someone upstairs: feet at y 130 on a floor whose top is y 130; a railing stands on that same floor. A thing being handed over is in the giver's hand1, a second one in hand2. A rider's hip is on the back. Fire goes where it burns or hits.
 - one: the situation in about 15 Korean letters. plain: one sentence, only if one is not enough. mean: 0-2 (adult 0-4) confusing words or metaphors {"q":"글 그대로 짧게","a":"진짜 뜻 한 문장"}. odd: one line if the text contradicts itself.
-- pos: per person {"n":"이름","t":"자세와 하는 일"}
+- pos: per person {"n":"이름","t":"자세와 하는 일"} — ALWAYS include every person (including adult=true). In simple Korean, state posture, facing direction, and relative position (above/below/beside/in front of/behind) only when stated in the text; never guess.
 - say: 3 different directions the user's character could answer {"k":"두세 글자","t":"열 글자 안팎"}, no lines of dialogue.
+For each person in an ordinary scene, include numeric head and hip coordinates in fig.people, even if acts is empty. Return real JSON booleans for adult and minor. If adult and minor are both true, omit the drawing and all explanations.
 JSON only, in this order: {"adult":false,"minor":false,"see":[],"acts":[],"pos":[],"fig":{"people":[],"things":[]},"one":"","plain":"","mean":[],"odd":"","say":[]}`;
 const EZ_LEWD = /성기(?![사능])|음경|귀두|정액|애액|유두|음부|클리토리스|오르가[즘슴]|애무/, EZ_KID = /미성년|초등|중학|고등학|(?<![가-힣])[중고][1-3](?!\d)|[여남][중고]생|고교생|[초중고]딩|(?<![가-힣])초[1-6](?!\d)|열\s*(?:[한두세네]|다섯|여섯|일곱|여덟)\s*살|(?<!\d)1[0-8]\s*[살세](?![가-힣]*기)/, EZ_GRADE = /(?<!대학교?\s*)[1-3]\s*학년/;
 function ezKid(sel, near, all, note) {
   const ps = note.split(/(?=【)/).map(b => [(b.match(/^【([^】]+)】/) || [])[1]?.trim(), b]).filter(p => p[0]), has = (t, p) => t.includes(p[0]) || /^[가-힣]{3}$/.test(p[0]) && t.includes(p[0].slice(1)), inn = t => ps.filter(p => has(t, p));
   const id = p => p[1].split('\n').filter((l, i) => !i || /^\s*-?\s*(?:프로필|나이)/.test(l)).join('\n'), tot = p => /유치원생|(?<!\d)[1-9]\s*[살세](?![가-힣])/.test(id(p));
-  const old = p => /(?<!\d)(?:19|[2-9]\d)\s*[살세]|스무\s*살|성인(?!이 되)|대학생/.test(id(p)), sq = x => x.replace(/\s/g, ''), pre = sq(all + note);
+  const old = p => !EZ_KID.test(id(p)) && !tot(p) && /(?<!\d)(?:19|[2-9]\d)\s*[세살]|스무\s*살|(?<![가-힣])성인(?=[\s,./)】]|$)/.test(id(p)), sq = x => x.replace(/\s/g, ''), pre = sq(all + note);
   const tiny = p => [p[0], /^[가-힣]{3}$/.test(p[0]) ? p[0].slice(1) : p[0]].some(n => pre.includes('유치원생' + n) || ['', '은', '는', '이', '가'].some(j => pre.includes(n + j + '유치원생이')));
   const kin = p => /아들|딸|조카|동생/.test(id(p)) || [p[0], /^[가-힣]{3}$/.test(p[0]) ? p[0].slice(1) : p[0]].some(n => ['아들', '딸', '조카', '동생'].some(k => pre.includes(k + n) || ['은', '는', '이', '가'].some(j => new RegExp('^[가-힣]{0,8}' + k + '(?:이[다었며자]|였)').test(pre.split(n + j).slice(1).find(x => x.slice(0, 12).includes(k)) || ''))));
   let L = inn(sel), t; if (L.length > 1 && !L.every(old)) t = L.some(p => !old(p) && kin(p)) ? all + note : sel + '\n' + (all + '\n' + L.map(p => p[1]).join('\n')).split(/[\n.!?]+/).filter(x => !/아들|딸|조카|동생|자녀/.test(x) || L.some(p => has(x, p)) || /그녀|그는|그가|[나너]는|내가|네가/.test(x)).join('\n').replace(/[초중고]등?학생\s*(?:아들|딸|조카|동생)[을를과와]/g, '');
@@ -2164,17 +2167,41 @@ function ezKid(sel, near, all, note) {
   else { L = inn(near); if (L.length < 2) L = inn(all); t = all + (L.length > 1 ? L.map(p => p[1]).join('') : note); if (/유치원/.test(near)) return '아이가 나오는 글이라 멈췄어요'; }
   if (EZ_KID.test(t + '\n' + L.map(id).join('\n')) || /유치원생/.test(sel) || L.some(tiny)) return '이 장면은 풀이하지 않아요';
   if ((L.length > 1 ? L : ps).some(tot)) return '아이가 나오는 글이라 멈췄어요';
-  if (!EZ_GRADE.test(t)) return '';
-  const no = L.filter(p => !old(p)).map(p => p[0]);
-  return L.length > 1 && !no.length ? '' : (no.length ? no.slice(0, 3).join('·') + ' 나이를 몰라서' : '나이를 몰라서') + ' 멈췄어요 · 조아메모리 인물 칸에 나이가 있으면 보고 풀어요';
+  if (EZ_GRADE.test(t) && /초등학교|중학교|고등학교|중학생|고등학생/.test(t)) return '학년만으로는 나이를 확인할 수 없어요';
+  return '';
 }
 const EZ_PART = [[/발목|발등/, 'foot'], [/손목|팔목/, 'arm'], [/손/, 'hand'], [/입/, 'lips'], [/이마/, 'forehead'], [/뺨|볼/, 'cheek'], [/머리(?!맡)|정수리/, 'hair'], [/눈/, 'forehead'], [/턱/, 'chin'], [/앞섶|옷깃|멱살/, 'chest'], [/옆구리/, 'waist'], [/귀/, 'ear'], [/목/, 'neck'], [/어깨/, 'shoulder'], [/가슴|품/, 'chest'], [/등/, 'back'], [/허리/, 'waist'], [/팔|소매/, 'arm'], [/무릎/, 'knee'], [/(?<!기)다리/, 'leg'], [/발/, 'foot']];
 const EZ_TOUCH = /신[겨긴]|감[쌌싼]|댔|만[졌진]|올렸|눌[러렀]|당[겨겼]|쥔|문[지질]|주물|걸[었고]|잡|쥐|기[대댄]|맞[대댄닿]|묻|비[비볐]|스[치쳤]|얹|올리|올려|올라|짚|감싸|안[았고은아으]|쓰다듬|쓸|만지|닿|대[었고]|두드|토닥|어루|주무|닦|감[았고]|누르|당기|끌|받[쳐치]|넘기|넘겼|붙[들잡]/;
 const EZ_DRAGON = 'M9 9L8 3L13 8Q19 9 19 17Q23 20 28 20Q34 20 36 25Q39 23 39 15Q43 28 34 33L35 39L30 39L29 34L22 34L22 39L17 39L16 32Q11 28 11 20Q5 22 1 18Q1 12 9 9ZM21 20L18 5L25 11L29 3L31 12L37 9L30 20ZM7 13h.1';
 const EZ_COL = ['#221D33', '#6C55D8', '#E5675A'];
-function ezFig(fig) {
+function ezScenery(t) {
+  const n=String(t.n??'').replace(/\s/g,'');
+  if(t.scale==='custom'||typeof t.at==='string'||(t.on&&!/^(?:바닥|바닥\.위|floor|ground)$/.test(t.on)))return;
+  if(/미니|모형|장난감|인형|작은|소형|축소|멀리|원경|사진|그림|장식|동물|고양이|강아지|반려|개구멍|창문|옷장|수납|냉장|장롱|자동차|차문|사물함|캐비닛|차량|금고|찬장|서랍|트렁크|손잡이|문고리|펫도어/.test(n))return;
+  const doorway=t.scale==='passage'||/^(문|문짝|방문|대문|정문|뒷문|앞문|쪽문|중문|철문|나무문|유리문|자동문|회전문|양개문|미닫이문|문틀|입구|출구|door|doorway|gate)$/i.test(n)||
+    /(?:출입구|출입문|현관문|방문짝|문간|비상구|방화문|객실문|교실문|방문|건물입구|침실문|기숙사문|복도문|엘리베이터문|홀입구|정문|대문|유리문|철문|나무문|자동문|열린문|닫힌문|도어)$/.test(n)||
+    (String(t.e||'').includes('🚪')&&/문$|입구$|출구$/.test(n));
+  const fit=(value,lo,hi,def)=>Number.isFinite(+value)&&+value>0?Math.min(hi,Math.max(lo,+value)):def;
+  if(doorway){
+    const h=fit(t.h,155,160,158);
+    const wide=/정문|대문|양개|출입구|입구|회전/.test(n);
+    const w=fit(t.w,Math.round(h*.38),wide?270:180,Math.round(h*(wide ? .8 : .46)));
+    Object.assign(t,{w,h,on:'바닥',_passage:true});
+    return;
+  }
+  if(!t.on&&!(Array.isArray(t.at)&&+t.at[1]>=120))return;
+  const spec=/(?:협탁|사이드테이블|침대옆탁자|나이트테이블)$/.test(n)?[32,52,42,42]:
+    /(?:탁자|테이블)$/.test(n)?[36,70,50,84]:/(?:책상|식탁|업무용책상)$/.test(n)?[48,73,57,96]:
+    /(?:침대|침상)$/.test(n)&&!/이층|2층/.test(n)?[26,65,40,164]:
+    /(?:의자|벤치)$/.test(n)?[30,93,63,45]:null;
+  if(spec){
+    t.h=fit(t.h,...spec);t.w=fit(t.w,spec[3]*.6,/협탁/.test(n)?64:280,spec[3]);t.on='바닥';
+    if(!t.d&&/협탁/.test(n)){t.d='M2 4H38V8H2ZM5 8H35V40H5ZM5 23H35M18 15H22M18 31H22';t.c='#957956';}
+  }
+}
+function ezFig(fig, positions = []) {
   const nm = v => String(v ?? '').trim(), num = v => Array.isArray(v) && v.length > 1 && v.every(n => n !== '' && n !== null && Number.isFinite(+n)) ? [Math.max(-40, Math.min(360, +v[0])), Math.max(-20, Math.min(212, +v[1]))] : null, r = n => Math.round(n * 10) / 10, at = q => r(q[0]) + ' ' + r(q[1]);
-  const P = (Array.isArray(fig?.people) ? fig.people : []).filter(p => p && num(p.head) && num(p.hip)).slice(0, 3).map((p, i) => ({ n: nm(p.n).slice(0, 8), c: EZ_COL[i], k: p.kid === true ? .62 : 1, head: num(p.head), hip: num(p.hip), hands: [0, 1].map(k => num(p.hands?.[k]) || nm(p.hands?.[k])), feet: [0, 1].map(k => num(p.feet?.[k])) }));
+  const P = (Array.isArray(fig?.people) ? fig.people : []).filter(p => p && num(p.head) && num(p.hip)).slice(0, 3).map((p, i) => ({ n: nm(p.n).slice(0, 8), c: EZ_COL[i], k: p.kid === true ? .62 : 1, look:p._look, backDir:p._back, rest:p._rest, head: num(p.head), hip: num(p.hip), hands: [0, 1].map(k => num(p.hands?.[k]) || nm(p.hands?.[k])), feet: [0, 1].map(k => num(p.feet?.[k])) }));
   if (!P.length) return '';
   const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, to = (a, b, L) => { const d = len(a, b); return [a[0] + (b[0] - a[0]) * L / d, a[1] + (b[1] - a[1]) * L / d]; }, find = (n, me) => n === 'self' ? me : P.find(p => p.n && n && (p.n === n || n.includes(p.n) || p.n.includes(n)));
   const move = (p, x) => { for (const q of [p.head, p.hip, p.neck, ...p.feet, ...p.hands]) if (Array.isArray(q)) q[0] += x; };
@@ -2184,17 +2211,254 @@ function ezFig(fig) {
   for (const p of P) { const g = p.k * 44 - Math.max(...p.feet.map(q => q[1])) + p.hip[1]; if (p.hip[1] < 160 && g > 12 && p.feet.every(q => q[1] > p.hip[1] + 12 && Math.abs(q[0] - p.hip[0]) < 30)) { if (lies(p)) { p.hip[1] -= g; p.head = to(p.hip, p.head, 69 * p.k); p.neck = to(p.head, p.hip, 19 * p.k); } else for (const q of [p.head, p.neck, p.hip]) q[1] -= g; } }
   P.forEach((p, i) => { for (const q of P.slice(0, i)) { const d = p.head[0] - q.head[0], y = Math.abs(p.head[1] - q.head[1]), min = 15 * (p.k + q.k); if (y < min && Math.abs(d) < min) move(p, (d < 0 ? -1 : 1) * (Math.sqrt(min * min - y * y) - Math.abs(d))); } });
   for (const p of P) { const o = P.find(q => q !== p); p.f = o ? Math.sign(o.head[0] - p.head[0]) || 1 : 1; }
-  const spot = (p, part, from) => { const mid = t => [p.neck[0] + (p.hip[0] - p.neck[0]) * t, p.neck[1] + (p.hip[1] - p.neck[1]) * t], h = (x, y) => [p.head[0] + p.f * x * p.k, p.head[1] + y * p.k], s = Math.sign(from[0] - p.head[0]) || 1; return { head: h(0, -11), hair: h(-3, -11), forehead: h(6, -8), cheek: [p.head[0] + s * 9 * p.k, p.head[1] + 3], lips: h(8, 6), ear: h(-9, 0), knee: p.feet[0] && [(p.hip[0] + p.feet[0][0]) / 2, (p.hip[1] + p.feet[0][1]) / 2], chin: h(5, 11), neck: p.neck, shoulder: mid(.08), chest: mid(.3), back: mid(.35), waist: mid(.85), arm: Array.isArray(p.hands[0]) ? [(p.neck[0] + p.hands[0][0]) / 2, (p.neck[1] + p.hands[0][1]) / 2] : mid(.4), hand: Array.isArray(p.hands[0]) ? p.hands[0] : [p.hip[0] + p.f * 14, p.hip[1] - 6], leg: [(p.hip[0] + p.feet[0][0]) / 2, (p.hip[1] + p.feet[0][1]) / 2], foot: p.feet[0] }[part]; };
+  const spot = (p, part, from) => { const mid = t => [p.neck[0] + (p.hip[0] - p.neck[0]) * t, p.neck[1] + (p.hip[1] - p.neck[1]) * t], h = (x, y) => [p.head[0] + p.f * x * p.k, p.head[1] + y * p.k], s = Math.sign(from[0] - p.head[0]) || 1; return { head: h(0, -11), hair: h(-3, -11), forehead: h(6, -8), cheek: [p.head[0] + s * 9 * p.k, p.head[1] + 3], eye: h(6,-2), nose: h(9,2), belly: mid(.65), lips: h(8, 6), ear: h(-9, 0), knee: p.feet[0] && [(p.hip[0] + p.feet[0][0]) / 2, (p.hip[1] + p.feet[0][1]) / 2], chin: h(5, 11), neck: p.neck, shoulder: mid(.08), chest: mid(.3), back: mid(.35), waist: mid(.85), arm: Array.isArray(p.hands[0]) ? [(p.neck[0] + p.hands[0][0]) / 2, (p.neck[1] + p.hands[0][1]) / 2] : mid(.4), hand: Array.isArray(p.hands[0]) ? p.hands[0] : [p.hip[0] + p.f * 14, p.hip[1] - 6], leg: [(p.hip[0] + p.feet[0][0]) / 2, (p.hip[1] + p.feet[0][1]) / 2], foot: p.feet[0] }[part]; };
   const ref = (t, me, from) => { const k = nm(t).lastIndexOf('.'), p = k > 0 && find(t.slice(0, k).trim(), me), v = nm(t).slice(k + 1).trim(), q = p && spot(p, EZ_PART.find(e => e[0].test(v))?.[1] || v, from); return q && { p, q: [...q] }; };
-  for (const p of P) if (p.k === 1 && Math.abs(p.head[1] - p.hip[1]) < 25 && p.hip[1] < 185 && !P.some(q => q !== p && q.hands.some(h => typeof h === 'string' && find(h.slice(0, h.lastIndexOf('.')), q) === p)) && !(fig.things || []).some(t => { const q = num(t?.at); return /날개/.test(t?.n) || q && Math.abs(q[0] - p.hip[0]) < 80 && q[1] > p.hip[1]; })) { const y = 188 - p.hip[1]; for (const q of [p.head, p.neck, p.hip, ...p.feet, ...p.hands]) if (Array.isArray(q)) q[1] = Math.min(198, q[1] + y); }
+  for (const p of P) if (!p.rest && !fig._flat && p.k === 1 && Math.abs(p.head[1] - p.hip[1]) < 25 && p.hip[1] < 185 && !P.some(q => q !== p && q.hands.some(h => typeof h === 'string' && find(h.slice(0, h.lastIndexOf('.')), q) === p)) && !(fig.things || []).some(t => { const q = num(t?.at); return /날개/.test(t?.n) || q && Math.abs(q[0] - p.hip[0]) < 80 && q[1] > p.hip[1]; })) { const y = 188 - p.hip[1]; for (const q of [p.head, p.neck, p.hip, ...p.feet, ...p.hands]) if (Array.isArray(q)) q[1] = Math.min(198, q[1] + y); }
   P.forEach((p, i) => { if (lies(p) && P.slice(0, i).some(q => lies(q) && Math.abs(q.hip[1] - p.hip[1]) < 18 && Math.abs(q.hip[0] - p.hip[0]) < 100)) for (const q of [p.head, p.neck, p.hip, ...p.feet, ...p.hands]) if (Array.isArray(q)) q[1] -= 24; });
   for (const p of P) if (p.hip[1] > 160 && p.head[1] < p.hip[1] - 45 && !p.feet.every(q => Math.abs(q[0] - p.hip[0]) > 14)) { const w = p.hands.map(h => typeof h === 'string' && ref(h, p, p.neck)).find(w => w && w.p !== p && w.p.k === 1 && w.q[1] - p.neck[1] > 42); if (w) { const y = Math.max(0, Math.min(w.q[1] - p.neck[1] - 42, 192 - p.hip[1])); for (const q of [p.head, p.neck, p.hip]) q[1] += y; } }
   for (const p of P) { const d = p.hands.map(h => typeof h === 'string' ? ref(h, p, p.neck) : null).filter(w => w && w.p !== p).map(w => { const x = w.q[0] - p.neck[0], y = w.q[1] - p.neck[1], R = 50 * p.k, m = Math.sqrt(Math.max(0, R * R - y * y)); return Math.abs(x) > m ? x - Math.sign(x) * m : 0; }).sort((a, b) => Math.abs(b) - Math.abs(a))[0]; if (d) { move(p, d); for (const q of P) if (q !== p) { const x = p.head[0] - q.head[0], y = Math.abs(p.head[1] - q.head[1]), min = 15 * (p.k + q.k); if (y < min && Math.abs(x) < Math.sqrt(min * min - y * y)) move(p, (d > 0 ? -1 : 1) * Math.sqrt(min * min - y * y) - x); } } }
   const up = p => p.k === 1 && p.head[1] < p.hip[1] - 45;
   for (const p of P) { const w = up(p) && p.hands.map(h => typeof h === 'string' && ref(h, p, p.neck)).find(w => w && w.p !== p && (w.p.k < 1 || w.q[1] > w.p.hip[1] - 2)); if (w) for (const q of P) if (q !== p && up(q)) { const x = p.head[0] - q.head[0], min = w.p.k < 1 ? 66 : 48; if (Math.abs(x) < min) move(p, (x < 0 ? -min : min) - x); } }
-  for (const p of P) { p.own = []; p.hands = p.hands.map((h, k) => { if (Array.isArray(h)) return h; const w = ref(h, p, p.neck); if (w && w.p === p) { p.own[k] = 1; w.q[0] += (k ? -6 : 6) * p.k; } return w ? w.q : [p.hip[0] + (k ? -1 : 1) * p.f * 12, p.hip[1] - 2]; }); }
+  for (const p of P) { p.own = []; p.hands = p.hands.map((h, k) => { if (Array.isArray(h)) return h; const w = ref(h, p, p.neck); if (w && w.p === p) { p.own[k] = 1; if (/^self[.](lips|eye|chin|cheek|nose|hair|ear|forehead)$/.test(h)) {
+      p.faceHands ||= []; p.faceHands[k]=h;
+      if(h==='self.hair') w.q=[p.head[0]+p.f*6*p.k,p.head[1]-11*p.k];
+      if (p.hands[1-k]===h) w.q[0]+=(k?3:-3)*p.k;
+    } else w.q[0] += (k ? -6 : 6) * p.k; } return w ? w.q : [p.hip[0] + (k ? -1 : 1) * p.f * 12, p.hip[1] - 2]; }); }
   const bend = (a, b, L, side) => { const d = Math.min(len(a, b), L * 2.1); b = to(a, b, d); const h = Math.sqrt(Math.max(0, L * L - d * d / 4)), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = [-(b[1] - a[1]) / d * h, (b[0] - a[0]) / d * h], u = [m[0] + n[0], m[1] + n[1]], v = [m[0] - n[0], m[1] - n[1]]; return [a, side(u) > side(v) ? u : v, b]; };
-  for (const p of P) { const flat = Math.abs(p.head[1] - p.hip[1]) < 25 * p.k; p.arms = p.hands.map((h, k) => bend(p.neck, h, 25 * p.k, q => p.own[k] ? (k ? 1 : -1) * q[0] : flat ? -q[1] : q[1] - p.f * q[0] * .3)); p.legs = p.feet.map(h => bend(p.hip, h, 24.5 * p.k, q => flat ? -q[1] : (Math.abs(h[0] - p.hip[0]) > 12 ? Math.sign(h[0] - p.hip[0]) : p.f) * q[0] - q[1] * .4 - (q[1] > 202 ? 999 : 0))); }
+  function seatedLegs(p, flat) {
+    if (flat) return null;
+    const [x,y] = p.hip, k = p.k, [a,b] = p.feet;
+    const text = String((q => q?._current || q?.t)(positions.find(t => p.n && nm(t.n).slice(0,8) === p.n)) || (P.length === 1 && positions.length === 1 ? positions[0]?.t : '') || '');
+    const low = /쪼그|웅크|쭈그/.test(text), sitting = low || /앉|착석|걸터/.test(text);
+    if (!sitting && /걷|걸어|달리|뛰|서 있|서있|일어서|무릎.*꿇/.test(text)) return null;
+    const dy = ((a[1]+b[1])/2-y)/k;
+    if (!sitting && !(dy >= -3 && dy < 40 && Math.abs(a[1]-b[1]) < 24*k)) return null;
+    const dir = /왼쪽을? (?:보|향)/.test(text) ? -1 : /오른쪽을? (?:보|향)/.test(text) ? 1 :
+      (a[0]-x)*(b[0]-x)>0 ? Math.sign(a[0]-x) : p.f;
+    const floor = !low && (/바닥|땅에|지면/.test(text) || dy<13);
+    const squat = low || (!floor && dy<24 && !/의자|소파|걸터/.test(text));
+    p.noSeat = floor || squat;
+    const height = Math.min(32,Math.max(0,dy)), footY = Math.min(202,y+height*k);
+    const legs = [-1,1].map(side => {
+      const kneeX = (floor ? 21 : squat ? 19 : 25) + side*3;
+      const kneeY = (floor ? -11 : squat ? -13 : 2) + side*2;
+      const footX = (floor ? 39 : squat ? 9 : 26) + side*3;
+      return [p.hip,[x+dir*kneeX*k,y+kneeY*k],[x+dir*footX*k,footY]];
+    });
+    p.feet = legs.map(l => l[2]);
+    return legs;
+  }
+  for (const p of P) { const flat = Math.abs(p.head[1] - p.hip[1]) < 25 * p.k; p.arms = p.hands.map((h, k) => bend(p.neck, h, 25 * p.k, q => p.own[k] ? (k ? 1 : -1) * q[0] : flat ? -q[1] : q[1] - p.f * q[0] * .3)); p.legs = seatedLegs(p, flat) || p.feet.map(h => bend(p.hip, h, 24.5 * p.k, q => flat ? -q[1] : (Math.abs(h[0] - p.hip[0]) > 12 ? Math.sign(h[0] - p.hip[0]) : p.f) * q[0] - q[1] * .4 - (q[1] > 202 ? 999 : 0))); }
+  for (const p of P) if(p.backDir) {
+    p.neck[0]=p.hip[0]+p.backDir*10;
+    p.arms=p.arms.map((arm,i)=>Math.abs(arm[2][0]-p.hip[0])<14?[p.neck,[p.hip[0]+p.backDir*(9+i*5),p.neck[1]+23],[p.hip[0]+p.backDir*(14+i*6),p.neck[1]+46]]:arm);
+  }
+  for (const p of P) if(p.rest) {
+    const dir=Math.sign(p.hip[0]-p.head[0])||1;
+    p.legs=p.feet.map((q,j)=>[p.hip,[(p.hip[0]+q[0])/2,p.rest-6-j*5],q]);
+    p.arms=p.arms.map((arm,j)=>p.rest-arm[2][1]<20?[p.neck,[p.neck[0]+dir*23,p.rest-14-j*4],[p.neck[0]+dir*46,p.rest-11-j*4]]:arm);
+  }
+  if (Array.isArray(fig._embrace)) {
+    const [a,b]=fig._embrace.map(n=>P.find(p=>p.n===String(n).slice(0,8)));
+    if (a&&b&&a!==b) {
+      const d=Math.sign(b.head[0]-a.head[0])||1;
+      a.arms=a.arms.map((arm,i)=>{
+        if ((fig.things||[]).some(t=>t.at===a.n+'.hand'+(i+1)||(!i&&t.at===a.n+'.hand'))) return arm;
+        const end=fig._flat?[b.neck[0]+(i?17:6)*d,b.neck[1]+5]:[b.neck[0]+(i?5:9)*d,b.neck[1]+(i?18:5)];
+        const elbow=fig._flat?[a.neck[0]+(i?22:-4)*d,a.neck[1]+18]:[a.neck[0]+(i?10:20)*d,a.neck[1]+(i?28:2)];
+        return [a.neck,elbow,end];
+      });
+      if (fig._flat) b.top=false;
+      else if (fig._upright) for (const p of [a,b]) p.legs=p.feet.map(q=>[p.hip,[(p.hip[0]+q[0])/2,(p.hip[1]+q[1])/2],q]);
+    }
+  }
+  for (const q of P) if(q.rest) for (const p of P) if(p!==q) {
+    p.arms=p.arms.map(arm=>{
+      const end=arm[2];
+      if(len(end,q.neck)>6||p.neck[1]>q.head[1]-14) return arm;
+      return [p.neck,[end[0]+Math.sign(q.hip[0]-q.head[0])*3,q.head[1]-19],end];
+    });
+  }
+  for (const p of P) if(p.faceHands) p.arms=p.arms.map((arm,i)=>{
+    if(!p.faceHands[i]) return arm;
+    const d=p.faceHands[1-i]?(i?1:-1):p.f;
+    const high=/[.](hair|forehead)$/.test(p.faceHands[i]);
+    const chin=p.faceHands[i]==='self.chin';
+    return [p.neck,[p.neck[0]+d*(high?25:chin?9:18)*p.k,p.neck[1]+(high?-14:chin?19:14)*p.k],p.hands[i]];
+  });
+  const extras=[], balls=[], trails=[], layers=new Set();
+  const facts=new Map(P.map(p=>[p,positions.find(v=>nm(v?.n).slice(0,8)===p.n)||{}]));
+  const props=Array.isArray(fig.things)?fig.things.filter(Boolean):[];
+  const rawFor=p=>fig.people.find(a=>nm(a?.n).slice(0,8)===p.n)||{};
+  const grip=(p,i)=>props.find(t=>!t._thrown&&(t.at===p.n+'.hand'+(i+1)||(!i&&t.at===p.n+'.hand')));
+  const bound=(p,i)=>grip(p,i)||typeof rawFor(p).hands?.[i]==='string'&&rawFor(p).hands[i];
+  const body=(p,h,g)=>{
+    p.head=h;p.hip=g;p.neck=to(h,g,19*p.k);
+  };
+  const limb=(p,i,e,q)=>{p.arms[i]=[p.neck,e,q];p.hands[i]=q;};
+  const leg=(p,i,m,q)=>{p.legs[i]=[p.hip,m,q];p.feet[i]=q;};
+  const mark=(p,path)=>trails.push({p,path});
+  const piece=(p,pts)=>pts.map(([x,y])=>[p.hip[0]+x*p.f*p.k,p.hip[1]+y*p.k]);
+  const walkable=p=>!fig._embrace&&!p.rest&&!props.some(t=>t.at===p.n+'.under');
+  const ready=new Set();
+  for(const p of P){
+    const v=facts.get(p),t=String(v._current||v.t||''), k=p.k;
+    if(!walkable(p))continue;
+    const dir=v.facing==='left'?-1:v.facing==='right'?1:/왼쪽으로/.test(t)?-1:/오른쪽으로/.test(t)?1:p.f;
+    let act=v._final||v.motion||'';
+    if(act==='none')act='';
+    if(v.pose==='lie'&&!lies(p)&&!act)act='lie';
+    if(v.pose==='sit'&&!act&&p.hip[1]<158)act='sit';
+    if(!act&&v.pose==='stand'&&lies(p))act='stand';
+
+    const x=p.hip[0], surface=nm(v.support);
+    const stair=/계단/.test(surface)||/계단.{0,9}(올라|내려|오르|서 있)/.test(t);
+    const level=+v.level;
+    const ground=Number.isFinite(level)&&level>=45&&level<=200?level:stair?174:200;
+    const platform=surface&&props.find(u=>nm(u.n)===surface&&num(u.at));
+    const onTop=surface&&!stair&&v.pose==='stand'&&/위|딛|발판|턱/.test(t);
+    let y=ground;
+    if(onTop&&platform&&+platform.h>0) y=(platform.on==='바닥'?202: +platform.at[1]+platform.h/2)-platform.h;
+    if(onTop&&!platform&&ground===200)y=151;
+    if(stair&&!platform)for(const q of props)if(/계단/.test(q.n))q._drawn=true;
+    if(stair||onTop||ground!==200){
+      const step=stair?12:0, down=/내려|내리/.test(t)?1:-1;
+      if(!platform) for(const j of stair?[-1,0,1]:[0]){
+        const w=stair?36:86, X=x+j*dir*w,Y=y+step*j*down;
+        extras.push({x:X-w/2,y:Y,w,h:Math.max(2,202-Y)});
+      }
+      if(!act)act=stair?'step':'stand';
+    }
+    if(act==='sit'&&/소파|의자|벤치/.test(surface+' '+v.t)){
+      const seat=props.find(q=>/소파|의자|벤치/.test(q.n)&&num(q.at));
+      if(!seat){
+        extras.push({x:x-(dir>0?42:21)*k,y:y-32*k,w:63*k,h:32*k});
+        extras.push({x:x+(dir>0?-42:29)*k,y:y-68*k,w:13*k,h:37*k});
+      }
+    }
+    if(act==='hang'){
+      const rail=props.find(q=>/난간|철봉/.test(q.n)&&num(q.at));
+      const top=rail?Math.max(14,Math.min(32,+rail.at[1]-(+rail.h||6)/2)):20;
+      const cx=rail?+rail.at[0]:x;
+      if(rail)Object.assign(rail,{at:[cx,top+3],w:Math.max(86,+rail.w||0),h:6,on:'',e:'',d:''});
+      else extras.push({x:cx-50,y:top,w:100,h:6});
+      ready.add(p);p.hanging=true;
+      body(p,[cx,top+26*k],[cx,top+95*k]);
+      for(const i of [0,1]){
+        const sign=i?1:-1;
+        const q=(a,b)=>[cx+sign*a*k,top+b*k];
+        if(!bound(p,i))limb(p,i,q(18,26),q(22,3/k));
+        else p.arms[i]=bend(p.neck,p.hands[i],25*k,z=>z[1]);
+        leg(p,i,q(8,118),q(13,142));
+      }
+      continue;
+    }
+    if(!act)continue;
+    if(!['run','jump','fall','kneel','squat','bend','throw','swing','step','stand','lie','sit'].includes(act))continue;
+    p.f=dir;ready.add(p);
+    const airborne=act==='jump'||act==='fall';
+    const base={run:43,jump:71,fall:58,kneel:25,squat:21,bend:47,sit:/바닥|땅|주저앉/.test(t)&&!/소파|의자|벤치/.test(surface+t)?8:32,step:43,lie:6}[act]??49;
+    p.act=act;p.chair=act==='sit'&&base>8&&!/소파|의자|벤치/.test(surface+' '+v.t);
+    if(!v._final&&['run','jump','fall'].includes(act)&&!stair&&!onTop&&
+      Math.abs(p.feet[1][1]-p.feet[0][1])>9*k&&Math.abs(p.head[0]-x)>12*k&&
+      (act!=='jump'||p.feet.every(q=>q[1]<y-10))){
+      mark(p,[[x-51*dir,p.hip[1]-21],[x-31*dir,p.hip[1]-21]]);
+      continue;
+    }
+    const angle={run:20,jump:12,fall:63,kneel:5,squat:22,bend:48,throw:16,swing:18,lie:-83,step:9}[act]||0;
+    const a=angle*Math.PI/180;
+    body(p,[x+dir*k*69*Math.sin(a),y-k*(base+69*Math.cos(a))],[x,y-base*k]);
+    if(act==='throw'&&/(?:^|\s)(?:축구|야구|농구|테니스)?공(?:을|만)?\s*던/.test(v.t)){
+      const ball=props.find(q=>/^(축구|야구|농구|테니스)?공$/.test(q.n)&&(!q.at||typeof q.at!=='string'||q.at.startsWith(p.n+'.hand')));
+      if(ball)ball._thrown=true;
+      balls.push([p.neck[0]+dir*67*k,p.neck[1]-14*k,8*k]);
+    }
+    const pt=(a,b)=>piece(p,[[a,b]])[0];
+    const foot=(i,u,v,r,s)=>leg(p,i,pt(u,v),pt(r,s));
+    if(act==='run'){foot(0,22,9,32,31);foot(1,-13,22,-30,43);}
+    else if(act==='jump'){foot(0,23,8,37,28);foot(1,-6,22,-30,17);}
+    else if(act==='fall'){foot(0,-19,15,-39,2);foot(1,-19,-12,-42,-16);}
+    else if(act==='kneel'){foot(0,5,25,-20,25);foot(1,13,25,-10,25);}
+    else if(act==='sit'&&base===8){foot(0,21,-11,39,8);foot(1,24,-7,42,8);}
+    else if(act==='squat'||act==='sit')p.legs=(act==='sit'?[[-3,0],[3,3]]:[[-3,-12],[3,-8]]).map(([dx,dy],i)=>[p.hip,pt(22+dx,dy),p.feet[i]=pt((act==='sit'?25:9)+dx,base)]);
+    else if(act==='step'){foot(0,17,16,27,43+12*(/내려|내리/.test(t)?1:-1)/k);foot(1,-8,20,-11,43);}
+    else if(act==='lie'){foot(0,23,-5,47,1);foot(1,24,1,48,4);}
+    else {foot(0,4,23,9,base);foot(1,-4,23,-9,base);}
+    const arm=(i,u,v,r,s)=>{const at=(a,b)=>[p.neck[0]+a*dir*k,p.neck[1]+b*k];limb(p,i,at(u,v),at(r,s));};
+    for(const i of [0,1]){
+      if(bound(p,i)){
+        if(p.faceHands?.[i]){const end=ref(rawFor(p).hands[i],p,p.neck)?.q;if(end)limb(p,i,pt(18,-35),end);}
+        else p.arms[i]=bend(p.neck,p.hands[i],25*k,q=>q[1]);
+        continue;
+      }
+      const j=i?1:-1;
+      if(act==='run')i?arm(i,-22,12,-39,-3):arm(i,12,20,31,5);
+      else if(act==='fall')i?arm(i,11,20,33,26):arm(i,-10,-22,-15,-43);
+      else if(airborne)arm(i,j*20,-12,j*34,-31);
+      else if(act==='throw'||act==='swing')i?arm(i,-17,17,-24,40):arm(i,24,-3,48,-10);
+      else if(act==='lie')arm(i,21,-8+i*8,43,1+i*4);
+      else if(act==='squat'||act==='sit')arm(i,6+i*7,22,19+i*7,41);
+      else arm(i,j*9,22,j*12,46);
+    }
+    if(act==='fall')mark(p,[pt(-2,-37),pt(16,-50)]);
+    if(/^(run|jump)$/.test(act))for(const j of [0,1])mark(p,[pt(-53-j*4,-28+j*10),pt(-29,-28+j*10+(airborne?10:0))]);
+    if(/^(throw|swing)$/.test(act))mark(p,[pt(37,-85),pt(53,-75),pt(65,-61)]);
+  }
+  const depth=new Map();
+  for(const p of P){
+    const v=facts.get(p),t=String(v.t||'');
+    const q=P.find(b=>b!==p&&b.n===nm(v.target).slice(0,8))||(P.length===2?P.find(b=>b!==p):null);
+    if(v.relative==='behind'){
+      depth.set(p,-1);
+      const cover=props.find(b=>b.n===v.target&&num(b.at));
+      if(cover)layers.add(cover);
+    }
+    if(v.relative==='inFront')depth.set(p,1);
+    if(!q||!walkable(p)||!walkable(q)||p.controlled||q.controlled)continue;
+    const kind=v.assist||(/(?<![가-힣])업(?:고|은|어)/.test(t)?'piggyback':/부축하|부축해|부축 중/.test(t)?'steady':/안아 올|안아올|들어 올려 안|가로로 안/.test(t)?'carry':'');
+    if(!['steady','carry','piggyback'].includes(kind)||/놓았|내려놓|풀었|려다(?!\s*[보봐본봤])|않았/.test(t))continue;
+    const d=p.f,k=q.k,x=p.hip[0],y=p.hip[1];
+    const pt=(u,v)=>[x+u*d*k,y+v*k],arms=(i,a,b,c,e)=>limb(q,i,pt(a,b),pt(c,e));
+    const feet=(i,a,b,c,e)=>leg(q,i,pt(a,b),pt(c,e));
+    const help=(i,a,b,c,e)=>{if(!bound(p,i))limb(p,i,pt(a,b),pt(c,e));};
+    if(kind==='steady'){
+      body(q,pt(30,-61),pt(42,7));arms(0,18,-49,-3,-49);arms(1,50,-22,54,-1);
+      feet(0,39,28,31,49);feet(1,61,20,68,39);help(0,18,-31,41,-14);
+    } else if(kind==='carry'){
+      body(q,pt(29,-53),pt(86,-19));feet(0,107,-31,116,-9);feet(1,109,-23,116,1);
+      arms(0,62,-46,82,-34);arms(1,60,-32,79,-23);
+      help(0,15,-26,43,-42);help(1,24,-22,65,-32);
+    } else {
+      body(q,pt(-27,-82),pt(-31,-14));arms(0,-5,-56,9,-48);arms(1,-9,-50,7,-44);
+      feet(0,-9,-18,-3,5);feet(1,-13,-11,-8,14);
+      help(0,-15,-30,-25,-14);help(1,-4,-25,-12,-12);
+    }
+    p.controlled=q.controlled=true;
+    depth.set(q,kind==='piggyback'?-1:1);
+    p.top=false;q.top=kind==='carry';
+  }
+  for(const p of P){
+    const v=facts.get(p),t=String(v.t||'');
+    const look=v.gaze||(/올려다|쳐다보며 고개를 들/.test(t)?'up':/내려다|고개를 숙/.test(t)?'down':/뒤돌아|돌아보/.test(t)?'back':'');
+    if(['up','down','back','left','right'].includes(look)&&!lies(p)&&!p.faceHands){
+      const d=look==='back'?-p.f:look==='left'?-1:look==='right'?1:p.f;
+      const dy=look==='up'?-1:look==='down'?1:0;
+      p.head=[p.head[0]+d*5*p.k,p.head[1]+dy*3*p.k];
+      const g=(u,b)=>[p.head[0]+(d*u-dy*b)*p.k,p.head[1]+(dy*u+d*b)*p.k];
+      for(const b of [-2,2])mark(p,[g(17,b),g(22,b)]);
+      p.top=true;
+    }
+    p.arms.forEach((a,i)=>{
+      const item=grip(p,i);
+      if(!item||/[🐎🐶🐕🐴]/u.test(item.e||''))return;
+      const d=p.f;
+      if(len(a[2],p.head)<28*p.k||Math.abs(a[2][0]-p.hip[0])<14*p.k||ready.has(p)){
+        const side=grip(p,1-i)&&i?-d:d;
+        limb(p,i,[p.neck[0]+side*10*p.k,p.neck[1]+22*p.k],[p.neck[0]+side*33*p.k,p.neck[1]+12*p.k]);
+      }
+      p.hands[i]=p.arms[i][2];
+    });
+  }
   const xs = [], ys = [], see = (x, y) => { xs.push(x); ys.push(y); }, S = 'stroke="#CFC8DE" stroke-width="2.5"';
   for (const p of P) for (const q of [[p.head[0] - 14, p.head[1] - 14], [p.head[0] + 14, p.head[1] + 14], ...p.arms.flat(), ...p.legs.flat()]) see(...q);
   const word = (x, y, t) => { if (!t) return ''; const W = t.length * 5; while (said.some(b => Math.abs(b[0] - x) < b[2] + W && Math.abs(b[1] - y) < 10)) y += 10; said.push([x, y, W]); see(x - t.length * 5, y - 9); see(x + t.length * 5, y + 3); return `<text x="${r(x)}" y="${r(y)}" font-size="9" text-anchor="middle" fill="#6F687E">${esc(t)}</text>`; }, labels = [], said = [], put = [];
@@ -2203,9 +2467,118 @@ function ezFig(fig) {
   const pet = P.length > 1 ? P[1] : P[0], drake = t => /^(용|드래곤|와이번|비룡)$/.test(nm(t.n).split(/\s+/).pop());
   const den = num((fig.things || []).find(b => b && drake(b))?.at), foe = den && P.slice().sort((a, b) => Math.abs(a.hip[0] - den[0]) - Math.abs(b.hip[0] - den[0]))[0], lair = den && (fig.things || []).some(b => /불/.test(b?.n)) && !(foe.hip[1] < 145 && Math.abs(foe.hip[0] - den[0]) < 45) ? [foe.hip[0] - (den[0] > foe.hip[0] ? -140 : 140), 142, den[0] > foe.hip[0] ? -1 : 1] : null;
   let behind = '', front = '';
-  for (const p of P) if (p.k === 1 && p.head[1] < p.hip[1] - 45 && p.hip[1] > 158 && p.hip[1] < 182 && !(fig.things || []).some(t => /날개/.test(t?.n)) && p.feet.every(q => q[1] > 190 && Math.abs(q[0] - p.hip[0]) > 14) && !(fig.things || []).some(t => { const q = num(t?.at); return q && Math.abs(q[0] - p.hip[0]) < 45; })) behind += `<rect x="${r(p.hip[0] - 18)}" y="${r(p.hip[1] + 3)}" width="36" height="${r(200 - p.hip[1])}" rx="5" fill="#F6F3FB" ${S}/>`;
-  for (const t of (Array.isArray(fig.things) ? fig.things : []).filter(t => t && typeof t === 'object').slice(0, 6)) {
+  for(const [x,y,z] of balls){
+    see(x-z-2,y-z-2);see(x+z+2,y+z+2);
+    behind+=`<circle cx="${r(x)}" cy="${r(y)}" r="${r(z)}" stroke="#875125" stroke-width="2" fill="#FFBC77"/>`;
+  }
+  for(const {x,y,w,h} of extras){
+    see(x,y);see(x+w,y+h);
+    behind+=`<rect x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" rx="2" fill="#F2F0F7" stroke="#BDB5CC" stroke-width="1.8"/>`;
+  }
+  for(const {p,path} of trails){
+    path.forEach(q=>see(...q));
+    behind+=`<path d="M${path.map(at).join('L')}" fill="none" stroke="${p.c}" stroke-width="2.3" opacity=".56"/>`;
+  }
+  for (const p of P) if (!p.controlled && (!ready.has(p) || p.chair) && p.k === 1 && p.head[1] < p.hip[1] - 45 && !p.noSeat && p.hip[1] > 158 && p.hip[1] < 182 && !(fig.things || []).some(t => /날개/.test(t?.n)) && p.feet.every(q => q[1] > 190 && Math.abs(q[0] - p.hip[0]) > 14) && !(fig.things || []).some(t => { const q = num(t?.at); return q && Math.abs(q[0] - p.hip[0]) < 45; })) behind += `<rect x="${r(p.hip[0] - 18)}" y="${r(p.hip[1] + 3)}" width="36" height="${r(200 - p.hip[1])}" rx="5" fill="#F6F3FB" ${S}/>`;
+  const objects = (Array.isArray(fig.things) ? fig.things : []).filter(t => t && !t._thrown && !t._drawn && typeof t === 'object').slice(0,6);
+  const handles=new Map();
+  for(const t of objects){
+    const probe={...t,at:[0,0]};
+    ezScenery(probe);
+    if(!probe._passage) continue;
+    const actor=P.find(p=>{
+      const v=facts.get(p), desc=String(v.t||'');
+      if(/^(run|jump|fall)$/.test(p.act))return false;
+      if(v.touch===t.n)return true;
+      return /(?:^|\s)(?:[가-힣]*문|도어)(?:을|를)?\s*(?:열[었어고린며지던]|연다|엽|닫[았아고는으며지]|민다|밀어)/.test(desc)
+        && !/지 않|려다|려는|려고|고 싶|창문|장난감|냉장고|옷장/.test(desc)
+        && (desc.includes(t.n)||objects.length===1);
+    });
+    if(!actor){
+      const own=typeof t.at==='string'&&find(t.at.slice(0,t.at.lastIndexOf('.')));
+      if(own)Object.assign(t,probe,{at:[own.hip[0]-own.f*(45+probe.w/2),202-probe.h/2]});
+      continue;
+    }
+    const hint=String(t.at||'').match(/[.]hand([12])/);
+    const dir=num(t.at)&&Math.abs(t.at[0]-actor.neck[0])>12?Math.sign(t.at[0]-actor.neck[0]):actor.f;
+    Object.assign(t,probe,{at:[actor.neck[0]+dir*(30*actor.k+probe.w/2),202-probe.h/2],d:''});
+    const i=(hint?.[1]==='2'?[1,0]:[0,1]).find(i=>!bound(actor,i));
+    if(i!==undefined)handles.set(t,{actor,i,dir});
+  }
+  objects.forEach(ezScenery);
+  const placed = new Map(), active = new Set();
+  const special = t => drake(t) || /날개|꼬리|뿔/.test(nm(t.n));
+  function floorX(x,w) {
+    const used=[...placed.values()].filter(b=>!b.parent && b.bottom>=200);
+    const choices=[x,...used.flatMap(b=>[b.x-(b.w+w)/2-4,b.x+(b.w+w)/2+4])];
+    const free=choices.filter(c=>used.every(b=>Math.abs(b.x-c)>=(w+b.w)/2+3.99))
+      .sort((a,b)=>Math.abs(a-x)-Math.abs(b-x));
+    return free.find(c=>c>=w/2 && c<=320-w/2) ?? free[0] ?? x;
+  }
+  function locate(t) {
+    if (placed.has(t)) return placed.get(t);
+    const pt = num(t.at), on = nm(t.on);
+    if (!pt || active.has(t) || !on || special(t)) return null;
+    const floor = /^(바닥|바닥[.]위|ground|floor)$/.test(on);
+    const parents = objects.filter(v => v !== t && nm(v.n) === on.replace(/[.](위|top)$/, '') && num(v.at));
+    const fallback = () => {
+      if (!/[.](위|top)$/.test(on)) return null;
+      const w=Math.min(280,+t.w>0?+t.w:16), h=Math.min(150,+t.h>0?+t.h:16);
+      const b={x:floorX(pt[0],w),w,h,bottom:202,parent:null};
+      placed.set(t,b);
+      return b;
+    };
+    if (!floor && (parents.length !== 1 || special(parents[0]))) return fallback();
+    active.add(t);
+    const parent = floor ? null : parents[0], box = parent && locate(parent);
+    active.delete(t);
+    if (parent && parent.on && !box) return null;
+    const w = Math.min(280, +t.w>0 ? +t.w : floor ? 44 : 16);
+    const h = Math.min(t._passage?160:150, +t.h>0 ? +t.h : floor ? 44 : 16);
+    let x=floor?floorX(pt[0],w):pt[0], bottom=202;
+    if (parent) {
+      let base = box;
+      if (!base) {
+        const q = num(parent.at);
+        if (!(+parent.w>0 && +parent.h>0)) return fallback();
+        const pw=Math.min(280,+parent.w), ph=Math.min(150,+parent.h);
+        base={x:q[0],w:pw,h:ph,bottom:q[1]+ph/2,anchor:true};
+        placed.set(parent,base);
+      }
+      bottom=base.bottom-base.h;
+      const room=Math.max(0,(base.w-w)/2);
+      x=base.x+Math.max(-room,Math.min(room,x-base.x));
+      const used=[...placed.values()].filter(b=>b.parent===parent);
+      const candidates=[x,base.x,...used.flatMap(b=>[b.x+(b.w+w)/2+2,b.x-(b.w+w)/2-2])];
+      x=candidates.find(c=>Math.abs(c-base.x)<=room && used.every(b=>Math.abs(b.x-c)>=(b.w+w)/2+1)) ?? x;
+    }
+    const b={x,w,h,bottom,parent}; placed.set(t,b); return b;
+  }
+  objects.filter(t=>/^(바닥|바닥[.]위|ground|floor)$/.test(nm(t.on))).forEach(locate);
+  objects.forEach(locate);
+  for (const t of objects) {
     const e = (nm(t.e).match(/\p{Extended_Pictographic}\uFE0F?/u) || [''])[0], n = nm(t.n).replace(/(\S)\s+(한|두|세|네|몇|여러|\d+)\s*\S+$/, '$1').split(/\s+/).pop().slice(0, 6), k = typeof t.at === 'string' && t.at.match(/^(.+)\.(hand[12]?|head|back)$/), p = k && find(k[1].trim()), w = Math.min(280, +t.w || 0), h = Math.min(150, +t.h || 0);
+    if (placed.has(t) && !special(t)) {
+      const {x,w:W,h:H,bottom,parent,anchor}=placed.get(t), y=bottom-H/2;
+      const hand=handles.get(t), hx=hand?.dir===1?10:W-10, hy=H*.48;
+      if(hand){
+        const {actor,i}=hand, q=[x-W/2+hx,bottom-H+hy];
+        if(len(q,actor.neck)<=50*actor.k){
+          actor.arms[i]=bend(actor.neck,q,25*actor.k,z=>z[1]);
+          actor.hands[i]=q;
+        }
+      }
+      const path=doodle(t,x,y,40,W,H) || (t._passage ?
+        `<path d="M0 ${H}V0H${W}V${H}Z M4 ${H}V4H${W-4}V${H} M${hx-3.5} ${hy}h7" transform="translate(${r(x-W/2)} ${r(bottom-H)})" fill="#ECE8F6" fill-rule="evenodd" stroke="#82779F" stroke-width="2.5"/>` : '');
+      const pic=path || (e ? `<text x="${r(x)}" y="${r(y)}" font-size="${r(Math.min(W,H))}" text-anchor="middle">${e}</text>` :
+        `<rect x="${r(x-W/2)}" y="${r(bottom-H)}" width="${W}" height="${H}" rx="2" fill="#F6F3FB" stroke="#8A7F9E"/>`);
+      const painted=`<g data-box="${[x,bottom,W,H].join(' ')}" data-id="${objects.indexOf(t)}" data-base="${objects.indexOf(parent)}" data-anchor="${anchor?1:0}">${pic}</g>`;
+      if(layers.has(t))front+=painted.replace('fill-opacity=".35"','fill-opacity="1"');else behind+=painted;
+      see(x-W/2-3,bottom-H-3); see(x+W/2+3,bottom+3);
+      if (objects.some(v=>placed.get(v)?.parent===t) && parent) continue;
+      labels.push(word(x,parent ? bottom-H-5 : bottom+12,n));
+      continue;
+    }
     const on = p || P.length === 1 && P[0]; if (on && /날개|꼬리|뿔/.test(n)) { const [x, y] = on.neck, f = on.f, z = on.k, c = `stroke="${on.c}" stroke-width="2.4"`;
       if (/날개/.test(n)) for (const d of [-1, 1]) { behind += `<path d="M${r(x)} ${r(y + 8)}q${r(d * 14 * z)} ${r(-40 * z)} ${r(d * 50 * z)} ${r(-36 * z)}q${r(-d * 3 * z)} ${r(12 * z)} ${r(-d * 11 * z)} ${r(16 * z)}q${r(d * 2 * z)} ${r(10 * z)} ${r(-d * 13 * z)} ${r(14 * z)}q${r(-d * 2 * z)} ${r(9 * z)} ${r(-d * 26 * z)} ${r(12 * z)}z" fill="${on.c}" fill-opacity=".3" ${c}/>`; see(x + d * 52 * z, y - 32 * z); }
       else if (/꼬리/.test(n)) { behind += `<path d="M${at(on.hip)}q${r(-f * 20)} 8 ${r(-f * 26)} -14" fill="none" stroke="${on.c}" stroke-width="4"/>`; see(on.hip[0] - f * 28, on.hip[1]); }
@@ -2214,10 +2587,23 @@ function ezFig(fig) {
     if (/👕|👖|🧥|👗|👔|👚|🥼|🥋/u.test(e) && !/hand/.test(k?.[2])) continue;
     if (p && k[2] === 'back') { const x = p.neck[0] - p.f * 16, y = p.neck[1] + 22; behind += doodle(t, x, y, 40) || (e ? `<text x="${r(x)}" y="${r(y + 11)}" font-size="32" text-anchor="middle">${e}</text>` : ''); see(x - 20, y); see(x + 20, y); continue; }
     if (p && k[2] === 'head') { if (/모자|캡|헬멧|왕관|투구|햇|🧢|🎩|👒|👑|⛑|🪖/u.test(n + e) && e) { front += `<text transform="translate(${r(p.head[0])} ${r(p.head[1] - 7 * p.k)}) scale(${-p.f} 1)" font-size="${r(27 * p.k)}" text-anchor="middle">${e}</text>`; see(p.head[0], p.head[1] - 26); } else if (e) { front += `<text x="${r(p.head[0])}" y="${r(p.head[1] - 13 * p.k)}" font-size="24" text-anchor="middle">${e}</text>`; see(p.head[0], p.head[1] - 36); } continue; }
-    if (p) { const q = p.hands[k[2] === 'hand2' ? 1 : 0], x = apart([q[0] + p.f * 7, q[1]], p.f)[0]; front += doodle(t, x, q[1] - 6, 30) || (e ? `<text x="${r(x)}" y="${r(q[1] + 3)}" font-size="19" text-anchor="middle">${e}</text>` : ''); labels.push(word(x + p.f * 8, q[1] + 15, n)); see(x + p.f * 12, q[1]); continue; }
+    if (p) {
+      const q=p.arms[k[2]==='hand2'?1:0][2], sign=Math.sign(q[0]-p.neck[0])||p.f;
+      const W=Math.min(38,Math.max(15,w||22)),H=Math.min(34,Math.max(11,h||18));
+      const x=q[0]+sign*(W/2-2), y=q[1]-H/4;
+      const icon=doodle(t,x,y,30,W,H) || (e?`<text x="${r(x)}" y="${r(y+6)}" font-size="18" text-anchor="middle">${e}</text>`:
+        `<rect x="${r(x-W/2)}" y="${r(y-H/2)}" width="${W}" height="${H}" rx="2" fill="#E8E3FA" stroke="#746799" stroke-width="2"/>`);
+      front+=`<g data-grip="${[x,y,W,H].join(' ')}">${icon}</g>`;
+      labels.push(word(x,y+H/2+12,n));see(x-W/2,y-H/2);see(x+W/2,y+H/2);continue;
+    }
     const [, own, spotn] = typeof t.at === 'string' && t.at.match(/^(.+)\.(.+)$/) || [], rider = own && find(own.trim(), P[0]), low = rider && spotn === 'under', w0 = own && !low && (ref(t.at, P[0], P[0].neck) || rider && { p: rider, q: [rider.hip[0] + rider.f * 26, rider.hip[1] - 4] }), q = num(t.at) || low && [rider.hip[0], Math.max(rider.hip[1] + 20, 165)] || w0 && [w0.q[0] - w0.p.f * (/shoulder|어깨/.test(spotn) ? 26 : 17), w0.q[1] - Math.min(40, w || 30) * .4]; if (!q) continue; if (w0 && e) { front += `<text x="${r(q[0])}" y="${r(q[1] + 8)}" font-size="${Math.min(/shoulder|어깨/.test(spotn) ? 22 : 30, w || 26)}" text-anchor="middle">${e}</text>`; if (/shoulder|어깨/.test(spotn)) w0.p.top = 1; see(q[0] - 20, q[1] - 26); see(q[0] + 20, q[1]); continue; }
     if (/불/.test(n) && lair) { q[0] = lair[0] + lair[2] * 74; q[1] = lair[1] - 20; }
     if (lair && drake(t)) { q[0] = lair[0]; q[1] = lair[1]; }
+    if(layers.has(t)&&w>0&&h>0){
+      const cover=doodle(t,q[0],q[1],40,w,h);
+      front+=cover?cover.replace('fill-opacity=".35"','fill-opacity="1"'):`<rect x="${q[0]-w/2}" y="${q[1]-h/2}" width="${w}" height="${h}" fill="#E4DFF0" ${S}/>`;
+      see(q[0]-w/2,q[1]-h/2);see(q[0]+w/2,q[1]+h/2);labels.push(word(q[0],q[1]+h/2+11,n));continue;
+    }
     const long = Math.max(w, h) > 59 && Math.min(w, h) > 3 && Math.max(w / h, h / w) > 1.4, F = long && w > 59 && P.filter(p => !lies(p) && Math.abs(p.hip[0] - q[0]) < w / 2 + 15).map(p => Math.max(...p.feet.map(q => q[1]))).find(y => y < 185);
     if (F) { const top = q[1] - h / 2, end = q[1] + h / 2; if (Math.abs(top - F) < Math.abs(end - F)) { if (Math.abs(top - F) < 45) q[1] = F + 2 + h / 2; } else if (Math.abs(end - F) < 45) { q[1] = F + 2 - h / 2; behind += `<path d="M${r(q[0] - w / 2 - 8)} ${r(F + 3)}H${r(q[0] + w / 2 + 8)}" ${S}/>`; } }
     if (long && !F && h > w * 1.8 && q[1] + h / 2 > 130) q[1] = 202 - h / 2;
@@ -2225,13 +2611,158 @@ function ezFig(fig) {
     if (e || drake(t) || doodle(t, 0, 0, 40)) { const z = drake(t) ? 115 : Math.max(w && Math.max(w, h) < 12 ? 18 : 34, Math.min(120, Math.max(w, h))); if (z < 50) apart(q, 1); q[1] = Math.min(q[1], 200 - z * .4); const lap = e && z < 50 && P.some(p => Math.abs(p.hip[0] - q[0]) < 26 && Math.abs(p.hip[1] - q[1]) < 30); if (lap) q[1] -= 10; const pic = (drake(t) ? `<path transform="translate(${r(q[0])} ${r(q[1] - z / 2)}) scale(${((lair ? lair[2] > 0 : pet.head[0] > q[0]) ? -1 : 1) * r(z / 4) / 10} ${r(z / 4) / 10}) translate(-20 0)" d="${EZ_DRAGON}" fill="#5FAE7B" fill-opacity=".35" stroke="#3E8F5E" stroke-width="${r(100 / z)}"/>` : doodle(t, q[0], q[1], z)) || `<text x="${r(q[0])}" y="${r(q[1] + z * .35)}" font-size="${r(z)}" text-anchor="middle">${e}</text>`; lap ? front += pic : behind += pic; see(q[0] - z / 2, q[1] - z / 2); see(q[0] + z / 2, q[1]); labels.push(word(q[0], q[1] > 165 ? 213 : q[1] + z * .5 + 9, n)); }
     else { const w = Math.max(40, Math.min(280, +t.w || 0)), h = Math.max(18, Math.min(150, +t.h || 0)), y = Math.min(q[1] - h / 2, 200 - h); behind += `<rect x="${r(q[0] - w / 2)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" rx="6" fill="#F6F3FB" ${S}/>`; see(q[0] - w / 2, y); see(q[0] + w / 2, y + h); labels.push(word(q[0], y + h > 180 ? 213 : y + h + 11, n)); }
   }
-  const ln = (q, c, k) => `<path d="M${q.map(at).join('L')}" stroke="${c}" stroke-width="${r(4.3 * Math.sqrt(k))}"/>`, legs = P.map(p => p.legs.map(q => ln(q, p.c, p.k)).join('') + ln([to(p.head, p.hip, 14 * p.k), p.hip], p.c, p.k)).join(''), arms = P.map(p => p.arms.map(q => ln(q, p.c, p.k)).join('')).join('');
+  const ln = (q, c, k) => `<path d="M${q.map(at).join('L')}" stroke="${c}" stroke-width="${r(4.3 * Math.sqrt(k))}"/>`, legs = P.map(p => p.legs.map(q => ln(q, p.c, p.k)).join('') + ln(p.backDir?[to(p.head,p.hip,14*p.k),[p.hip[0],p.neck[1]+14],p.hip]:[to(p.head, p.hip, 14 * p.k), p.hip], p.c, p.k)).join(''), arms = P.map(p => p.arms.map(q => ln(q, p.c, p.k)).join('')).join('');
   const heads = P.map(p => `<circle cx="${r(p.head[0])}" cy="${r(p.head[1])}" r="${r(12.9 * p.k)}" fill="#fff" stroke="${p.c}" stroke-width="${r(4.3 * Math.sqrt(p.k))}"/>`).join('');
-  const od = P.slice().sort((a, b) => a.head[0] - b.head[0]), names = od.map((p, i) => { const w = p.n.length * 11, one = p.top || od.length === 1 || i && i < od.length - 1 || Math.abs(p.head[1] - p.hip[1]) < 25 * p.k, x = p.head[0] + (one ? 0 : (i ? 18 : -18) * p.k), y = p.head[1] + (one ? -18 * p.k : 4); see(one ? x - w / 2 : i ? x : x - w, y - 11); see(one ? x + w / 2 : i ? x + w : x, y); return `<text x="${r(x)}" y="${r(y)}" text-anchor="${one ? 'middle' : i ? 'start' : 'end'}" fill="${p.c}">${esc(p.n)}</text>`; }).join('');
+  const ordered=depth.size&&P.some((a,i)=>P.slice(i+1).some(b=>Math.abs(a.hip[0]-b.hip[0])<92)) ? [...P].sort((a,b)=>(depth.get(a)||0)-(depth.get(b)||0)).map(p=>{
+    const strokes=p.legs.map(q=>ln(q,p.c,p.k)).join('')+ln([to(p.head,p.hip,14*p.k),p.hip],p.c,p.k);
+    const head=`<circle cx="${r(p.head[0])}" cy="${r(p.head[1])}" r="${r(12.9*p.k)}" fill="#fff" stroke="${p.c}" stroke-width="4.3"/>`;
+    const arms=p.arms.map(q=>ln(q,p.c,p.k)).join('');
+    return strokes+head+arms;
+  }).join('') : '';
+  const od = P.slice().sort((a, b) => a.head[0] - b.head[0]), names = od.map((p, i) => { const w = p.n.length * 11, one = !p.rest && (p.top || od.length === 1 || i && i < od.length - 1 || Math.abs(p.head[1] - p.hip[1]) < 25 * p.k), x = p.head[0] + (p.rest ? 38 : one ? 0 : (i ? 18 : -18) * p.k), y = p.head[1] + (p.hanging ? -26*p.k-6 : p.rest ? -20 : fig._flat && fig._embrace?.[1]===p.n ? 29 : one ? -18 * p.k : 4); see(one ? x - w / 2 : i ? x : x - w, y - 11); see(one ? x + w / 2 : i ? x + w : x, y); return `<text x="${r(x)}" y="${r(y)}" text-anchor="${one ? 'middle' : i ? 'start' : 'end'}" fill="${p.c}">${esc(p.n)}</text>`; }).join('');
   const L = Math.min(...xs) - 8, R = Math.max(...xs) + 8, T = Math.min(...ys) - 6, B = Math.max(204, ...ys) + 4;
-  return `<svg viewBox="${r(L)} ${r(T)} ${r(R - L)} ${r(B - T)}" role="img" aria-label="${esc(P.map(p => p.n).join(', '))} 그림"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M${r(L + 4)} 203H${r(R - 4)}" ${S}/><g stroke="none" fill="#222">${behind}</g>${legs}${heads}${arms}<g fill="#222">${front}</g></g><g font-size="11" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">${names}${labels.join('')}</g></svg>`;
+  return `<svg viewBox="${r(L)} ${r(T)} ${r(R - L)} ${r(B - T)}" role="img" aria-label="${esc(P.map(p => p.n).join(', '))} 그림"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M${r(L + 4)} 203H${r(R - 4)}" ${S}/><g stroke="none" fill="#222">${behind}</g>${ordered||(legs+heads+arms)}<g fill="#222">${front}</g></g><g font-size="11" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">${names}${labels.join('')}</g></svg>`;
+}
+function ezSelfTouches(line, people, owner) {
+  const result=[], names=people.filter(p=>p?.n).sort((a,b)=>b.n.length-a.n.length);
+  const parts={얼굴:'cheek',입술:'lips',입가:'lips',입:'lips',눈가:'eye',눈:'eye',이마:'forehead',머리:'hair',정수리:'hair',뺨:'cheek',볼:'cheek',턱:'chin',귀:'ear',코:'nose',목:'neck',어깨:'shoulder',가슴:'chest',배:'belly',허리:'waist'};
+  const action=/(?:가리(?!키|켜|켰|킨|킴)|가려|가렸|가린|가림|막[아았는고음]|감싸|감쌌|감싼|긁|괴[고어는었며]|괸|괬|괼|굄|비비|비볐|비빈|비빔|문지|문질|문댔|쓸어|쓰다듬|만지|만졌|만진|만짐|닦|짚|누르|눌[러렀]|훔[치쳐쳤]|덮|받치|받쳐|올려|올렸|얹|갖다\s*대|대고|댔|댐|쥐|쥔|쥠|움켜쥐|잡[고아았는음])/;
+  for (const clause of String(line||'').split(/[.!?。\n]/)) {
+    const text=clause.replace(/[→:：]/g,' ').replace(/\s+/g,' ').trim();
+    const hits=[];
+    for(const p of names) for(let i=text.indexOf(p.n);i>=0;i=text.indexOf(p.n,i+p.n.length)){
+      if(!hits.some(h=>i>=h.i&&i<h.end)) hits.push({p,i,end:i+p.n.length});
+    }
+    hits.sort((a,b)=>a.i-b.i);
+    const re=/(?<![가-힣])(얼굴|입술|입가|눈가|이마|머리|정수리|어깨|가슴|허리|입|눈|뺨|볼|턱|귀|코|목|배)(?:을|를|에다?|위에|쪽을|만|도)?(?=\s|$|[,])/g;
+    for(const m of text.matchAll(re)){
+      const before=text.slice(0,m.index), after=text.slice(m.index+m[0].length).trim();
+      const subjects=hits.filter(h=>h.i<m.index&&/^(?:이가?|가|은|는|께서)(?:\s|$)/.test(text.slice(h.end)));
+      const actor=subjects.at(-1)?.p||owner||hits.find(h=>h.i<m.index)?.p;
+      if(!actor) continue;
+      if (!owner&&!subjects.length&&hits.length&&/^(?:의|에게|한테)/.test(text.slice(hits[0].end))) continue;
+      const last=hits.filter(h=>h.i<m.index).at(-1);
+      if(last&&last.p!==actor&&!/(?:자신의|자기|본인의)\s*$/.test(before)){
+        const between=before.slice(last.end);
+        if(!/(?:보고|보며|바라보|쳐다보|놀라|듣고|향해|마주치|때문에|앞에서|보자|보더니|보고서|보곤)/.test(between)) continue;
+      }
+      if (/(?:그의|그녀의|상대의|남의|타인의|(?:강아지|고양이|아이|아기|말|개|상대|남자|여자|소녀|소년|녀석)의?)\s*$/.test(before)) continue;
+      const tail=after.replace(/^(?:(?:두|한|양|왼|오른|다른|반대쪽)?\s*손(?:바닥|가락|등|끝)?(?:으로|을|로)?\s*|살짝\s*|천천히\s*|급히\s*|세게\s*|가만히\s*|꾹\s*|한 번\s*)+/,'');
+      if(action.exec(tail)?.index!==0||/^(?:가리키|가리켜|가리켰|가리킨|가리킴|가리려|가릴|긁으려|괴려)/.test(tail)||/^(?:.{0,9})(?:지\s*않|려다|려 했|려는|다가\s*말|고 싶|다(?:가)?\s*(?:손을 )?(?:내렸|뗐|뗀|떼|풀었))/.test(tail))continue;
+      if(!/손|팔꿈치/.test(text)&&/^(?:올려|올렸|대고|댔|댐|얹|받쳐)/.test(tail))continue;
+      const scope=before.split(/하고|리고|고 |며 |,/).pop()+' '+after.slice(0,after.length-tail.length);
+      result.push({p:actor,part:parts[m[1]],count:/(?:양|두)\s*손/.test(scope)?2:1});
+    }
+  }
+  return result;
+}
+function ezSelfHands(fig,o,x=''){
+  if(!fig||!Array.isArray(fig.people))return fig;
+  const people=fig.people.filter(p=>p?.n), list=a=>Array.isArray(a)?a:[];
+  const jobs=[];
+  for(const p of people){
+    const pos=list(o.pos).find(v=>v?.n===p.n);
+    jobs.push(...ezSelfTouches(pos?.t,people,p));
+  }
+  for(const l of list(o.acts)) jobs.push(...ezSelfTouches(l,people));
+  if(x)for(const j of ezSelfTouches(x,people))if(!jobs.some(k=>k.p===j.p))jobs.push(j);
+  for(const {p,part,count} of jobs){
+    if(list(o.pos).some(v=>v?.n===p.n&&v._released))continue;
+    const hands=p.hands=[p.hands?.[0]||'',p.hands?.[1]||''];
+    const held=i=>[...list(fig.things),...list(o.fig?.things),...list(o.see)].some(b=>
+      [b?.at,b?.of].some(k=>k===p.n+'.hand'+(i+1)||(!i&&k===p.n+'.hand')));
+    const goal='self.'+part;
+    let needed=count-hands.filter(h=>h===goal).length;
+    for(const i of [0,1].sort((a,b)=>Number(!!hands[a])-Number(!!hands[b]))){
+      if(needed<=0)break;
+      if(held(i)||hands[i]&&!Array.isArray(hands[i]))continue;
+      hands[i]=goal;needed--;
+    }
+  }
+  return fig;
+}
+function ezOwn(t, others) {
+  const who = [...others.filter(Boolean).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), '사람', '남자', '여자', '상대', '녀석'].join('|');
+  const re = new RegExp('^.*[는은던인운진힌친]\\s+(?=(?:' + who + ')(?:을|를|에게|한테|의|이|가|쪽|옆|앞))');
+  return String(t || '').split(/(?<=[,.]|고|며|면서)\s+/).map(c => c.replace(re, '')).join(' ')
+    .replace(/(?:심장|맥박|가슴|심박수|가격|물가)[이가은는도]?\s[^,.]{0,12}?뛰[가-힣]*/g, '')
+    .replace(/(?:질문|시선|눈길|말|농담|한마디|미소)[을를]?\s[^,.]{0,6}?던[지져졌진짐][가-힣]*/g, '');
+}
+function ezLastState(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return;
+  const arr=a=>Array.isArray(a)?a.filter(Boolean):[];
+  const pos=arr(o.pos).filter(p=>typeof p==='object');
+  const acts=arr(o.acts).map(String);
+  const people=arr(o.fig?.people), props=arr(o.fig?.things);
+  if(!pos.length&&people.length&&acts.length){
+    for(const p of people) {
+      const action=acts.filter(l=>p.n&&l.trim().startsWith(p.n)).at(-1);
+      if(action)pos.push({n:p.n,t:action});
+    }
+    if(pos.length)o.pos=pos;
+  }
+  const animals=new Set(arr(o.see).filter(v=>v.kind==='animal').map(v=>v.n));
+  const hold=/손에\s*(?:든|들|쥔|쥐)|들고|들어\s*(?:보|올)|내밀|내민|쥐|쥔|보여\s*(?:주|준|줌|줬|드리)|제시|붙잡|건네는 중/;
+  const lost=/놓았|내려놓|놓아|떨어뜨|던졌|던진|손을?\s*뗐|건넸|넘겨줬|건네줬/;
+  const motion=/(일어섰|일어나|일어남|서 있|(?<!(?:울음|웃음|눈물|말|숨|손)[을를이]?\s?)멈[췄춰]|착지|누워|누웠|드러누|엎드[려린렸]|(?:쓰러져|넘어져|엎어져)\s*있|(?:쪼그|쭈그|웅크)(?:려|리고)?\s*앉[아았음는]|무릎을?\s*꿇고\s*앉[아았음는]|앉아|앉았|앉음|무릎을?\s*꿇|쪼그|질주|쓰러지(?!듯)|(?:허리|상체|몸)[^,.]{0,6}숙[이여였인임]|매달려|매달리|매달린|매달렸|(?<![가-힣])(?:내|뒤)?달려(?!\s*있)|(?<![가-힣])달리(?=[고며는던기])|(?<![가-힣])달린|뛰어(?:가|간|갔|다니|나가)|뛰쳐|뛰어내|뛰어넘|뛰어올|뛰어오르|뛰어오른|뛰고|뛰는|점프|도약|넘어지|넘어졌|넘어짐|추락|던져|던지|던졌|던짐|휘두|휘둘)/g;
+  const modes=[[/일어|서 있|멈|착지/,'stand'],[/누|엎드|져\s*있/,'lie'],[/쪼그|쭈그|웅크/,'squat'],[/꿇/,'kneel'],[/앉/,'sit'],[/매달/,'hang'],[/달|질주|뛰고|뛰는|뛰어[가간갔다나]|뛰쳐/,'run'],[/뛰어|점프|도약/,'jump'],[/넘어졌|넘어짐/,'lie'],[/넘어|쓰러|추락/,'fall'],[/숙/,'bend'],[/던/,'throw'],[/휘/,'swing']];
+  for (const v of pos) {
+    if(!v.n) continue;
+    const own=acts.filter(l=>l.trim().startsWith(v.n));
+    if(!v.motion&& !v.pose && !v.t && own.length)v.t=own.at(-1);
+    const t=ezOwn(v.t,pos.filter(q=>q!==v).map(q=>q.n));
+    v._current=t||' ';
+    const hits=[...t.matchAll(motion)].filter(m=>!/^.{0,4}(?:지 않|려고|려다|려는|고 싶)/.test(t.slice(m.index+m[0].length)));
+    const last=hits.at(-1);
+    const mode=last&&modes.find(([re])=>re.test(last[0]))?.[1];
+    const own1=people.find(a=>a.n===v.n), upright=Array.isArray(own1?.head)&&Array.isArray(own1.hip)&&own1.hip[1]<158&&own1.hip[1]-own1.head[1]>45;
+    const terminal=last&&/일어섰|멈췄|착지/.test(last[0]);
+
+    if(mode && (terminal || (!v.motion && (hits.length>1 || !['stand','lie','sit'].includes(mode) ||
+       (mode==='sit' && (/소파|의자|벤치/.test(t)||upright)) || mode==='lie' && upright && !v.support && !/침대|소파|매트/.test(t))))){
+      v._final=mode;
+      v.pose=['stand','lie','sit'].includes(mode)?mode:'other';
+      if(hits.length>1||terminal)v._current=t.slice(last.index);
+    }
+
+    if (/풀었|품에서\s*벗어|놓아주|포옹을?\s*풀|놓고\s*물러/.test(t)) v.hug='';
+    const p=people.find(a=>a.n===v.n);
+    if(p&&v._final==='stand'&&Array.isArray(p.hands))p.hands=p.hands.map(v=>Array.isArray(v)?'':v);
+    for(const b of props){
+      if(!b.n||animals.has(b.n)||/[.]under$/.test(b.at)||/^(용|와이번|비룡|드래곤)$/.test(b.n))continue;
+      const phrase=[...own,t].filter(l=>{
+        const at=l.lastIndexOf(b.n);
+        if(at<0) return false;
+        const tail=l.slice(at+b.n.length);
+        return hold.test(tail)||lost.test(tail);
+      }).at(-1);
+      if(!phrase)continue;
+      const tail=phrase.slice(phrase.lastIndexOf(b.n)+b.n.length).slice(0,32);
+      const bound=typeof b.at==='string' && b.at.startsWith(v.n+'.hand');
+      if(lost.test(tail)&&!hold.test(tail.slice(tail.search(lost)+3))) {
+        if(bound){
+          const origin=Array.isArray(p?.hip)?p.hip:[160,151];
+          b.at=[+origin[0]+35,/던/.test(tail)?+origin[1]-30:185];
+          b.on=/내려놓|떨어뜨/.test(tail)?(v.support?v.support+'.위':'바닥'):'';
+          b._released=true;
+        }
+        continue;
+      }
+      if(bound||!hold.test(tail)||!/^[을를]/.test(tail)||/[을를]/.test(tail.slice(1,tail.search(hold)))||/지 않|려다|려는/.test(tail)||b.on||typeof b.at==='string')continue;
+      const used=i=>props.some(u=>u!==b&&(u.at===v.n+'.hand'+(i+1)||!i&&u.at===v.n+'.hand'));
+      const i=[0,1].find(j=>!used(j)&&!p?.hands?.[j])??[0,1].find(j=>!used(j)&&Array.isArray(p?.hands?.[j]));
+      if(i!=null) b.at=v.n+'.hand'+(i+1);
+    }
+  }
+  if(pos.some(p=>/손을?\s*(?:내렸|뗐|내림|거뒀|뗌)/.test(p.t))) for(const v of pos) {
+    if (!/손을?\s*(?:내렸|뗐|내림|거뒀|뗌)/.test(v.t)) continue;
+    const p=people.find(a=>a.n===v.n);
+    if(Array.isArray(p?.hands))p.hands=p.hands.map(h=>/^self[.]/.test(h)?'':h);
+    v._released=true;
+  }
 }
 function ezFix(o, x) {
+  ezLastState(o);
   const PET = /[\u{1F400}-\u{1F43F}\u{1F980}-\u{1F9AE}]/u, t = v => String(v ?? '').replace(/[^\p{L}\p{N}]/gu, ''), X = t(x), f = o.fig, A2 = v => Array.isArray(v) ? v : [], A = v => A2(v).filter(a => a && typeof a === 'object');
   if (!f || typeof f !== 'object') return o;
   const saw = A(o.see), seen = n => saw.find(b => t(b.n) && t(b.n) === t(n)), beast = b => b?.kind ? b.kind === 'animal' : PET.test(b?.e);
@@ -2242,15 +2773,21 @@ function ezFix(o, x) {
     const n = String(p.n ?? '').trim(), m = n.match(/^(.{2,})[은는이가을를]$/); p.n = m && says.replaceAll(t(n), '').includes(t(m[1])) ? m[1] : n;
   }
   for (const b of f.things) { b.at = flat(b.at); if (typeof b.at === 'string') { b.at = b.at.replace(/\.hands$/, '.hand1'); const p = f.people.find(p => p.n && b.at.startsWith(p.n)); if (p) b.at = p.n + b.at.slice(b.at.lastIndexOf('.')); } if (/(?:검집|[장단대]검|^검|(?<!머리)칼)$/.test(t(b.n))) { b.d = 'M18 2H22V25H29V29H22V38H18V29H11V25H18Z'; b.c = '#7C8194'; } }
-  for (const b of f.things) { const w = seen(b.n); if (beast(w ?? b) || !b.d && !(+b.w > 9 && +b.h > 3)) b.e ||= w?.e; if (beast(w ?? b) && b.e) { b.d = ''; b.w = Math.max(40, +b.w || 60); } if (!b.at || /\.(?:hand|shoulder|back|head|under)/.test(w?.of) && !(Array.isArray(b.at) && (/under/.test(w.of) || Math.max(+b.w || 0, +b.h || 0) > 70))) b.at = w?.of; if (!Array.isArray(b.at) && !f.people.some(p => p.n && String(b.at ?? '').includes(p.n))) b.gone = 1; }
+  for (const b of f.things) { const w = seen(b.n); if (beast(w ?? b) || !b.d && !(+b.w > 9 && +b.h > 3)) b.e ||= w?.e; if (beast(w ?? b) && b.e) { b.d = ''; b.w = Math.max(40, +b.w || 60); } if (typeof b.at === 'string' && /\.(위|top)$/.test(b.at)) { b.on = b.at; b.at = [160,100]; }
+    if(!b.at&&!w?.of){
+      ezScenery(b);
+      if(b._passage) b.at=[Math.max(20,...f.people.map(p=>+p.hip?.[0]).filter(Number.isFinite))+b.w/2+25,202-b.h/2];
+    }
+    if (!b.at && b.on) b.at = [160,100];
+    if (!b._released && (!b.at || /\.(?:hand|shoulder|back|head|under)/.test(w?.of) && !(Array.isArray(b.at) && (/under/.test(w.of) || Math.max(+b.w || 0, +b.h || 0) > 70)))) b.at = w?.of; if (!Array.isArray(b.at) && !f.people.some(p => p.n && String(b.at ?? '').includes(p.n))) b.gone = 1; }
   if (f.things.some(b => b.gone)) { saw.push(...f.things.filter(b => b.gone && !seen(b.n))); f.things = f.things.filter(b => !b.gone); }
   f.people = f.people.filter(p => { const w = seen(p.n); if (w && w.kind !== 'person' && beast(w)) { if (Array.isArray(p.hip) && !f.things.some(b => t(b.n) === t(p.n))) f.things.push({ n: p.n, e: w.e, at: [+p.hip[0] || 60, Math.min(170, +p.hip[1] || 165)], w: p.kid ? 45 : 70 }); return false; } if (!/^(용|드래곤|와이번|비룡)$/.test(t(p.n))) return true; if (Array.isArray(p.hip) && !f.things.some(b => t(b.n) === t(p.n))) f.things.push({ n: p.n, at: [+p.hip[0] || 60, 145] }); return false; });
-  f.things = f.things.filter(b => { const n = t(String(b.n ?? '').trim().split(/\s+/).pop()); return n && (X.includes(n) || seen(b.n) || !b.e && /침대|소파|의자|바닥|벽|좌석|책상|탁자|테이블/.test(n)); });
+  f.things = f.things.filter(b => { const n = t(String(b.n ?? '').trim().split(/\s+/).pop()); return n && (X.includes(n) || seen(b.n) || !b.e && /침대|소파|의자|바닥|벽|좌석|책상|탁자|테이블|현관문|출입구|^문$/.test(n)); });
   for (const p of f.people) p.hands = [0, 1].map(k => { const h = p.hands?.[k], v = Array.isArray(h) && h.length < 2 ? h[0] : h; return v === 'self.chest' && !/팔짱|가슴|품|앞섶/.test(x) ? '' : v ?? ''; });
   for (const b of saw.filter(b => b.kind !== 'person')) {
     const n = t(String(b.n ?? '').trim().split(/\s+/).pop()), pet = beast(b); if (!n || f.things.length > 5 || [...f.people, ...f.things].some(q => t(q.n) && (t(q.n).includes(n) || n.includes(t(q.n))))) continue;
     const of = String(b.of ?? ''), p = of.includes('.') && f.people.some(p => t(p.n) && t(of.slice(0, of.lastIndexOf('.'))).includes(t(p.n))), xs = [...f.people.map(p => p.head), ...f.things.map(b => b.at)].filter(Array.isArray).map(q => +q[0]).filter(Number.isFinite);
-    f.things.push({ n: b.n, e: b.e, at: p ? of : [Math.max(20, ...xs) + 62, pet ? 168 : 182], w: pet ? /under/.test(of) ? 110 : 62 : b.kind === 'place' ? 80 : 0 });
+    f.things.push({ n: b.n, e: b.e, scale:b.scale, at: p ? of : [Math.max(20, ...xs) + 62, pet ? 168 : 182], w: pet ? /under/.test(of) ? 110 : 62 : b.kind === 'place' ? 80 : 0 });
   }
   f.things = f.things.filter(b => !f.people.some(p => t(p.n) && t(p.n) === t(b.n)));
   const baby = A2(o.acts).map(String).find(l => /아기|갓난/.test(l) && /품|안[아았고은긴겨]/.test(l)), arms = baby && !f.people.some(p => p.kid === true || /아기|갓난/.test(p.n)) && f.people.filter(p => p.n && baby.slice(0, baby.search(/아기|갓난/)).includes(p.n) && Array.isArray(p.head) && Array.isArray(p.hip)).sort((a, b) => baby.lastIndexOf(b.n, baby.search(/아기|갓난/)) - baby.lastIndexOf(a.n, baby.search(/아기|갓난/)))[0];
@@ -2258,17 +2795,221 @@ function ezFix(o, x) {
   for (const a of A2(o.acts)) {
     const l = String(a), at = f.people.map(p => [p, t(p.n) ? l.indexOf(String(p.n).trim()) : -1]).filter(q => q[1] >= 0).sort((a, b) => a[1] - b[1]); if (at.length && /쏘(?!아[보봄본봤붙])|쏜|쐈|겨[누눈눴눔눌냥]/.test(l) && Array.isArray(at[0][0].head)) { const p = at[0][0], q = f.people.find(q => q !== p && Array.isArray(q.head)), left = q && q.head[0] < p.head[0]; let b = f.things.find(b => typeof b.at === 'string' && b.at.startsWith(p.n + '.hand')); if (!b && /총/.test(l + x)) f.things.unshift(b = { n: '총', at: p.n + '.hand1', c: '#4A4458', d: left ? 'M36 10H5V18H22L25 32H33L30 18H36Z' : 'M4 10H35V18H18L15 32H7L10 18H4Z' }); p.hands[b && /2$/.test(b.at) ? 1 : 0] = [+p.head[0] + (left ? -48 : 48), +p.head[1] + 22]; }
     if (at.length < 2) continue;
+    if (ezSelfTouches(l,f.people).length && !/(?:손|팔|허리|어깨)(?:을|를)\s*(?:잡|쥐|붙들|감싸)/.test(l)) continue;
     const [[p], [q, i]] = at, tail = l.slice(i + String(q.n).length), bare = tail.replace(/손(?:가락|바닥|끝)?(?:을|으로)/g, ''), rest = (EZ_PART.some(e => e[0].test(bare)) ? bare : tail).split(/며|면서/).find(s => EZ_PART.some(e => e[0].test(s)) && (EZ_TOUCH.test(s) || /부축|입가|입에|가져다/.test(s))) || (EZ_PART.some(e => e[0].test(bare)) ? '' : tail), k = EZ_PART.find(e => e[0].test(rest))?.[1] || (/부축/.test(rest) ? 'waist' : /[껴끌]어?안|안[아았고은]/.test(rest) ? 'back' : ''), give = /입가|입에|가져다/.test(rest); if (!k || !give && !/부축/.test(rest) && !EZ_TOUCH.test(rest) || /턱을|이마를|머리를 (?:기|묻)|입술을|입을/.test(rest)) continue;
     if (p.hands.some(h => typeof h === 'string' && t(h).startsWith(t(q.n)) && (h.endsWith('.' + k) || !give && !/손|목|팔/.test(rest)))) continue;
     const held = f.things.find(b => typeof b.at === 'string' && b.at.startsWith(p.n + '.hand')), hk = give && held ? +/2$/.test(held.at) : ([0, 1].find(i => !p.hands[i]) ?? [0, 1].find(i => typeof p.hands[i] !== 'string')); if (hk !== undefined) p.hands[hk] = q.n + '.' + k;
   }
+  ezSelfHands(f,o,x);
   return o;
 }
+function ezRelations(o) {
+  const list = a => Array.isArray(a) ? a.filter(v=>v && typeof v==='object') : [];
+  const pos=list(o.pos), people=list(o.fig?.people), things=list(o.fig?.things);
+  if(pos.some(v=>['steady','carry','piggyback'].includes(v.assist)||/안아\s*올|가로로 안|업고|부축하/.test(v.t)))return null;
+  const point=v=>Array.isArray(v)&&v.length>=2&&v.slice(0,2).every(n=>n!=null&&n!==''&&Number.isFinite(+n));
+  const valid=p=>p&&point(p.head)&&point(p.hip);
+  const who=p=>String(p?.n||'').trim();
+  const by=(a,n)=>a.find(p=>who(p)===n);
+  const pose=p=>{
+    if (p?._final) return p.pose;
+    const t=String(p?._current||p?.t||'');
+    if (/누워|누운|누웠|눕(?!히|혀|힌|혔)|드러누/.test(t)) return 'lie';
+    if (/앉|착석|걸터/.test(t)) return 'sit';
+    if (/서 있|서있|선 채/.test(t)) return 'stand';
+    return ['lie','stand','sit'].includes(p?.pose) ? p.pose : '';
+  };
+  let pair;
+  for (const a of pos) {
+    const t=String(a.t||'');
+    if (!who(a)||/안아?\s?.{0,3}(?:고 싶|려고|려다)|놓아|놓았|풀었|벗어|뿌리치|떨어져|안지 않|안으려|안고 싶|안았던|안고 있지 않|안았다가/.test(t)) continue;
+    const other=pos.filter(b=>who(b)&&who(b)!==who(a));
+    const b=by(other,a.hug)||other.find(b=>t.includes(who(b)))||(other.length===1?other[0]:null);
+    if (!b) continue;
+    if (!a.hug&&!t.includes(who(b))&&/(?:아기|아이|강아지|고양이|인형|베개|짐|가방|꽃다발)[을를]/.test(t)) continue;
+    const held=t.match(/([가-힣]+)[을를]\s+(?:[가-힣]+\s+)?안(?:고|아|았|은|는)/)?.[1];
+    if (a.hug!==who(b)&&held&&!who(b).includes(held)&&!held.includes(who(b))&&!/^(?:그|그녀|상대|서로|몸|허리|어깨|등|목|머리)$/.test(held)) continue;
+    const passive=/품에\s*안[겨긴기]|안겨 있/.test(t);
+    if (a.hug===who(b)||/(?:뒤에서\s*|껴\s*|끌어\s*|부둥켜\s*|감싸\s*|품에\s*|[을를]\s*|(?:꼭|꽉|와락|가만히)\s*)안(?:고|아|았|은|는)|포옹하고|포옹 중|^안고 있/.test(t)) pair=[a,b];
+    else if(passive) pair=[b,a];
+    if(pair) break;
+  }
+  if (!pair) return null;
+  const [a,b]=pair, pa=by(people,who(a)), pb=by(people,who(b));
+  if ([a,b,pa,pb].some(p=>p?.kid===true||p?.kid==='true')) return null;
+  if (pair.some(p=>/안지 않|풀었|벗어났|떨어져|안았다가|품에서 나|안고 있지 않|놓아주|놓았|안으려|안고 싶|안겼다가/.test(p.t||''))) return null;
+  if (pos.length>2&&pos.some(p=>p!==a&&p!==b&&!valid(by(people,who(p))))) return null;
+  const mode=pose(a)||pose(b)||(valid(pa)?(Math.abs(pa.head[1]-pa.hip[1])<25?'lie':pa.hip[1]>160?'sit':'stand'):valid(pb)?(Math.abs(pb.head[1]-pb.hip[1])<25?'lie':pb.hip[1]>160?'sit':'stand'):'stand');
+  if (pose(b)&&pose(b)!==mode || pose(a)&&pose(a)!==mode) return null;
+
+  const flat=mode==='lie', sit=mode==='sit';
+  const close=valid(pa)&&valid(pb)&&Math.hypot(pa.hip[0]-pb.hip[0],pa.hip[1]-pb.hip[1])<39;
+  const fits=p=>flat?Math.abs(p.head[1]-p.hip[1])<25:Math.abs(p.head[1]-p.hip[1])>38&&(sit?p.hip[1]>=158:p.hip[1]<160);
+  if (close&&fits(pa)&&fits(pb)&&listStrings(pa.hands).some(h=>h.startsWith(who(pb)+'.')) && !flat) return null;
+  function listStrings(v){return Array.isArray(v)?v.filter(h=>typeof h==='string'):[]}
+  const x=valid(pa)?Number(pa.hip[0]):pos.length>2?100:146;
+  const d=valid(pb)&&pb.hip[0]<x?-1:1;
+  const Y=sit?168:151;
+  const support=String(a.support||b.support||((String(a.t)+' '+b.t).match(/침대|소파|쇼파|벤치|의자/)||[])[0]||'');
+  const bed=flat&&support;
+  const y=bed?153:186;
+  const actor=flat?{head:[x-69*d,y-31],hip:[x,y-31],feet:[[x+47*d,y-34],[x+46*d,y-26]]}:
+    {head:[x-3*d,Y-69],hip:[x,Y],feet:sit?[[x+22*d,200],[x+29*d,200]]:[[x-10*d,200],[x+5*d,200]]};
+  const receiver=flat?{head:[x-60*d,y],hip:[x+9*d,y],feet:[[x+56*d,y-4],[x+55*d,y+3]]}:
+    {head:[x+28*d,Y-61],hip:[x+17*d,Y+(sit?6:8)],feet:sit?[[x+40*d,200],[x+47*d,200]]:[[x+12*d,200],[x+27*d,200]]};
+  actor.n=who(a); receiver.n=who(b);
+  actor.hands=[receiver.n+'.back',receiver.n+'.chest'];
+  receiver.hands=flat?[[x-6*d,y+9],[x+1*d,y-7]]:[[x+36*d,Y-16],[x+42*d,Y-8]];
+  const items=things.map(v=>({...v}));
+  for(const t of items) for(const p of [actor,receiver]){
+    if (typeof t.at==='string'&&t.at.startsWith(p.n+'.hand')) {
+      const j=t.at.endsWith('2')?1:0;
+      p.hands[j]=[p.head[0]+d*35,p.head[1]+15];
+    }
+  }
+  const rest=people.filter(p=>valid(p)&&![actor.n,receiver.n].includes(who(p)));
+  const arranged=pos.map(p=>by([actor,receiver,...rest],who(p))).filter(Boolean);
+  for(const p of rest)if(!arranged.includes(p))arranged.push(p);
+  const fig={people:arranged,things:items,_embrace:[actor.n,receiver.n],_flat:flat,_upright:!flat&&!sit};
+  if ((sit||flat)&&support&&!/바닥|땅|지면/.test(support)&&!items.some(t=>who(t).includes(support))) {
+    const w=flat?162:102, top=flat?y+15:Y+7;
+    items.push({n:support,at:[x+(flat?-3:2)*d,(top+200)/2],w,h:200-top});
+  }
+  return fig;
+}
+function ezSketch(o, raw=false) {
+  const list = v => Array.isArray(v) ? v.filter(Boolean) : [];
+  const pos = list(o.pos), people = list(o.see).filter(p => p.kind === 'person');
+  const src = (pos.length ? pos : people.length ? people : list(o.fig?.people)).slice(0, 3);
+  if (!src.length) return '';
+  const sketch = src.map((p,i) => {
+    const x = (i+1)*320/(src.length+1), t = String(p._current || p.t || '');
+    const base = {n:p.n || '인물 '+(i+1),kid:p.kid===true};
+    if (p.pose === "lie" || /누워|눕(?!히|혀|힌|혔)|누운/.test(t)) return {...base, head:[x-53,184],hip:[x+16,184]};
+    if (p.pose === "sit" || /앉|착석/.test(t)) return {...base,head:[x-12,99],hip:[x-12,168],feet:[[x+19,200],[x+27,200]]};
+    return {...base,head:[x,82],hip:[x,151]};
+  });
+  if(raw) return {people:sketch,things:[]};
+  const things=list(o.fig?.things).filter(t=>typeof t==='object').map(t=>({...t}));
+  for(const v of list(o.see)) if(v?.kind==='thing'&&v.n&&/[.]hand[12]?$/.test(v.of)&&!things.some(t=>t.n===v.n))
+    things.push({n:v.n,e:v.e,at:v.of});
+  return ezFig(ezSelfHands({people:sketch,things},o), src);
+}
+function ezSpatial(o, old) {
+  const arr=v=>Array.isArray(v)?v.filter(Boolean):[];
+  const pos=arr(o.pos), raw=arr(o.fig?.people), things=arr(o.fig?.things);
+  const xy=q=>Array.isArray(q)&&q.length===2&&q.every(x=>x!=null&&x!==''&&Number.isFinite(+x));
+  const valid=p=>xy(p?.head)&&xy(p?.hip);
+  if (!pos.length||pos.length>3||pos.some(p=>!p.n||p.kid)||raw.some(p=>p.kid)||
+      arr(o.see).some(p=>p.kind==='animal')||things.some(t=>/🐶|🐕|🐎|🐴/.test(t.e)||/[.]under$/.test(t.at))) return old;
+  const text=p=>String(p?._current||p?.t||'');
+  const facing=p=>p?.facing==='left'||/왼쪽을?\s*(향|보)/.test(text(p))?-1:
+    p?.facing==='right'||/오른쪽을?\s*(향|보)/.test(text(p))?1:0;
+  const lying=p=>p?.pose==='lie'||/누워|누운|누웠|눕혀져|눕혀진|드러누/.test(text(p));
+  const support=p=>String(p?.support||text(p).match(/(?:책상|침대|테이블|소파|벤치|평상|탁자|매트)(?=\s*(위|에))/)?.[0]||'').trim();
+  const find=(list,n)=>list.find(v=>v.n===n);
+  const flags=pos.map(p=>p.relative||(/뒤에서|뒤에 서|등 뒤|백허그/.test(text(p))?'behind':/마주 보|마주보/.test(text(p))?'facing':/등을? 맞/.test(text(p))?'backToBack':''));
+  const i=flags.findIndex(Boolean);
+  const supported=pos.find(p=>lying(p)&&support(p)&&!(/바닥|지면|땅/.test(support(p))));
+  if (i<0&&!supported) return old;
+  const fallback=ezSketch(o,true);
+  if(!fallback) return old;
+  const source=old||o.fig||fallback;
+  const people=arr(source.people).filter(valid).map(p=>({...p}));
+  for(const p of pos) if(!find(people,p.n)) {
+    const entry=find(fallback.people,p.n);
+    if(!entry||people.length>=3) return old;
+    people.push({...entry});
+  }
+  const fig={...source,people,things:arr(source.things).map(t=>({...t}))};
+  const shift=(p,x,y)=>{const delta=q=>xy(q)?[+q[0]+x,+q[1]+y]:q;
+    p.head=delta(p.head);p.hip=delta(p.hip);
+    for(const k of ['hands','feet']) if(Array.isArray(p[k])) p[k]=p[k].map(delta);
+  };
+  let used=false;
+  if(i>=0) {
+    let a=pos[i], b=find(pos,a.target||a.hug)||(pos.length===2?pos[1-i]:null);
+    let rel=flags[i];
+    if (b&&a!==b&&!lying(a)&&!lying(b)) {
+      if(rel==='inFront'||(!a.relative&&(/안겨|안긴/.test(text(a))||b.hug===a.n))) [a,b]=[b,a];
+      const p=find(people,a.n),q=find(people,b.n);
+      const side=Math.sign(q.head[0]-p.head[0])||1;
+      if (rel==='behind'||rel==='inFront') {
+        const d=facing(b)||facing(a)||side;
+        const gap=d*(q.head[0]-p.head[0]);
+        const held=old?._embrace||a.hug===b.n;
+        if (gap<0) {
+          const offset=q.head[0]-p.head[0];shift(p,offset,0);shift(q,-offset,0);
+        }
+        const dist=d*(q.head[0]-p.head[0]);
+        if(held&&dist>40) shift(p,d*(dist-32),0);
+        p._look=q._look=d;
+      } else if(rel==='facing'||rel==='backToBack') {
+        p._look=rel==='facing'?side:-side;q._look=-p._look;
+        if(rel==='backToBack'&&/등을?\s*맞/.test(text(a)+' '+text(b))) {
+          const mid=(+p.hip[0]+ +q.hip[0])/2;
+          for(const t of [p,q]){
+            const sign=t===p?-side:side;
+            shift(t,mid+sign*3-t.hip[0],0);
+            t.head[0]=mid+sign*16;t._back=sign;
+            if(!valid(find(raw,t.n))&&!/앉/.test(text(t)))t.feet=[[mid+sign*9,200],[mid+sign*22,200]];
+          }
+        }
+      } else {p._look=facing(a);q._look=facing(b);}
+      used=!!(p._look||q._look);
+    }
+  }
+  if (supported && !old?._embrace) {
+    const p=find(people,supported.n), n=support(supported).replace(/\s*위(?:에)?$/,'');
+    let t=fig.things.find(v=>v.n===n);
+    if(!n||t&&typeof t.at==='string') return used?fig:old;
+    const h=Math.min(125,Math.max(16,+t?.h||(/침대|매트/.test(n)?34:62)));
+    const w=Math.min(280,Math.max(150,+t?.w||0));
+    const d=Math.abs(p.head[0]-p.hip[0])>30?Math.sign(p.hip[0]-p.head[0]):1;
+    const cx=xy(t?.at)?+t.at[0]:+p.hip[0]-d*10;
+    if(!t) fig.things.push(t={n});
+    const top=xy(t.at)&&!t.on?Math.max(65,Math.min(202-h,+t.at[1]-h/2)):202-h;
+    Object.assign(t,{at:[cx,top+h/2],w,h});
+    if(!t.d&&/책상|테이블|탁자/.test(n)) {t.d='M0 0H40V4H0ZM2 4H4V40H2ZM36 4H38V40H36Z';t.c='#957956';}
+    const px=Math.max(cx-w/2+84,Math.min(cx+w/2-56,+p.hip[0]));
+    const hipX=d===1?px:Math.max(cx-w/2+56,Math.min(cx+w/2-84,+p.hip[0]));
+    if(Math.abs(p.head[1]-p.hip[1])>24||Math.abs(p.head[0]-p.hip[0])<30) {
+      p.head=[hipX-d*69,top-14];p.hip=[hipX,top-5];p.feet=[];p.hands=arr(p.hands).map(v=>typeof v==='string'?v:'');
+    } else shift(p,hipX-p.hip[0],top-14-p.head[1]);
+    p.head=[hipX-d*68,top-14];p.hip=[hipX,top-6];
+    p.feet=[0,1].map(j=>xy(p.feet?.[j])&&p.feet[j][1]<=top-2&&d*(p.feet[j][0]-hipX)>30?p.feet[j]:[hipX+d*(48-j*3),top-3-j*6]);
+    if (!p.hands?.some(Boolean)) p.hands=[[(p.hip[0]-d*9),top-16],[p.hip[0]-d*3,top-12]];
+    p._rest=top;p._look=supported.facing==='down'?2:-2;
+    for (const u of pos) {
+      if(u===supported||lying(u)) continue;
+      const q=find(people,u.n);
+      if(!q) continue;
+      const helper=(u.target===p.n||text(u).includes(p.n)||pos.length===2)&&/눕히|눕혔|눕혀|눕힌|받치|받쳐/.test(text(u))&&!/않|려다|놓고 떠/.test(text(u));
+      if (!valid(find(raw,q.n))||helper&&Math.abs(q.hip[0]-cx)<w/2) {
+        const side=helper?-d:(Math.sign(q.hip[0]-cx)||-d);
+        shift(q,cx+side*(w/2+16)-q.hip[0],0);
+      }
+      if(helper) {
+        q._look=d;
+        if (!valid(find(raw,q.n))) q.head[0]+=d*28;
+        const hands=Array.isArray(q.hands)?q.hands.slice():[];
+        const slot=[0,1].find(j=>!hands[j]&&!fig.things.some(v=>v.at===q.n+'.hand'+(j+1)||(!j&&v.at===q.n+'.hand')));
+        if(slot!==undefined) hands[slot]=p.n+'.shoulder';
+        q.hands=hands;
+      }
+    }
+    used=true;
+  }
+  return used?fig:old;
+}
 function ezHtml(o) {
-  if (o.minor && o.adult) return `<p>${esc(o.why || '이 장면은 풀이하지 않아요')}</p>`;
-  const T = v => esc(String(v ?? '').slice(0, 160)), A = v => (Array.isArray(v) ? v : []).filter(Boolean), svg = o.adult ? '' : ezFig(o.fig), say = o.adult ? [] : A(o.say).slice(0, 3), step = o.adult ? String(o.plain ?? '').split('→').map(x => x.trim()).filter(Boolean).slice(0, 5) : [];
+  for (const k of ['adult','minor']) if (typeof o[k] === 'string' && /^(true|false)$/i.test(o[k].trim())) o[k] = o[k].trim().toLowerCase() === 'true';
+  if (o.adult && (o.minor !== false || [o.fig?.people,o.pos,o.see].some(a => Array.isArray(a) && a.some(p => p?.kid === true || p?.kid === 'true')))) return `<p>${esc(o.why || '이 장면은 풀이하지 않아요')}</p>`;
+  const T = v => esc(String(v ?? '').slice(0, 160)), A = v => (Array.isArray(v) ? v : []).filter(Boolean), relation = ezSpatial(o, ezRelations(o)), svg = ezFig(relation ? ezSelfHands(relation,o) : o.fig, A(o.pos)), say = A(o.say).slice(0, 3), step = o.adult ? String(o.plain ?? '').split('→').map(x => x.trim()).filter(Boolean).slice(0, 5) : [];
   const mean = A(o.mean).slice(0, o.adult ? 4 : 2).map(x => `<p><b>“${T(x.q)}”</b>${T(x.a)}</p>`).join('');
-  const h = `${o.one ? `<h3><mark>${T(o.one)}</mark></h3>` : ''}${svg || A(o.pos).slice(0, 3).map(x => { const b = o.adult ? A(x.b).filter(q => Array.isArray(q) && q[0] && q[1]).slice(0, 6) : []; return `<p><b>${T(x.n)}</b>${T(x.t)}</p>${b.length ? `<div class="st" tabindex="0" role="group" aria-label="${T(x.n)} 자세">${b.map(q => `<p><b>${T(q[0])}</b>${T(q[1])}</p>`).join('')}</div>` : ''}`; }).join('')}${step.length > 1 ? `<div class="st" tabindex="0" role="group" aria-label="있었던 일 순서">${step.map((x, i) => `<p><b>${i + 1}${i < step.length - 1 ? ' →' : ''}</b>${T(x)}</p>`).join('')}</div>` : o.plain ? `<p>${T(o.plain)}</p>` : ''}${o.adult && mean ? `<div class="st" tabindex="0" role="group" aria-label="낯선 말 뜻">${mean}</div>` : mean}${o.odd ? `<p><b>글이 좀 이상해요</b>${T(o.odd)}</p>` : ''}${say.length ? `<details><summary>뭐라고 답하지?</summary><ul>${say.map(x => `<li><b>${T(x.k)}</b>${T(x.t)}</li>`).join('')}</ul></details>` : ''}`; return h ? h + '<small>' + (o.adult ? '수위 장면은 그림 없이 글로만 풀어요<br>' : '') + 'AI 풀이라 틀릴 수 있어요</small>' : '<p>풀이할 게 없어요</p>';
+  const approx = !svg && (o.adult === false || (o.adult === true && o.minor === false)) ? ezSketch(o) : '';
+  const notice = approx ? approx + '<small>좌표가 없어 그린 참고 그림이에요. 위치와 자세는 실제 장면과 다를 수 있어요.</small>' : !svg && (o.adult === true || o.adult === false) ? '<small>AI 응답에 그림을 그릴 인물 정보가 없어요. 인물 이름과 자세가 나온 문장을 함께 선택해 주세요.</small>' : '';
+  const h = `${o.one ? `<h3><mark>${T(o.one)}</mark></h3>` : ''}${notice}${svg || A(o.pos).slice(0, 3).map(x => { const b = o.adult ? A(x.b).filter(q => Array.isArray(q) && q[0] && q[1]).slice(0, 6) : []; return `<p><b>${T(x.n)}</b>${T(x.t)}</p>${b.length ? `<div class="st" tabindex="0" role="group" aria-label="${T(x.n)} 자세">${b.map(q => `<p><b>${T(q[0])}</b>${T(q[1])}</p>`).join('')}</div>` : ''}`; }).join('')}${step.length > 1 ? `<div class="st" tabindex="0" role="group" aria-label="있었던 일 순서">${step.map((x, i) => `<p><b>${i + 1}${i < step.length - 1 ? ' →' : ''}</b>${T(x)}</p>`).join('')}</div>` : o.plain ? `<p>${T(o.plain)}</p>` : ''}${o.adult && mean ? `<div class="st" tabindex="0" role="group" aria-label="낯선 말 뜻">${mean}</div>` : mean}${o.odd ? `<p><b>글이 좀 이상해요</b>${T(o.odd)}</p>` : ''}${say.length ? `<details><summary>뭐라고 답하지?</summary><ul>${say.map(x => `<li><b>${T(x.k)}</b>${T(x.t)}</li>`).join('')}</ul></details>` : ''}`; return h ? h + '<small>AI 풀이라 틀릴 수 있어요</small>' : '<p>AI 응답에 표시할 풀이가 없어요. 다시 눌러 주세요.</p>';
 }
 const ezModels = () => Object.keys(PROVS).filter(p => p !== 'sub' && keyNow0(p) && !(p === 'gemini' && /^AQ\./.test(keyNow0(p))) && (p !== 'firebase' || String(LS.get('fproj', '')).trim())).flatMap(p => (PROV_MODELS[p] || OWN_MODELS).filter(m => /haiku|sonnet|3\.5-flash-lite|3\.8-flash|5-mini/.test(m[0])).map(m => [p + '|' + m[0], PROVS[p][0] + ' · ' + m[1].split(' · ')[0] + (/haiku|lite|mini/.test(m[0]) ? ' · 추천' : '')]));
 const ezModel = () => { const v = LS.get('ezModel', ''); if (!v || !ezModels().some(m => m[0] === v)) return {}; const i = v.indexOf('|'); return { pv: v.slice(0, i), m: v.slice(i + 1) }; };
@@ -2277,9 +3018,47 @@ ezB.id = 'jd-ezb'; ezB.type = 'button'; ezB.setAttribute('aria-label', '쉬운 �
 ezP.id = 'jd-ez'; ezP.setAttribute('role', 'dialog'); ezP.setAttribute('aria-label', '쉬운 말로');
 const ezAt = g => { const l = [...g.getClientRects()].filter(r => r.width).pop(), a = g.getBoundingClientRect(); return l && { r: l.right, b: l.bottom, t: a.top, rr: a.right }; };
 const ezTouch = matchMedia('(pointer:coarse)').matches;
+function ezFit(el) {
+  for(const g of el.querySelectorAll('g[data-grip]')){
+    if(!g.dataset.grip)continue;
+    const [x,y,w,h]=g.dataset.grip.split(' ').map(Number), path=g.firstElementChild;
+    if(path?.localName!=='path')continue;
+    try{
+      const b=path.getBBox(); if(!b.width||!b.height)continue;
+      path.setAttribute('transform',`translate(${x} ${y}) scale(${w/b.width} ${h/b.height}) translate(${-b.x-b.width/2} ${-b.y-b.height/2})`);
+      path.setAttribute('vector-effect','non-scaling-stroke');
+      path.setAttribute('stroke-width','2');
+    }catch(_) {}
+  }
+  const nodes = new Map([...el.querySelectorAll('g[data-box]')].map(g=>[g.dataset.id,g]));
+  const fitted = new Map();
+  function fit(g) {
+    if (fitted.has(g)) return fitted.get(g);
+    const [x,y,w,h]=g.dataset.box.split(' ').map(Number);
+    const base=nodes.get(g.dataset.base), bottom=base ? fit(base) : y;
+    const shape=g.firstElementChild;
+    let top=bottom-h;
+    try {
+      const b=shape.getBBox();
+      if (b.width>0 && b.height>0) {
+        let sx=w/b.width, sy=h/b.height;
+        if (w===h || shape.localName==='text') sx=sy=Math.min(sx,sy);
+        const end=g.dataset.anchor==='1' ? y-h/2+sy*b.height/2 : bottom;
+        top=end-sy*b.height;
+        shape.setAttribute('transform',`translate(${x} ${end}) scale(${sx} ${sy}) translate(${-b.x-b.width/2} ${-b.y-b.height})`);
+        if (shape.localName==='path') {
+          shape.setAttribute('vector-effect','non-scaling-stroke');
+          shape.setAttribute('stroke-width','2');
+        }
+      }
+    } catch (_) {}
+    fitted.set(g,top); return top;
+  }
+  nodes.forEach(fit);
+}
 const ezPut = el => {
   Object.assign(ezQ, ezAt(ezQ.g)); el.style.maxHeight = el === ezP ? Math.min(420, innerHeight - 16) + 'px' : '';
-  document.body.appendChild(el); const w = el.offsetWidth, h = el.offsetHeight, W = innerWidth, H = innerHeight, far = ezTouch && el === ezB, gap = far ? 64 : 8, up = ezQ.t - h - gap, side = el === ezP && W >= 900 && ezQ.rr + w + 24 < W;
+  document.body.appendChild(el); if (el === ezP) ezFit(el); const w = el.offsetWidth, h = el.offsetHeight, W = innerWidth, H = innerHeight, far = ezTouch && el === ezB, gap = far ? 64 : 8, up = ezQ.t - h - gap, side = el === ezP && W >= 900 && ezQ.rr + w + 24 < W;
   let x = ezQ.r - w / 2, y = ezQ.b + gap;
   if (side) { x = ezQ.rr + 12; y = Math.min(ezQ.t, H * .8 - h); }
   else if (y + h > (el === ezP ? H * .75 : H - 8)) y = up >= 8 ? up : y + h <= H - 8 ? y : far ? H * .8 : (H - h) / 2;
@@ -2305,7 +3084,8 @@ async function ezGo() {
     const lewd = EZ_LEWD.test(q.x), kid = ezKid(q.x, q.box.innerText + q.x, all + q.x, S?.c === c ? noteSec('인물') : ''); if (lewd && kid) return show(ezHtml({ adult: true, minor: true, why: kid }));
     const o = jparse(await askMemo(EZ_SYS, (S?.c === c && noteSec('인물') ? '[인물]\n' + noteSec('인물').slice(0, 1200) + '\n\n' : '') + '[앞 내용]\n' + ctx + '\n\n[고른 글]\n' + q.x, { what: '쉬운 말로', ms: 90e3, ...ezModel() }));
     if (!o) throw new Error('풀이를 못 읽었어요 · 다시 눌러 주세요');
-    if (lewd) o.adult = true; if (o.adult && kid) { o.minor = true; o.why = kid; }
+    if (lewd) o.adult = true;
+    if (kid) { o.minor = true; o.why = kid; }
     show(ezHtml(ezFix(o, q.x)));
   } catch (e) { show(`<p>${esc(e.message || '못 읽었어요')}</p>`); }
 }
