@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.411
+// @version      0.3.412
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.411', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.412', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1623,7 +1623,7 @@ css.textContent = `
 #jd-pop .dbars{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px;height:52px;align-items:end;margin-top:8px}#jd-pop .dbars i{background:#D9D4E3;border-radius:2px;cursor:pointer}#jd-pop .dbars i.top{background:#E5675A}#jd-pop .dbars i.sel{background:#221E2E}
 #jd-pop .ft button.wide{display:flex;justify-content:space-between;padding:11px 15px;text-align:left}
 #jd-pop .drow .wd{display:flex;flex-wrap:wrap;gap:4px;align-items:center;white-space:normal}#jd-pop .drow .wd b{flex:0 0 100%}#jd-pop .drow .wd .pl{font-size:11px;padding:2px 7px;white-space:nowrap}#jd-pop .dseg.two{grid-template-columns:auto auto;justify-content:flex-start;gap:18px;margin:0 0 12px}#jd-pop .mc,#jd-pop .mc.cur{border:0;border-top:1px solid #F1EEF6;border-radius:0;padding:13px 2px;margin:0}#jd-pop .mc:first-of-type{border-top:0}#jd-pop .jcard.dday{border:0;padding:0;background:none;min-height:min(540px,60vh)}#jd-pop .dsum{border:1px solid color-mix(in srgb,var(--c) 22%,#fff);border-radius:13px;padding:14px 15px}#jd-pop .dsum .big{font-size:17px;letter-spacing:-.3px}#jd-pop .tiles{gap:0;border-bottom:1px solid #F1EEF6;padding:4px 0 12px}#jd-pop .tile{border:0;border-radius:0;padding:0 12px;border-left:1px solid #F1EEF6}#jd-pop .tile:first-child{border-left:0;padding-left:2px}#jd-pop .tile b{font-size:17px}#jd-pop .dseg{grid-template-columns:repeat(6,auto);justify-content:space-between;margin-top:6px}#jd-pop .dseg button{padding:9px 2px}#jd-pop .nb{border-radius:8px}#jd-pop .drow{border-top-color:#F1EEF6}
-#jd-ezb,#jd-ez{position:fixed;z-index:2147483644;box-sizing:border-box;font:400 14px/1.6 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all}#jd-ezb{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:#fff;color:#6B5BD6;cursor:pointer;box-shadow:0 3px 10px rgba(34,30,46,.18),0 0 0 1px rgba(34,30,46,.06)}#jd-ezb::after{content:"";position:absolute;inset:-9px}#jd-ez{width:min(264px,calc(100vw - 32px));overflow:auto;scrollbar-width:none;padding:14px 16px 12px;border-radius:22px;background:#fff;color:#221E2E;box-shadow:0 14px 44px rgba(34,30,46,.24),0 0 0 1px rgba(34,30,46,.06)}#jd-ez h3{margin:0 24px 0 0;font-size:13px;line-height:1.6;font-weight:700;color:#221E2E}#jd-ez mark{background:linear-gradient(transparent 45%,#FFE9A8 45%);color:inherit;padding:0 2px}#jd-ez .x{all:unset;position:absolute;right:2px;top:2px;width:44px;height:44px;text-align:center;color:#A49DB3;font-size:18px;cursor:pointer}#jd-ez .x:focus-visible,#jd-ezb:focus-visible{outline:2px solid #221E2E;outline-offset:-4px}#jd-ez svg{display:block;width:100%;height:164px;background:#fff;box-shadow:inset 0 0 0 1px #EEEAF6;border-radius:14px;padding:6px;box-sizing:border-box;margin:8px 0 2px}#jd-ez p{margin:8px 0 0;color:#6F6981}#jd-ez .x+p{margin:0 28px 0 0}#jd-ez p b{display:block;font-size:13.5px;color:#221E2E}#jd-ez summary{list-style:none;min-height:44px;line-height:44px;margin-bottom:-8px;font-weight:700;color:#6B5BD6;cursor:pointer}#jd-ez summary::-webkit-details-marker{display:none}#jd-ez ul{margin:0;padding:6px 0 4px;list-style:none;display:grid;gap:5px;color:#6F6981}#jd-ez li b{color:#221E2E;margin-right:6px}#jd-ez small{display:block;margin-top:8px;font-size:11px;color:#8C869C}
+#jd-ezb,#jd-ez{position:fixed;z-index:2147483644;box-sizing:border-box;font:400 14px/1.6 "Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:-.01em;word-break:keep-all}#jd-ezb{display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:#fff;color:#6B5BD6;cursor:pointer;box-shadow:0 3px 10px rgba(34,30,46,.18),0 0 0 1px rgba(34,30,46,.06)}#jd-ezb::after{content:"";position:absolute;inset:-9px}#jd-ez{width:min(264px,calc(100vw - 32px));overflow:auto;scrollbar-width:none;padding:14px 16px 12px;border-radius:22px;background:#fff;color:#221E2E;box-shadow:0 14px 44px rgba(34,30,46,.24),0 0 0 1px rgba(34,30,46,.06)}#jd-ez h3{margin:0 24px 0 0;font-size:13px;line-height:1.6;font-weight:700;color:#221E2E}#jd-ez mark{background:linear-gradient(transparent 45%,#FFE9A8 45%);color:inherit;padding:0 2px}#jd-ez .x{all:unset;position:absolute;right:2px;top:2px;width:44px;height:44px;text-align:center;color:#A49DB3;font-size:18px;cursor:pointer}#jd-ez .x:focus-visible,#jd-ezb:focus-visible{outline:2px solid #221E2E;outline-offset:-4px}#jd-ez svg{display:block;width:100%;height:164px;background:#fff;box-shadow:inset 0 0 0 1px #EEEAF6;border-radius:14px;padding:6px;box-sizing:border-box;margin:8px 0 2px}#jd-ez p{margin:8px 0 0;color:#6F6981}#jd-ez .x+p{margin:0 28px 0 0}#jd-ez .st{display:flex;gap:8px;margin:10px -16px 0;padding:0 16px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:16px}#jd-ez .st p{flex:0 0 138px;margin:0;padding:10px 12px;border-radius:14px;background:#F6F3FB;font-size:13px;scroll-snap-align:start}#jd-ez p b{display:block;font-size:13.5px;color:#221E2E}#jd-ez summary{list-style:none;min-height:44px;line-height:44px;margin-bottom:-8px;font-weight:700;color:#6B5BD6;cursor:pointer}#jd-ez summary::-webkit-details-marker{display:none}#jd-ez ul{margin:0;padding:6px 0 4px;list-style:none;display:grid;gap:5px;color:#6F6981}#jd-ez li b{color:#221E2E;margin-right:6px}#jd-ez small{display:block;margin-top:8px;font-size:11px;color:#8C869C}
 `;
 (document.head || document.documentElement).appendChild(css);
 
@@ -2135,7 +2135,7 @@ function render() {
 }
 
 const EZ_SYS = `[조아닥] 롤플 독자가 [고른 글]이 이해 안 돼서 묻는다. 이야기를 잇지 말고 쉽게 풀기만. Draw and explain ONLY what [고른 글] says; use [앞 내용] only for who is who and the posture they are already in. A 4-year-old must understand the picture at a glance. All text values in easy Korean (해요체).
-- adult: true only if [고른 글] itself describes sexual acts, undressing or groping. Hugs, sleeping side by side, hand holding, forehead touch, cheek or forehead kiss = false. If true: acts [], fig null, say [], pos only says where people are, plainly.
+- adult: true only if [고른 글] itself describes sexual acts, undressing or groping. Hugs, sleeping side by side, hand holding, forehead touch, cheek or forehead kiss = false. If true: acts [], fig null, say []. Without graphic words, pos says per person which side they are on (above, behind, facing), their pose (arms, legs, what holds or ties them) and mood; mean explains each object and unfamiliar pose word: what it looks like and how it was used here, plus "e": one emoji if it is an ordinary object; plain is always filled: 2-4 short steps in order joined by " → ", saying who did what and why the mood changed.
 - minor: true only if someone in [고른 글] is stated to be underage or a middle/high school student. If adult is also true, leave everything else empty.
 5 steps:
 1. READ [고른 글] to the end. Find out who "그", "녀석" is.
@@ -2148,11 +2148,22 @@ const EZ_SYS = `[조아닥] 롤플 독자가 [고른 글]이 이해 안 돼서 �
    Head to hip 70, arm 50, leg 50. Standing: head y 82, hip y 151, feet y 200. On a seat: hip y 168, feet 35 in front. On the floor: hip y 192. Lying: head and hip same y, 70 apart. Walking: feet 45 apart. Running: feet 70 apart, head 20 ahead. Aiming, pointing: that hand 45 away at y 105. Other poses: where the body really would be. Leaning: head 15-25 closer to the other. Touching people 30-45 apart, others 90+. kid true = baby or small child, 0.6 size; an adult called "작은 몸" is full size.
    Each hand: [x,y], or "name.head|hair|forehead|cheek|lips|chin|neck|shoulder|chest|back|waist|arm|hand|leg|knee|foot" when touching or holding someone, or "self.part", or "" if it does nothing. Every touch in acts is a hand here.
    things (every non-person entry of see, count them, max 6, most important first): {"n":"same name","c":"#hex color","d":"SVG path in a 40x40 box, a simple doodle a 5-year-old would draw, closed outline first, 1-3 subpaths, under 200 letters; empty for animals, vehicles, furniture","at":[x,y] or "name.part","w":0,"h":0}. Furniture: at = center, w and h = its size. Animals: real size, a person is 130 (cat 45, dog 60, horse 130). Places: w 80-120. A rider's hip is on the back. Fire goes where it burns or hits.
-- one: the situation in about 15 Korean letters. plain: one sentence, only if one is not enough. mean: 0-2 confusing words or metaphors {"q":"글 그대로 짧게","a":"진짜 뜻 한 문장"}. odd: one line if the text contradicts itself.
+- one: the situation in about 15 Korean letters. plain: one sentence, only if one is not enough. mean: 0-2 (adult 0-4) confusing words or metaphors {"q":"글 그대로 짧게","a":"진짜 뜻 한 문장"}. odd: one line if the text contradicts itself.
 - pos: per person {"n":"이름","t":"자세와 하는 일"}
 - say: 3 different directions the user's character could answer {"k":"두세 글자","t":"열 글자 안팎"}, no lines of dialogue.
 JSON only, in this order: {"adult":false,"minor":false,"see":[],"acts":[],"pos":[],"fig":{"people":[],"things":[]},"one":"","plain":"","mean":[],"odd":"","say":[]}`;
-const EZ_LEWD = /성기(?![사능])|음경|귀두|정액|애액|유두|음부|클리토리스|오르가[즘슴]|애무/, EZ_KID = /미성년|초등|중학|고등학|(?<![가-힣])[중고][1-3](?!\d)|[여남]고생|[중고]딩|열\s*(?:[한두세네]|다섯|여섯|일곱|여덟)\s*살|(?<!대학교?\s*)[1-3]\s*학년|(?<!\d)1[0-8]\s*[살세](?![가-힣]*기)|(?<!대학)원생/;
+const EZ_LEWD = /성기(?![사능])|음경|귀두|정액|애액|유두|음부|클리토리스|오르가[즘슴]|애무/, EZ_KID = /미성년|초등|중학|고등학|(?<![가-힣])[중고][1-3](?!\d)|[여남][중고]생|고교생|[초중고]딩|(?<![가-힣])초[1-6](?!\d)|열\s*(?:[한두세네]|다섯|여섯|일곱|여덟)\s*살|(?<!\d)1[0-8]\s*[살세](?![가-힣]*기)/, EZ_GRADE = /(?<!대학교?\s*)[1-3]\s*학년/;
+function ezKid(sel, near, all, note) {
+  const ps = note.split(/(?=【)/).map(b => [(b.match(/^【([^】]+)】/) || [])[1]?.trim(), b]).filter(p => p[0]), has = (t, p) => t.includes(p[0]) || /^[가-힣]{3}$/.test(p[0]) && t.includes(p[0].slice(1)), inn = t => ps.filter(p => has(t, p));
+  const id = p => p[1].split('\n').filter((l, i) => !i || /^\s*-?\s*(?:프로필|나이)/.test(l)).join('\n'), tot = p => /유치원생|(?<!\d)[1-9]\s*[살세](?![가-힣])/.test(id(p));
+  let L = inn(sel), t; if (L.length > 1) t = sel + '\n' + (all + '\n' + L.map(p => p[1]).join('\n')).split(/[\n.!?]+/).filter(x => (L.some(p => has(x, p)) || L.some(p => p[1].includes(x))) && !(/아들|딸|조카|아이|애들|자녀/.test(x) && !/1[0-8]\s*[살세]|미성년/.test(x))).join('\n');
+  else { L = inn(near); if (L.length < 2) L = inn(all); t = all + (L.length > 1 ? L.map(p => p[1]).join('') : note); if (/유치원/.test(near)) return '아이가 나오는 글이라 멈췄어요'; }
+  if (EZ_KID.test(t + '\n' + L.map(id).join('\n')) || /유치원생/.test(sel)) return '이 장면은 풀이하지 않아요';
+  if ((L.length > 1 ? L : ps).some(tot)) return '아이가 나오는 글이라 멈췄어요';
+  if (!EZ_GRADE.test(t)) return '';
+  const no = L.filter(p => !/(?<!\d)(?:19|[2-9]\d)\s*[살세]|스무\s*살|성인|대학생/.test(id(p))).map(p => p[0]);
+  return L.length > 1 && !no.length ? '' : (no.length ? no.slice(0, 3).join('·') + ' 나이를 몰라서' : '나이를 몰라서') + ' 멈췄어요 · 조아메모리 인물 칸에 나이가 있으면 보고 풀어요';
+}
 const EZ_PART = [[/발목|발등/, 'foot'], [/손목|팔목/, 'arm'], [/손/, 'hand'], [/입/, 'lips'], [/이마/, 'forehead'], [/뺨|볼/, 'cheek'], [/머리(?!맡)|정수리/, 'hair'], [/눈/, 'forehead'], [/턱/, 'chin'], [/앞섶|옷깃|멱살/, 'chest'], [/옆구리/, 'waist'], [/귀/, 'ear'], [/목/, 'neck'], [/어깨/, 'shoulder'], [/가슴|품/, 'chest'], [/등/, 'back'], [/허리/, 'waist'], [/팔|소매/, 'arm'], [/무릎/, 'knee'], [/(?<!기)다리/, 'leg'], [/발/, 'foot']];
 const EZ_TOUCH = /신[겨긴]|감[쌌싼]|댔|만[졌진]|올렸|눌[러렀]|당[겨겼]|쥔|문[지질]|주물|걸[었고]|잡|쥐|기[대댄]|맞[대댄닿]|묻|비[비볐]|스[치쳤]|얹|올리|올려|올라|짚|감싸|안[았고은아으]|쓰다듬|쓸|만지|닿|대[었고]|두드|토닥|어루|주무|닦|감[았고]|누르|당기|끌|받[쳐치]|넘기|넘겼|붙[들잡]/;
 const EZ_DRAGON = 'M9 9L8 3L13 8Q19 9 19 17Q23 20 28 20Q34 20 36 25Q39 23 39 15Q43 28 34 33L35 39L30 39L29 34L22 34L22 39L17 39L16 32Q11 28 11 20Q5 22 1 18Q1 12 9 9ZM21 20L18 5L25 11L29 3L31 12L37 9L30 20ZM7 13h.1';
@@ -2243,10 +2254,12 @@ function ezFix(o, x) {
   }
   return o;
 }
+const EZ_OBJ = /[🪢🔗🪑🛏🛋🕯🧣👔🪞🚪🎀🧊🪶🔑🔒🔔📱🍷🧥🧤]|⛓/u;
 function ezHtml(o) {
-  if (o.minor && o.adult) return '<p>이 장면은 풀이하지 않아요</p>';
-  const T = v => esc(String(v ?? '').slice(0, 160)), A = v => (Array.isArray(v) ? v : []).filter(Boolean), svg = o.adult ? '' : ezFig(o.fig), say = o.adult ? [] : A(o.say).slice(0, 3);
-  const h = `${o.one ? `<h3><mark>${T(o.one)}</mark></h3>` : ''}${svg || A(o.pos).slice(0, 3).map(x => `<p><b>${T(x.n)}</b>${T(x.t)}</p>`).join('')}${o.plain ? `<p>${T(o.plain)}</p>` : ''}${A(o.mean).slice(0, 2).map(x => `<p><b>“${T(x.q)}”</b>${T(x.a)}</p>`).join('')}${o.odd ? `<p><b>글이 좀 이상해요</b>${T(o.odd)}</p>` : ''}${say.length ? `<details><summary>뭐라고 답하지?</summary><ul>${say.map(x => `<li><b>${T(x.k)}</b>${T(x.t)}</li>`).join('')}</ul></details>` : ''}`; return h ? h + '<small>' + (o.adult ? '수위 장면은 그림 없이 글로만 풀어요<br>' : '') + 'AI 풀이라 틀릴 수 있어요</small>' : '<p>풀이할 게 없어요</p>';
+  if (o.minor && o.adult) return `<p>${esc(o.why || '이 장면은 풀이하지 않아요')}</p>`;
+  const T = v => esc(String(v ?? '').slice(0, 160)), A = v => (Array.isArray(v) ? v : []).filter(Boolean), svg = o.adult ? '' : ezFig(o.fig), say = o.adult ? [] : A(o.say).slice(0, 3), step = o.adult ? String(o.plain ?? '').split('→').map(x => x.trim()).filter(Boolean).slice(0, 5) : [];
+  const mean = A(o.mean).slice(0, o.adult ? 4 : 2).map(x => `<p><b>${o.adult ? (String(x.e ?? '').match(EZ_OBJ) || [''])[0] : ''}“${T(x.q)}”</b>${T(x.a)}</p>`).join('');
+  const h = `${o.one ? `<h3><mark>${T(o.one)}</mark></h3>` : ''}${svg || A(o.pos).slice(0, 3).map(x => `<p><b>${T(x.n)}</b>${T(x.t)}</p>`).join('')}${step.length > 1 ? `<div class="st" tabindex="0" role="group" aria-label="있었던 일 순서">${step.map((x, i) => `<p><b>${i + 1}${i < step.length - 1 ? ' →' : ''}</b>${T(x)}</p>`).join('')}</div>` : o.plain ? `<p>${T(o.plain)}</p>` : ''}${o.adult && mean ? `<div class="st" tabindex="0" role="group" aria-label="낯선 말 뜻">${mean}</div>` : mean}${o.odd ? `<p><b>글이 좀 이상해요</b>${T(o.odd)}</p>` : ''}${say.length ? `<details><summary>뭐라고 답하지?</summary><ul>${say.map(x => `<li><b>${T(x.k)}</b>${T(x.t)}</li>`).join('')}</ul></details>` : ''}`; return h ? h + '<small>' + (o.adult ? '수위 장면은 그림 없이 글로만 풀어요<br>' : '') + 'AI 풀이라 틀릴 수 있어요</small>' : '<p>풀이할 게 없어요</p>';
 }
 const ezModels = () => Object.keys(PROVS).filter(p => p !== 'sub' && keyNow0(p) && !(p === 'gemini' && /^AQ\./.test(keyNow0(p))) && (p !== 'firebase' || String(LS.get('fproj', '')).trim())).flatMap(p => (PROV_MODELS[p] || OWN_MODELS).filter(m => /haiku|sonnet|3\.5-flash-lite|3\.8-flash|5-mini/.test(m[0])).map(m => [p + '|' + m[0], PROVS[p][0] + ' · ' + m[1].split(' · ')[0] + (/haiku|lite|mini/.test(m[0]) ? ' · 추천' : '')]));
 const ezModel = () => { const v = LS.get('ezModel', ''); if (!v || !ezModels().some(m => m[0] === v)) return {}; const i = v.indexOf('|'); return { pv: v.slice(0, i), m: v.slice(i + 1) }; };
@@ -2280,10 +2293,10 @@ async function ezGo() {
     let i = at(); if (i < 0) { await analyze().catch(() => {}); i = at(); }
     const rs = i < 0 ? [] : S.rs.slice(Math.max(0, i - 2), i + 1), all = rs.map(r => (r.u || '') + '\n' + (r.b || '')).join('\n') + q.box.innerText, bf = document.createRange(); bf.selectNodeContents(q.box); if (q.box.contains(q.g.startContainer)) bf.setEnd(q.g.startContainer, q.g.startOffset);
     const ctx = [...rs.slice(0, -1).map(r => (r.u ? '유저: ' + r.u.slice(-300) + '\n' : '') + '답: ' + String(r.b || '').slice(-700)), rs.length && rs[rs.length - 1].u ? '유저: ' + rs[rs.length - 1].u.slice(-400) : '', bf.toString().slice(-1800)].filter(Boolean).join('\n\n');
-    const lewd = EZ_LEWD.test(q.x); if (lewd && EZ_KID.test(all + q.x + (S?.c === c ? noteSec('인물') : ''))) return show(ezHtml({ adult: true, minor: true }));
+    const lewd = EZ_LEWD.test(q.x), kid = ezKid(q.x, q.box.innerText + q.x, all + q.x, S?.c === c ? noteSec('인물') : ''); if (lewd && kid) return show(ezHtml({ adult: true, minor: true, why: kid }));
     const o = jparse(await askMemo(EZ_SYS, (S?.c === c && noteSec('인물') ? '[인물]\n' + noteSec('인물').slice(0, 1200) + '\n\n' : '') + '[앞 내용]\n' + ctx + '\n\n[고른 글]\n' + q.x, { what: '쉬운 말로', ms: 90e3, ...ezModel() }));
     if (!o) throw new Error('풀이를 못 읽었어요 · 다시 눌러 주세요');
-    if (lewd) o.adult = true; if (o.adult && EZ_KID.test(all + q.x + (S?.c === c ? noteSec('인물') : ''))) o.minor = true;
+    if (lewd) o.adult = true; if (o.adult && kid) { o.minor = true; o.why = kid; }
     show(ezHtml(ezFix(o, q.x)));
   } catch (e) { show(`<p>${esc(e.message || '못 읽었어요')}</p>`); }
 }
