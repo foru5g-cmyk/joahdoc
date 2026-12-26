@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.421
+// @version      0.3.422
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.421', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.422', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -127,6 +127,7 @@ const unQ = t => String(t).replace(/["“「『][^"”」』\n]*["”」』]/g, 
 const engIn = t => String(t).replace(/```[\s\S]*?```/g, '').split('\n').some(l => { const u = unQ(l).replace(/[(（][^)）\n]*[)）]/g, ' '), k = (u.match(/[가-힣]+/g) || []).length, e = (u.match(/[A-Za-z]+/g) || []).length; return k > e && /[가-힣]\s?[a-z]{3,}(?![A-Za-z])|(?<![A-Za-z])[a-z]{3,}\s?(?:으로|로|를|을|에서|에|이|가|은|는|의|와|과|도|만|까지)?\s?[가-힣]/.test(u); });
 const hanjaOk = t => String(t).replace(/[(（][一-鿿\s·,]+[)）]/g, '').replace(/[ヽノ٩]?[(（](?=[^)）\n]*[^\s\w,.!?~…·)）(（一-鿿぀-ヿЀ-ӿ฀-๿؀-ۿ])[^)）\n가-힣]{1,16}[)）][ノヽツﾉ۶]?/g, '').replace(/・/g, '').replace(/(?<=[가-힣])ー/g, '').replace(/[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]/g, '');
 const foreignIn = t => { t = hanjaOk(t); return RE_MIX.test(t) || RE_RUN.test(unQ(t)); };
+const GLUE = '぀-ヿЀ-ӿ฀-๿؀-ۿ', RE_GLUE = new RegExp(`[가-힣][${GLUE}]{2,}|[${GLUE}]{2,}[가-힣]`), glueIn = t => RE_GLUE.test(hanjaOk(t));
 const RE_FOREIGN = new RegExp(`[가-힣][${FX}]|[${FX}][가-힣]|[${FX}]{2,}`);
 const RE_SAGEUK = /[一-鿿]{2}|전하|마마|대군|저하|나으리|대감|소인|소녀|하옵|이옵|사옵|아뢰|윤허|분부|폐하|황제|황태자|황녀|황후|공작|공녀|영애|영식|백작|후작|각하|영지|기사단|무림|강호|대협|소협|사형|사저|문파|내공|검기/;
 const RE_HAO = /(?:하오|이오|보소|하소|오소|마소|구먼|그려|했소|였소|있소|없소|겠소|하시오|주시오|마시오|구려|하게나|하시게|느니라|하노라|이로다)[.!?…~]*$/;
@@ -182,7 +183,7 @@ function baseOf(rs) {
   const rate = f => rs.filter(f).length / rs.length;
   return {
     사건: rate(r => r.ss.some(s => RE_EVENT.test(s))), 음침: rate(r => r.ss.some(s => RE_GLOOM.test(s))),
-    어미: rate(r => haoIn(r.b)), 사극: rate(r => RE_SAGEUK.test(r.b)), 외국어: rate(r => foreignIn(r.b)), 외국어상자: rate(r => r.bl.some(foreignIn)), 영단어: rate(r => engIn(r.b)), 질문: rate(r => endsQ(r.ss[r.ss.length - 1] || '')),
+    어미: rate(r => haoIn(r.b)), 사극: rate(r => RE_SAGEUK.test(r.b)), 외국어: rate(r => foreignIn(r.b)), 붙은글자: rate(r => glueIn(r.b)), 외국어상자: rate(r => r.bl.some(foreignIn)), 영단어: rate(r => engIn(r.b)), 질문: rate(r => endsQ(r.ss[r.ss.length - 1] || '')),
     시점: rs.reduce((a, r) => a + fpN(r.b), 0) / rs.length, 시점max: Math.max(0, ...rs.map(r => fpN(r.b))),
     ital: rate(r => hasItal(r)), trans: rate(r => hasTrans(r)), eng: rs.reduce((a, r) => a + engRate(r.b), 0) / rs.length, emo: rate(r => EMO_RE.test(r.b)), inner: rate(r => INNER_RE.test(narr(r.b))), hud: rate(r => boxLines(clean(r.raw || r.b)).length >= 2), body: rate(r => bodyN(r) >= 6 && !SEX_RE.test(String(r.b))),
     nlen: rs.reduce((a, r) => a + narr(r.b).replace(/\s/g, '').length, 0) / rs.length,
@@ -239,7 +240,7 @@ function judge(r, prev, prev2, base, all, near = [], k0 = [], past = [], early) 
   if (prev) { const ln = s => s.length > 8 && !/^\s*(?:\[|💡|【)/u.test(s), a = new Set(prev.ss.filter(ln)), b = r.ss.filter(ln); if (b.length >= 3 && b.filter(s => a.has(s)).length / b.length >= 0.45) out.push('반복'); }
   if ((stuckPhrase(r, near) || gestRep(r, near).length || frameRep(r, near, past)) && !out.includes('고착')) out.push('고착');
   if (base && ((base.외국어 < 0.1 && foreignIn(r.b)) || (base.외국어상자 < 0.1 && r.bl.some(foreignIn)) || (base.영단어 < 0.1 && engIn(r.b)))) out.push('외국어');
-  if (dupWord(r.b) && !out.includes('외국어')) out.push('외국어');
+  if ((all && all.붙은글자 < 0.2 && glueIn(r.b) || dupWord(r.b)) && !out.includes('외국어')) out.push('외국어');
   if (typoWord(r.b, r.u)) out.push('오타');
   if (fragRun(narr(r.b)) && (early ?? (past.length >= 15 ? fragN(past) : 9)) < 2) out.push('문체');
   if (truncEnd(r.b)) out.push('끊김');
@@ -1841,7 +1842,7 @@ function dxHtml() { let dft = null;
   const rx = currentRx(), eff = rx.text && R.rxAt ? effectText() : '', effBad = /다시 걸린/.test(eff);
   const nums = shareNums();
   return `<div class="hero" style="--hb:${tone[0]};--rc:${tone[1]};--rb:${tone[2]};--p:${bad5 * 20}"><div class="top"><span>최근 5턴 진단</span><span>${d && fresh ? esc(d.turn) + ' AI 진단' : ''}</span></div><div class="ring"><span>${bad5}<i>/ 5</i></span></div><div class="t"><b>${title}</b>${d && fresh && Array.isArray(d.why) ? tipHtml(d.why) : ''}
-<small>${fromR ? `${esc(turnOf(fromR))} 답부터 굳었어요 · <button class="lnk" data-a="goto" data-v="${fromR.id}">그 답 보기</button>` : (warm ? `${peerProf().length ? `새 방이라 랙시들 방 모습을 기준으로 5턴부터 봐요` : `처음 ${WARM}턴은 버릇을 안 봐요`} · 지금 ${rs.length}턴` : `최근 5턴 중 ${bad5}턴에 버릇`)}</small></div><div class="foot">${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join('')}</div>` : ''}${checkHtml(d && fresh ? d : null)}</div></div>${aiErr ? `<p class="small" style="margin:8px 2px 0;color:#D2546E">마지막 AI 진단이 안 됐어요 · ${esc(aiErr.t)} · ${new Date(aiErr.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} · 위 글은 그 전 진단이에요</p>` : ''}${fixListHtml(d && fresh ? d : null)}${diffNote(d && fresh ? d : null)}
+<small>${fromR ? `${rs.slice(rs.indexOf(fromR)).some(r => r.cats.length) ? `${esc(turnOf(fromR))} 답부터 굳었어요` : '아직 확실하지 않아 지켜보는 중이에요 · 더 되풀이되면 처방에 넣어요'} · <button class="lnk" data-a="goto" data-v="${fromR.id}">그 답 보기</button>` : (warm ? `${peerProf().length ? `새 방이라 랙시들 방 모습을 기준으로 5턴부터 봐요` : `처음 ${WARM}턴은 버릇을 안 봐요`} · 지금 ${rs.length}턴` : `최근 5턴 중 ${bad5}턴에 버릇`)}</small></div><div class="foot">${kinds.length ? `<div class="pls">${kinds.slice(0, 4).map(k => pill(k)).join('')}</div>` : ''}${checkHtml(d && fresh ? d : null)}</div></div>${aiErr ? `<p class="small" style="margin:8px 2px 0;color:#D2546E">마지막 AI 진단이 안 됐어요 · ${esc(aiErr.t)} · ${new Date(aiErr.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} · 위 글은 그 전 진단이에요</p>` : ''}${fixListHtml(d && fresh ? d : null)}${diffNote(d && fresh ? d : null)}
 <div class="jcard auto"><div class="jrow"><div class="t"><span class="kick">AUTO CARE</span><b>자동 관리</b><small>확실히 틀린 것만 알아서 고쳐요. 애매한 건 먼저 물어봐요</small></div><button class="sw${rxOn ? ' on' : ''}" data-a="auto" role="switch" aria-checked="${rxOn}" aria-label="자동 관리"></button></div></div>
 <div class="h"><i class="no">01</i>최근 ${strip.length}턴<span class="r">${aiBusy ? 'AI가 보는 중…' : canAI() ? '<button class="lnk" data-a="dxnow">지금 AI 진단</button>' : '<button class="lnk" data-a="tab" data-v="set">AI 진단 켜기</button>'}</span></div>
 <div class="strip" style="--n:${strip.length}">${strip.map((r, j) => `<div class="cell${off + j === src ? ' src' : ''}${R.marks[r.id] ? ' mk' : ''}" style="${r.cats.length ? 'background:' + (strip.slice(Math.max(0, j - 2), j).some(p => p.cats.some(k => r.cats.includes(k))) ? '#F4A9BE' : '#F9D4B4') : ''}" title="${esc(turnOf(r) + ' ' + r.cats.map(k => CATS[k]).join(', '))}"></div>`).join('')}</div>
