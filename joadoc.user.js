@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.410
+// @version      0.3.411
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.410', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.411', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -2254,12 +2254,13 @@ const ezB = document.createElement('button'), ezP = document.createElement('div'
 ezB.id = 'jd-ezb'; ezB.type = 'button'; ezB.setAttribute('aria-label', '쉬운 말로'); ezB.innerHTML = '<svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>';
 ezP.id = 'jd-ez'; ezP.setAttribute('role', 'dialog'); ezP.setAttribute('aria-label', '쉬운 말로');
 const ezAt = g => { const l = [...g.getClientRects()].filter(r => r.width).pop(), a = g.getBoundingClientRect(); return l && { r: l.right, b: l.bottom, t: a.top, rr: a.right }; };
+const ezTouch = matchMedia('(pointer:coarse)').matches;
 const ezPut = el => {
   Object.assign(ezQ, ezAt(ezQ.g)); el.style.maxHeight = el === ezP ? Math.min(420, innerHeight - 16) + 'px' : '';
-  document.body.appendChild(el); const w = el.offsetWidth, h = el.offsetHeight, W = innerWidth, H = innerHeight, up = ezQ.t - h - 8, side = el === ezP && W >= 900 && ezQ.rr + w + 24 < W;
-  let x = ezQ.r - w / 2, y = ezQ.b + 8;
+  document.body.appendChild(el); const w = el.offsetWidth, h = el.offsetHeight, W = innerWidth, H = innerHeight, far = ezTouch && el === ezB, gap = far ? 64 : 8, up = ezQ.t - h - gap, side = el === ezP && W >= 900 && ezQ.rr + w + 24 < W;
+  let x = ezQ.r - w / 2, y = ezQ.b + gap;
   if (side) { x = ezQ.rr + 12; y = Math.min(ezQ.t, H * .8 - h); }
-  else if (y + h > (el === ezP ? H * .75 : H - 8)) y = up >= 8 ? up : y + h <= H - 8 ? y : (H - h) / 2;
+  else if (y + h > (el === ezP ? H * .75 : H - 8)) y = up >= 8 ? up : y + h <= H - 8 ? y : far ? H * .8 : (H - h) / 2;
   el.style.left = Math.max(12, Math.min(x, W - w - 12)) + 'px'; el.style.top = Math.max(8, Math.min(y, H - h - 8)) + 'px';
 };
 function ezSee() {
@@ -2270,7 +2271,7 @@ function ezSee() {
 }
 const ezLater = () => { if (!ezArm && !LS.get('ezAll', false)) return; clearTimeout(ezT); ezT = setTimeout(ezSee, 350); };
 async function ezGo() {
-  const q = ezQ, c = chatId(); ezB.remove(); ezArm = false;
+  const q = ezQ, c = chatId(); ezB.remove(); ezArm = false; if (ezTouch) getSelection().removeAllRanges();
   const show = h => { if (ezQ !== q || chatId() !== c) return; ezP.innerHTML = '<button class="x" type="button" aria-label="닫기">×</button>' + h; ezPut(ezP); };
   if (!canAI()) return show('<p>조아닥 설정에서 AI 키를 넣으면 쓸 수 있어요</p>');
   show('<p>읽는 중…</p>');
