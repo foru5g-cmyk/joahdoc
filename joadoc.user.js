@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.423
+// @version      0.3.424
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.423', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.424', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -622,9 +622,17 @@ const PROV_MODELS = { claude: [['claude-haiku-5-5', 'Haiku 5.5'], ['claude-sonne
 const provNow = () => { const v = LS.get('prov', ''); if (PROVS[v]) return v; return /^AQ\./.test(String(LS.get('key', '')).trim()) ? 'vertex' : 'gemini'; };
 const keyNow0 = (pv = provNow()) => { if (pv === 'sub') return 'sub'; return String(LS.get(PROVS[pv][1], '') || (pv === 'vertex' && /^AQ\./.test(String(LS.get('key', ''))) ? LS.get('key', '') : '')).trim(); };
 const keyNow = () => { const k = keyNow0(); return provNow() === 'firebase' && !String(LS.get('fproj', '')).trim() ? '' : k; };
-const modelsNow = () => PROV_MODELS[provNow()] || OWN_MODELS;
+let jmM = LS.get('jmModels', null);
+const modelsOf = p => { const own = PROV_MODELS[p] || OWN_MODELS, g = PROV_MODELS[p] ? p : 'gemini', add = jmM?.v?.[g]; if (!Array.isArray(add) || p === 'or' || p === 'sub') return own;
+  const all = p === g ? jmM.all?.[g] : null, base = all?.length ? own.filter(([id]) => all.some(x => x === id || (x.startsWith(id + '-') && /^-\d{8}$/.test(x.slice(id.length))))) : own, out = [...base, ...add.filter(([id]) => !own.some(o => o[0] === id))]; return out.length ? out : own; };
+const modelsNow = () => modelsOf(provNow());
+document.addEventListener('joamemory:models', e => { let d; try { d = JSON.parse(e.detail); } catch (_) { return; }
+  const okId = x => typeof x === 'string' && /^[\w.:-]{3,80}$/.test(x), n = { v: {}, all: {} };
+  for (const g of ['gemini', 'claude', 'gpt']) { if (Array.isArray(d?.v?.[g])) n.v[g] = d.v[g].filter(x => Array.isArray(x) && okId(x[0])).slice(0, 40).map(x => [x[0], String(x[1] || x[0]).replace(/[<>&"']/g, '').slice(0, 40)]); if (Array.isArray(d?.all?.[g])) n.all[g] = d.all[g].filter(okId).slice(0, 300); else if (jmM?.all?.[g]) n.all[g] = jmM.all[g]; }
+  if (JSON.stringify(n) === JSON.stringify(jmM)) return; jmM = n; LS.set('jmModels', n); const sel = open && pop.querySelector('select[data-k="model"]'); if (sel) { const m = aiModelNow(); sel.innerHTML = modelsNow().map(([id, l]) => `<option value="${esc(id)}"${id === m ? ' selected' : ''}>${esc(l)}</option>`).join(''); } });
+const askModels = () => document.dispatchEvent(new CustomEvent('joadoc:models'));
 const OWN_MODELS = [['gemini-3.5-flash-lite', '3.5 Flash-Lite · 추천'], ['gemini-3.8-flash', '3.8 Flash'], ['gemini-3.7-flash', '3.7 Flash'], ['gemini-4-hydrogen', '4 Hydrogen'], ['gemini-helium', 'Helium']];
-const OWN_PRICE = { 'gemini-3.5-flash-lite': [0.3, 2.5], 'gemini-3.1-flash-lite': [0.25, 1.5], 'gemini-3.8-flash': Date.now() < Date.UTC(2027, 0, 1) ? [0.75, 3.75] : [1.5, 7.5], 'gemini-3.7-flash': Date.now() < Date.UTC(2027, 0, 1) ? [0.75, 3.75] : [1.5, 7.5], 'gemini-4-hydrogen': [1.5, 7.5], 'gemini-helium': [1.5, 7.5], 'gemini-4-carbon': [4, 20], 'claude-fable-5-2': [8, 40], 'claude-opus-5-5': [4, 20], 'gemini-4-neon': [3, 15], 'claude-haiku-5-5': [0.1, 0.5], 'claude-sonnet-5-5': [2, 10] };
+const OWN_PRICE = { 'gemini-3.5-flash-lite': [0.3, 2.5], 'gemini-3.1-flash-lite': [0.25, 1.5], 'gemini-3.8-flash': Date.now() < Date.UTC(2027, 0, 1) ? [0.75, 3.75] : [1.5, 7.5], 'gemini-3.7-flash': Date.now() < Date.UTC(2027, 0, 1) ? [0.75, 3.75] : [1.5, 7.5], 'gemini-4-hydrogen': [1.5, 7.5], 'gemini-helium': [1.5, 7.5], 'gemini-4-carbon': [4, 20], 'claude-fable-5-2': [8, 40], 'claude-opus-5-5': [4, 20], 'claude-opus-5-6': [4, 20], 'claude-sonnet-5-6': [2, 10], 'gemini-4-neon': [3, 15], 'claude-haiku-5-5': [0.1, 0.5], 'claude-sonnet-5-5': [2, 10] };
 const aiModelNow = () => { const ms = modelsNow(), want = LS.get('aiModel:' + provNow(), '') || LS.get('aiModel', ''); return ms.some(x => x[0] === want) ? want : ms[0][0]; };
 let fbTok = { id: '', t: '', exp: 0 };
 const askMemoM = new Map();
@@ -641,7 +649,7 @@ async function askAI0(system, input, signal, o = {}) {
   if (!key) throw new Error('설정에서 ' + who + ' 키를 넣어 주세요');
   const bad = (st, msg) => new Error(who + ' 오류 ' + st + (st === 401 || st === 403 || /api.?key|auth/i.test(msg || '') ? ' · 키가 맞지 않아요' : st === 429 ? ' · 잠시 뒤에 다시(요청이 많아요)' : msg ? ' · ' + String(msg).slice(0, 80) : ''));
   if (pv === 'claude') {
-    const fb = /^claude-(sonnet-5-5|opus-5-5|fable-5-2)$/.test(m), r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...(fb ? { 'anthropic-beta': 'server-side-fallback-2026-07-01' } : {}) },
+    const fb = /^claude-(sonnet-5-[56]|opus-5-[56]|fable-5-2)$/.test(m), r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', ...(fb ? { 'anthropic-beta': 'server-side-fallback-2026-07-01' } : {}) },
       body: JSON.stringify({ model: m, max_tokens: 32000, stream: true, output_config: { effort: 'low' }, system: [{ type: 'text', text: system + ' (답은 JSON 하나만 · 앞뒤 설명·코드블록 없이)', cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: input }], ...(fb ? { fallbacks: 'default' } : {}) }) });
     if (!r.ok) { const j = await r.json().catch(() => null); throw r.status === 529 ? new Error('Claude 서버가 바빠요 · 잠시 뒤에 다시 눌러 주세요') : /credit balance/i.test(j?.error?.message || '') ? new Error('Claude 크레딧이 없어요 · Anthropic 콘솔에서 충전해 주세요') : bad(r.status, j?.error?.message); }
     let text = '', stop = '', it = 0, ot = 0, cr = 0, cw = 0, err = '';
@@ -699,7 +707,7 @@ ${days.length ? `<div style="margin-top:8px">${days.slice(0, 7).map(x => `<detai
 }
 const isVertex = k => /^AQ./.test(String(k).trim());
 const canAI = () => !!keyNow();
-async function aiTest() {
+async function aiTest() { askModels();
   aiSt = '확인하는 중…'; if (open) render();
   try { const t = await askAI('[조아닥] 연결 확인이다. JSON 하나만: {"ok":true}', '확인'); aiSt = /"ok"\s*:\s*true/.test(t) ? '잘 돼요' : '답은 왔는데 모양이 달라요 · 그래도 쓸 수 있어요'; }
   catch (e) { aiSt = '안 돼요 · ' + (e.message || ''); }
@@ -2083,7 +2091,7 @@ function setHtml() {
   const stOk = /^잘 돼요|쓸 수 있어요/.test(aiSt);
   return `<div class="jcard" style="margin-top:0">
 <div class="tp"><b>AI 진단</b><span class="small">낱말 검사로 못 잡는 버릇까지 AI가 봐요</span></div>
-<div class="opt provs" style="margin-top:12px">${Object.entries(PROVS).filter(([k]) => k !== 'gpt' || pv === 'gpt').map(([k, [n]]) => `<button class="${pv === k ? 'on' : ''}" data-a="prov" data-v="${k}">${n}</button>`).join('')}</div>${pv === 'sub' ? '<p class="small" style="margin:10px 0 0">키 없이 조아메모리에 로그인된 ChatGPT 구독으로 진단해요 · 조아메모리 설정에서 ChatGPT 로그인 · 처음 한 번 조아메모리가 물어봐요</p>' : `<div class="h" style="margin-top:10px">${PROVS[pv][0]} 키<span class="r"><button class="lnk" data-a="joakeys">조아메모리 키 가져오기</button></span></div>
+<div class="opt provs" style="margin-top:12px">${Object.entries(PROVS).filter(([k]) => k !== 'gpt' || pv === 'gpt' || LS.get('okey', '')).map(([k, [n]]) => `<button class="${pv === k ? 'on' : ''}" data-a="prov" data-v="${k}">${n}</button>`).join('')}</div>${pv === 'sub' ? '<p class="small" style="margin:10px 0 0">키 없이 조아메모리에 로그인된 ChatGPT 구독으로 진단해요 · 조아메모리 설정에서 ChatGPT 로그인 · 처음 한 번 조아메모리가 물어봐요</p>' : `<div class="h" style="margin-top:10px">${PROVS[pv][0]} 키<span class="r"><button class="lnk" data-a="joakeys">조아메모리 키 가져오기</button></span></div>
 <div class="jkey" style="margin-top:0"><input type="password" data-k="key" placeholder="${PROVS[pv][2]}" value="${esc(own)}" autocomplete="off" spellcheck="false"><button data-a="peek" style="background:#fff;color:#221E2E;border:1px solid #E6E1F0">보기</button><button data-a="keysave">저장</button></div>
 ${pv === 'firebase' ? `<div class="jkey" style="margin-top:6px"><input data-k="fproj" placeholder="프로젝트 ID" value="${esc(LS.get('fproj', ''))}" autocomplete="off" spellcheck="false"></div><div class="jkey" style="margin-top:6px"><input data-k="fapp" placeholder="앱 ID (선택)" value="${esc(LS.get('fapp', ''))}" autocomplete="off" spellcheck="false"><input type="password" data-k="fdbg" placeholder="디버그 토큰 (선택)" value="${esc(LS.get('fdbg', ''))}" autocomplete="off" spellcheck="false"></div>` : ''}<p class="small" style="margin:6px 0 0">${PROVS[pv][3]}에서 받아요</p>`}
 <div class="h">모델</div><select data-k="model" style="width:100%;font:15px/1.4 inherit;padding:9px 10px;border:1px solid #E6E1F0;border-radius:11px;background:#fff;color:#221E2E">${modelsNow().map(([id, n]) => `<option value="${esc(id)}"${id === m ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
@@ -3251,7 +3259,7 @@ function ezHtml(o) {
   const notice = approx ? approx + '<small>좌표가 없어 그린 참고 그림이에요. 위치와 자세는 실제 장면과 다를 수 있어요.</small>' : !svg && (o.adult === true || o.adult === false) ? '<small>AI 응답에 그림을 그릴 인물 정보가 없어요. 인물 이름과 자세가 나온 문장을 함께 선택해 주세요.</small>' : '';
   const h = `${o.one ? `<h3><mark>${T(o.one)}</mark></h3>` : ''}${notice}${svg || A(o.pos).slice(0, 3).map(x => { const b = o.adult ? A(x.b).filter(q => Array.isArray(q) && q[0] && q[1]).slice(0, 6) : []; return `<p><b>${T(x.n)}</b>${T(x.t)}</p>${b.length ? `<div class="st" tabindex="0" role="group" aria-label="${T(x.n)} 자세">${b.map(q => `<p><b>${T(q[0])}</b>${T(q[1])}</p>`).join('')}</div>` : ''}`; }).join('')}${!o.adult && typeof o.now === 'string' && o.now && step.length > 1 ? `<p><b>${T(o.now)}</b></p>` : ''}${step.length > 1 && !o.adult ? `<button class="nx" type="button" aria-live="polite">${step.map((x, i) => `<span${i ? '' : ' class="on"'}><b>${i + 1} / ${step.length}</b>${T(x)}<em>${i < step.length - 1 ? '다음 ›' : '처음으로 ↺'}</em></span>`).join('')}</button>` : step.length > 1 ? `<div class="st" tabindex="0" role="group" aria-label="있었던 일 순서">${step.map((x, i) => `<p><b>${i + 1}${i < step.length - 1 ? ' →' : ''}</b>${T(x)}</p>`).join('')}</div>` : o.plain ? `<p>${T(o.plain)}</p>` : ''}${o.adult && mean ? `<div class="st" tabindex="0" role="group" aria-label="낯선 말 뜻">${mean}</div>` : mean ? `<details><summary>낯선 말 뜻</summary>${mean}</details>` : ''}${o.odd ? `<p><b>글이 좀 이상해요</b>${T(o.odd)}</p>` : ''}${say.length ? `<details><summary>뭐라고 답하지?</summary><ul>${say.map(x => `<li><b>${T(x.k)}</b>${T(x.t)}</li>`).join('')}</ul></details>` : ''}`; return h ? h + '<small>AI 풀이라 틀릴 수 있어요</small>' : '<p>AI 응답에 표시할 풀이가 없어요. 다시 눌러 주세요.</p>';
 }
-const ezModels = () => Object.keys(PROVS).filter(p => p !== 'sub' && keyNow0(p) && !(p === 'gemini' && /^AQ\./.test(keyNow0(p))) && (p !== 'firebase' || String(LS.get('fproj', '')).trim())).flatMap(p => (PROV_MODELS[p] || OWN_MODELS).filter(m => /haiku|sonnet|3\.5-flash-lite|3\.8-flash|5-mini/.test(m[0])).map(m => [p + '|' + m[0], PROVS[p][0] + ' · ' + m[1].split(' · ')[0] + (/haiku|lite|mini/.test(m[0]) ? ' · 추천' : '')]));
+const ezModels = () => Object.keys(PROVS).filter(p => p !== 'sub' && keyNow0(p) && !(p === 'gemini' && /^AQ\./.test(keyNow0(p))) && (p !== 'firebase' || String(LS.get('fproj', '')).trim())).flatMap(p => modelsOf(p).filter(m => /haiku|sonnet|3\.5-flash-lite|3\.8-flash|5-mini/.test(m[0])).map(m => [p + '|' + m[0], PROVS[p][0] + ' · ' + m[1].split(' · ')[0] + (/haiku|lite|mini/.test(m[0]) ? ' · 추천' : '')]));
 const ezModel = () => { const v = LS.get('ezModel', ''); if (!v || !ezModels().some(m => m[0] === v)) return {}; const i = v.indexOf('|'); return { pv: v.slice(0, i), m: v.slice(i + 1) }; };
 const ezB = document.createElement('button'), ezP = document.createElement('div'); let ezArm = false, ezQ = null, ezT = 0;
 ezB.id = 'jd-ezb'; ezB.type = 'button'; ezB.setAttribute('aria-label', '쉬운 말로'); ezB.innerHTML = '<svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>';
@@ -3356,7 +3364,7 @@ pop.addEventListener('click', async e => {
   if (a === 'reload') { if (Date.now() - (pop.reAt || 0) < 4000) return location.reload(); pop.reAt = Date.now(); toast('다시 읽는 중…'); LS.set('verAt', 0); await checkUpdate(); if (hasUpdate()) { toast('새 판 ' + newVer + '이 나왔어요 · 페이지를 새로고침해요'); return setTimeout(() => location.reload(), 900); }  await analyze(true).catch(() => {}); peerLoad(0); if (open) render(); return toast('다시 읽었어요 · 한 번 더 누르면 페이지 새로고침'); }
   if (a !== 'tip') tipAt = -1;
   if (a !== 'mdel') mDel = -1;
-  if (a === 'tab') { tab = v; view = 'main'; pop.querySelector('.bd').scrollTop = 0; }
+  if (a === 'tab') { if (v === 'set') setTimeout(askModels); tab = v; view = 'main'; pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'auto') { rxOn = !rxOn; LS.set('rx', rxOn); toast(rxOn ? '자동 관리를 켰어요 · 다음 메시지부터 처방전을 넣어요' : '자동 관리를 껐어요'); if (rxOn) maybeDiagnose(); }
   else if (a === 'dxnow') { const ls = S && (S.rs.filter(r => !r.ooc).slice(-1)[0] || S.rs.slice(-1)[0]); if (S?.R.diag && S.R.diag.last === ls?.id) toast('새 답이 없어서 판정은 그대로예요 · 다음 답이 나오면 다시 봐요'); else diagnose('manual'); }
   else if (a === 'tojoa') { const t = currentRx().text; if (t) putJoa(t, true); }
@@ -3485,9 +3493,9 @@ pop.addEventListener('click', async e => {
     const done = e => { clearTimeout(tt); document.removeEventListener('joamemory:keys', done); let k = {}; try { k = JSON.parse(e.detail || '{}'); } catch (_) {}
       if (k.no) return toast('조아메모리에서 취소했어요');
       let c = 0; const put = (n, x) => { x = String(x || '').trim(); if (x) { LS.set(n, x); c++; } };
-      put('key', k.gemini); put('vkey', k.vertex); put('ckey', k.claude); put('okey', k.openai); put('fkey', k.firebase?.key); put('fproj', k.firebase?.proj); put('fapp', k.firebase?.app); put('fdbg', k.firebase?.dbg);
-      if (!keyNow()) { const p = ['gemini', 'vertex', 'firebase', 'claude', 'gpt'].find(x => LS.get(PROVS[x][1], '')); if (p) LS.set('prov', p); }
-      aiSt = ''; toast(c ? '조아메모리 키를 가져왔어요' : '조아메모리에 넣어 둔 키가 없어요'); if (open) render(); };
+      put('key', k.gemini); put('vkey', k.vertex); put('ckey', k.claude); put('okey', k.openai); put('orkey', k.openrouter); put('fkey', k.firebase?.key); put('fproj', k.firebase?.proj); put('fapp', k.firebase?.app); put('fdbg', k.firebase?.dbg);
+      if (!keyNow()) { const p = ['gemini', 'vertex', 'firebase', 'claude', 'gpt', 'or'].find(x => LS.get(PROVS[x][1], '')); if (p) LS.set('prov', p); }
+      aiSt = ''; askModels(); toast(c ? '조아메모리 키를 가져왔어요' : '조아메모리에 넣어 둔 키가 없어요'); if (open) render(); };
     const tt = setTimeout(() => { document.removeEventListener('joamemory:keys', done); toast('조아메모리가 답이 없어요 · 6.0.192부터 돼요'); }, 60000);
     document.addEventListener('joamemory:keys', done); document.dispatchEvent(new CustomEvent('joadoc:keyask')); toast('조아메모리가 묻는 창에서 「확인」을 눌러 주세요'); }
   else if (a === 'keysave') { const k = pop.querySelector('input[data-k="key"]')?.value.trim() || ''; LS.set(PROVS[provNow()][1], k); for (const f of ['fproj', 'fapp', 'fdbg']) { const x = pop.querySelector(`input[data-k="${f}"]`); if (x) LS.set(f, x.value.trim()); } aiSt = ''; toast(k ? '키를 저장했어요 · 연결 테스트를 눌러 보세요' : '키를 지웠어요'); }
