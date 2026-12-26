@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.414
+// @version      0.3.415
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.414', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.415', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -879,7 +879,7 @@ const STAT_RX = /\d\s*%|랙시|다른 방/;
 const RX_SURE = ['외국어', '끊김', '대행', '사칭', '반복', '양식', '검열', '오타', '이름', '서사', '표시'], OWN_ALL = ['질문', '되묻기', '이모티콘', '상태창', '시점', '어미', '음침', '대사끝', '줄표', '대사연달'];
 const KIND = k => ({ 대사끝: '대사로만 끝맺음', 줄표: '줄표 버릇', 대사연달: '대사만 줄줄이', 표시: '내가 거슬려 한 것' })[k] || CATS[k] || k;
 const RX_TOPIC = [/카오모지|이모티콘|kaomoji/i, /상태창/];
-const rxOnce = t => { const seen = new Set(); return rxSplit(t).filter(b => { const i = RX_TOPIC.findIndex(re => re.test(b.split('\n')[0])); if (i < 0) return true; if (seen.has(i)) return false; seen.add(i); return true; }).join('\n'); };
+const rxOnce = t => { const seen = {}, w = l => [...new Set(l.match(/[가-힣A-Za-z0-9]{2,}/g) || [])], out = []; for (const b of rxSplit(t)) { const [h, ...L] = b.split('\n'), i = RX_TOPIC.findIndex(re => re.test(h)), a = seen[i]; if (i < 0 || !a) { const n = [h, ...L]; if (i >= 0) seen[i] = n; out.push(n); continue; } for (const l of L) { const x = w(l); if (x.length ? !a.slice(1).some(m => x.filter(z => m.includes(z)).length >= x.length * .7) : 0) a.push(l); } } return out.map(b => b.join('\n')).join('\n'); };
 const rxSplit = t => String(t || '').split(/\n(?=#)/).map(x => x.trim()).filter(Boolean), rxT = b => String(b).split('\n')[0].replace(/[^가-힣A-Za-z0-9]/g, ''), rxQs = b => [...String(b).matchAll(/「([^」]{2,})」/g)].map(m => m[1].trim());
 const rxStem = b => [...new Set((String(b).split('\n')[0].match(/[가-힣]{2,}/g) || []).map(w => w.slice(0, 2)))];
 const nearQ = (a, b) => a.some(x => b.some(y => x && y && (x.includes(y) || y.includes(x))));
