@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.420
+// @version      0.3.421
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.420', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.421', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -2789,6 +2789,8 @@ function ezLastState(o) {
   }
 }
 function ezFix(o, x) {
+  const strip = v => { if (v && typeof v === 'object') for (const k of Object.keys(v)) k[0] === '_' ? delete v[k] : strip(v[k]); };
+  strip(o);
   ezLastState(o);
   const PET = /[\u{1F400}-\u{1F43F}\u{1F980}-\u{1F9AE}]/u, t = v => String(v ?? '').replace(/[^\p{L}\p{N}]/gu, ''), X = t(x), A2 = v => Array.isArray(v) ? v : [], A = v => A2(v).filter(a => a && typeof a === 'object');
   const only = A(o.see).length && !A(o.see).some(b => b.kind === 'person') && !A(o.fig?.people).length;
