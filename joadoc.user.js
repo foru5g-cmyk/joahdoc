@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.415
+// @version      0.3.416
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.415', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.416', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -2135,7 +2135,7 @@ function render() {
 }
 
 const EZ_SYS = `[조아닥] 롤플 독자가 [고른 글]이 이해 안 돼서 묻는다. 이야기를 잇지 말고 쉽게 풀기만. Draw and explain ONLY what [고른 글] says; use [앞 내용] only for who is who and the posture they are already in. A 4-year-old must understand the picture at a glance. All text values in easy Korean (해요체).
-- adult: true only if [고른 글] itself describes sexual acts, undressing or groping. Hugs, sleeping side by side, hand holding, forehead touch, cheek or forehead kiss = false. If true: acts [], fig null, say []. Without graphic words, pos says per person which side they are on (above, behind, facing), their pose (arms, legs, what holds or ties them) and mood; mean explains each object and unfamiliar pose word: what it looks like and how it was used here, plus "e": one emoji if it is an ordinary object; plain is always filled: 2-4 short steps in order joined by " → ", saying who did what and why the mood changed.
+- adult: true only if [고른 글] itself describes sexual acts, undressing or groping. Hugs, sleeping side by side, hand holding, forehead touch, cheek or forehead kiss = false. If true: acts [], fig null, say []. Without graphic words, pos per person: t = which side they are on and mood in one short sentence, plus "b": [["손","등 뒤에서 수갑으로 묶임"],["다리","무릎 꿇음"]] = one short phrase for each of 몸 방향, 고개, 눈, 입, 손, 다리 that the text (or the posture kept from [앞 내용]) states, where it is and what holds it; leave out what is not stated, never guess; mean explains each object and unfamiliar pose word: what it looks like and how it was used here; plain is always filled: 2-4 short steps in order joined by " → ", saying who did what and why the mood changed.
 - minor: true only if someone in [고른 글] is stated to be underage or a middle/high school student. If adult is also true, leave everything else empty.
 5 steps:
 1. READ [고른 글] to the end. Find out who "그", "녀석" is.
@@ -2264,12 +2264,11 @@ function ezFix(o, x) {
   }
   return o;
 }
-const EZ_OBJ = /[🪢🔗🪑🛏🛋🕯🧣👔🪞🚪🎀🧊🪶🔑🔒🔔📱🍷🧥🧤]|⛓/u;
 function ezHtml(o) {
   if (o.minor && o.adult) return `<p>${esc(o.why || '이 장면은 풀이하지 않아요')}</p>`;
   const T = v => esc(String(v ?? '').slice(0, 160)), A = v => (Array.isArray(v) ? v : []).filter(Boolean), svg = o.adult ? '' : ezFig(o.fig), say = o.adult ? [] : A(o.say).slice(0, 3), step = o.adult ? String(o.plain ?? '').split('→').map(x => x.trim()).filter(Boolean).slice(0, 5) : [];
-  const mean = A(o.mean).slice(0, o.adult ? 4 : 2).map(x => `<p><b>${o.adult ? (String(x.e ?? '').match(EZ_OBJ) || [''])[0] : ''}“${T(x.q)}”</b>${T(x.a)}</p>`).join('');
-  const h = `${o.one ? `<h3><mark>${T(o.one)}</mark></h3>` : ''}${svg || A(o.pos).slice(0, 3).map(x => `<p><b>${T(x.n)}</b>${T(x.t)}</p>`).join('')}${step.length > 1 ? `<div class="st" tabindex="0" role="group" aria-label="있었던 일 순서">${step.map((x, i) => `<p><b>${i + 1}${i < step.length - 1 ? ' →' : ''}</b>${T(x)}</p>`).join('')}</div>` : o.plain ? `<p>${T(o.plain)}</p>` : ''}${o.adult && mean ? `<div class="st" tabindex="0" role="group" aria-label="낯선 말 뜻">${mean}</div>` : mean}${o.odd ? `<p><b>글이 좀 이상해요</b>${T(o.odd)}</p>` : ''}${say.length ? `<details><summary>뭐라고 답하지?</summary><ul>${say.map(x => `<li><b>${T(x.k)}</b>${T(x.t)}</li>`).join('')}</ul></details>` : ''}`; return h ? h + '<small>' + (o.adult ? '수위 장면은 그림 없이 글로만 풀어요<br>' : '') + 'AI 풀이라 틀릴 수 있어요</small>' : '<p>풀이할 게 없어요</p>';
+  const mean = A(o.mean).slice(0, o.adult ? 4 : 2).map(x => `<p><b>“${T(x.q)}”</b>${T(x.a)}</p>`).join('');
+  const h = `${o.one ? `<h3><mark>${T(o.one)}</mark></h3>` : ''}${svg || A(o.pos).slice(0, 3).map(x => { const b = o.adult ? A(x.b).filter(q => Array.isArray(q) && q[0] && q[1]).slice(0, 6) : []; return `<p><b>${T(x.n)}</b>${T(x.t)}</p>${b.length ? `<div class="st" tabindex="0" role="group" aria-label="${T(x.n)} 자세">${b.map(q => `<p><b>${T(q[0])}</b>${T(q[1])}</p>`).join('')}</div>` : ''}`; }).join('')}${step.length > 1 ? `<div class="st" tabindex="0" role="group" aria-label="있었던 일 순서">${step.map((x, i) => `<p><b>${i + 1}${i < step.length - 1 ? ' →' : ''}</b>${T(x)}</p>`).join('')}</div>` : o.plain ? `<p>${T(o.plain)}</p>` : ''}${o.adult && mean ? `<div class="st" tabindex="0" role="group" aria-label="낯선 말 뜻">${mean}</div>` : mean}${o.odd ? `<p><b>글이 좀 이상해요</b>${T(o.odd)}</p>` : ''}${say.length ? `<details><summary>뭐라고 답하지?</summary><ul>${say.map(x => `<li><b>${T(x.k)}</b>${T(x.t)}</li>`).join('')}</ul></details>` : ''}`; return h ? h + '<small>' + (o.adult ? '수위 장면은 그림 없이 글로만 풀어요<br>' : '') + 'AI 풀이라 틀릴 수 있어요</small>' : '<p>풀이할 게 없어요</p>';
 }
 const ezModels = () => Object.keys(PROVS).filter(p => p !== 'sub' && keyNow0(p) && !(p === 'gemini' && /^AQ\./.test(keyNow0(p))) && (p !== 'firebase' || String(LS.get('fproj', '')).trim())).flatMap(p => (PROV_MODELS[p] || OWN_MODELS).filter(m => /haiku|sonnet|3\.5-flash-lite|3\.8-flash|5-mini/.test(m[0])).map(m => [p + '|' + m[0], PROVS[p][0] + ' · ' + m[1].split(' · ')[0] + (/haiku|lite|mini/.test(m[0]) ? ' · 추천' : '')]));
 const ezModel = () => { const v = LS.get('ezModel', ''); if (!v || !ezModels().some(m => m[0] === v)) return {}; const i = v.indexOf('|'); return { pv: v.slice(0, i), m: v.slice(i + 1) }; };
