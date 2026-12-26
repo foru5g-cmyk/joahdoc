@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.418
+// @version      0.3.419
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.418', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.419', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -2586,14 +2586,18 @@ function ezFig(fig, positions = []) {
       front+=`<path d="M${r(X)} ${r(Y+4)}L${r(x)} ${r(y-10)}" stroke="#8A7F9E" stroke-width="1.6"/>`+(doodle(t,x,y,24)||(e?`<text x="${r(x)}" y="${r(y+8)}" font-size="22" text-anchor="middle">${e}</text>`:`<rect x="${r(x-9)}" y="${r(y-10)}" width="18" height="20" rx="4" fill="#F6F3FB" stroke="#8A7F9E" stroke-width="2"/>`));
       see(x-14,y-14);see(x+14,y+14);labels.push(word(x,y+22,n));continue;
     }
-    const top=/귀$/.test(n)&&nm(t.n)!=='귀'||p&&k[2]==='head'&&!e&&doodle(t,0,0,24), who=top&&(p||typeof t.at!=='string'&&num(t.at)&&P.slice().sort((a,b)=>len(a.head,t.at)-len(b.head,t.at))[0]);
+    const top=/귀$/.test(n)&&nm(t.n)!=='귀'||p&&k[2]==='head'&&!e&&!/날개|꼬리|뿔/.test(n)&&doodle(t,0,0,24), who=top&&(p||typeof t.at!=='string'&&num(t.at)&&P.slice().sort((a,b)=>len(a.head,t.at)-len(b.head,t.at))[0]);
     if(who&&(p||len(who.head,t.at)<45)){
-      const [x,y]=who.head, z=who.k, ear=/귀$/.test(n), ring=/귀걸이|귀고리|피어싱/.test(n), side=/엘프|요정/.test(nm(t.n));
-      const W=(ear?34:ring?8:28)*z, H=(ear?/토끼/.test(nm(t.n))?30:18:ring?12:18)*z, X=x+(ring?who.f*13*z:0), Y=ring?y+9*z:y-8*z-H/2;
-      const own=!side&&doodle(t,X,Y,24,W,H);
-      if(own){const g=`<g data-grip="${[X,Y,W,H].map(r).join(' ')}">${own}</g>`;if(ear)behind+=g;else front+=g;}
-      else if(ear)for(const d of [-1,1])behind+=`<path d="${side?`M${r(x+d*11*z)} ${r(y-5*z)}L${r(x+d*27*z)} ${r(y-10*z)}L${r(x+d*11*z)} ${r(y+5*z)}Z`:`M${r(x+d*12*z)} ${r(y-5*z)}L${r(x+d*15*z)} ${r(y-26*z)}L${r(x+d*2*z)} ${r(y-12*z)}Z`}" fill="#F6F3FB" stroke="${who.c}" stroke-width="2.6"/>`;
-      if(!ring&&!side){who.tall=Math.max(who.tall||0,H-2*z);see(x,y-34*z-H);}
+      const [x,y]=who.head, z=who.k, kind=nm(t.n), ear=/귀$/.test(n), ring=/귀걸이|귀고리|피어싱/.test(n), side=/엘프|요정/.test(kind), devil=/악마|마족|마왕/.test(kind), tall=/토끼/.test(kind)?40:26;
+      if(ear)for(const d of [-1,1]){
+        if(devil)front+=`<path d="M${r(x+d*9*z)} ${r(y-10*z)}q${r(d*6)} -4 ${r(d*3)} -13q${r(-d*2)} 6 ${r(-d*9)} 9z" fill="${who.c}"/>`;
+        else behind+=`<path d="${side?`M${r(x+d*11*z)} ${r(y-5*z)}L${r(x+d*27*z)} ${r(y-10*z)}L${r(x+d*11*z)} ${r(y+5*z)}Z`:`M${r(x+d*12*z)} ${r(y-5*z)}L${r(x+d*13*z)} ${r(y-tall*z)}L${r(x+d*2*z)} ${r(y-12*z)}Z`}" fill="#fff" stroke="${who.c}" stroke-width="2.6"/>`;
+      }
+      else {
+        const W=(ring?8:28)*z, H=(ring?12:18)*z, X=x+(ring?who.f*13*z:0), Y=ring?y+9*z:y-8*z-H/2;
+        front+=`<g data-grip="${[X,Y,W,H].map(r).join(' ')}">${doodle(t,X,Y,24,W,H)}</g>`;
+      }
+      if(!ring&&!side){who.tall=Math.max(who.tall||0,(ear?tall-12:16)*z);see(x,y-(tall+20)*z);}
       see(x-28*z,y);see(x+28*z,y);continue;
     }
     const on = p || P.length === 1 && P[0]; if (on && /날개|꼬리|뿔/.test(n)) { const [x, y] = on.neck, f = on.f, z = on.k, c = `stroke="${on.c}" stroke-width="2.4"`;
