@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.425
+// @version      0.3.426
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.425', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.426', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -847,7 +847,7 @@ async function diagnose(why) {
     { const near = new Set(S.rs.slice(-15).map(r => r.id)); for (const x of R.diag?.items || []) if (near.has(x.id) && !x.wait && !items.some(y => y.id === x.id && y.k === x.k) && !R.nok?.[x.id]?.includes(x.k)) { const { wait, ...y } = x; items.push(y); } for (let i = items.length; i--;) if (ownHas(items[i].k, items[i].q, items[i].id)) items.splice(i, 1); }
     const pgOn = !!joaPreg(), pgBody = x => pgOn && /^(대행|사칭)$/.test(x?.k) && PREG_BODY.test(String(x?.q || '')) || pgOn && PREG_N.test(String(x?.q || '') + String(x?.t || '')); for (let i = items.length; i--;) if (pgBody(items[i])) items.splice(i, 1); if (joaSlump()) for (let i = items.length; i--;) if (items[i]?.k === '표독') items.splice(i, 1);
     const from = Number(o.from) > 0 ? pick(o.from).id : '';
-    const keepRx = String(o.rx || '').trim() === '=' && !!R.rx, rx0 = keepRx ? '' : noStat(noFixBlocks(String(o.rx || '').replace(/"/g, '」').trim()));
+    const keepRx = String(o.rx || '').trim() === '=' && !!R.rx, rx0 = keepRx ? '' : noStat(noFixBlocks(String(o.rx || '').replace(/"([^"\n]*)"/g, '「$1」').replace(/"/g, '').trim()));
     const marked = recent.flatMap(r => S.R.marks[r.id]?.s || []), its = (Array.isArray(o.items) ? o.items : []).filter(x => CATS[x?.k] && x.k !== '모순' && !pgBody(x)), freshIt = its.filter(x => !(R.diag?.items || []).some(y => y.k === x.k && y.q === String(x.q || '').slice(0, 120))) , aft = R.rxAt ? S.rs.filter(r => idTime(r.id) >= R.rxAt) : [];
     if (R.rx && !R.rxPin && !marked.length && !freshIt.length && !(R.noteBad || []).length && (aft.length >= 30 || aft.length >= 6 && !aft.some(r => r.cats.length))) R.quiet = 1; else if (freshIt.length || marked.length) R.quiet = 0;
     const found = (R.quiet ? freshIt : its).length || marked.length || !R.quiet && hudStuck()  || (jd0 => !R.quiet && jd0?.v === '찐빠 의심' && (jd0.j || []).some(j => j.who && jNear(jd0, j)) || (jd0?.nb || []).length)(sibAIv(S.c)) || (S.R.noteBad || []).length;
@@ -1768,7 +1768,7 @@ const WHY_SYS = `[조아닥] 롤플 답 하나가 굳은 버릇(또는 튄 곳)�
 서사 = 앞에 계기가 있거나, 정해진 때에만 나오거나, 유저가 이끌었음
 모름 = 근거가 모자람
 w = 근거가 된 장면을 턴 번호와 함께 한 문장(60자 안 · 해요체 · 쉬운 말). 없는 장면을 지어내지 않음.
-rx = 이 걸린 것 하나만 고치는 짧은 처방. 첫 줄 '#제목', 그다음 '- ' 줄 한두 개. 이 방 인물과 장면에 맞게 직접 생각해 쓰고, 인물 말투·제작자 양식·지금 서사는 그대로 둠. 유저 캐릭터는 {{user}}로 씀.
+rx = 이 걸린 것 하나만 고치는 짧은 처방. 첫 줄 '#제목', 그다음 '- '로 시작해 ❌로 끝나는 한 줄(되풀이하는 버릇), 끝에 '→ '로 시작하는 한 줄(이번 답에서 대신 할 것 · 안내말 없이 바로). 줄마다 40자 안 · rx 줄만 명사형으로 끝냄(「~하세요」 ✕ · w는 그대로 해요체) · 걸린 대사·문장은 옮기지 않고 어떤 버릇인지만 · 새 대사 예시 ✕. 이 방 인물과 장면에 맞게 직접 생각해 쓰고, 인물 말투·제작자 양식·지금 서사는 그대로 둠. 유저 캐릭터는 {{user}}로 씀.
 [출력] JSON 하나만: {"v":"굳음|서사|모름","w":"한 문장","rx":"처방"}`;
 let whySc = 's', whyAt = '', whyBusy = '', ambP = null, noLast = null;
 const stoP = new Map();
@@ -1786,7 +1786,7 @@ async function whyAsk(ids, ks, q) {
     const hudOf = r => [...new Set([...boxLines(r.raw || r.b), ...clean(r.raw || r.b).split('\n').filter(l => kf && l.includes(kf))].map(l => l.trim()).filter(Boolean))].slice(0, 6).join('\n');
     const near = W.map(r => `[${turnOf(r)}]${r.id === ids[0] ? ' ← 걸린 답' : ''}\n유저: ${String(r.u || '').slice(0, 250)}\nAI: ${r.id === ids[0] ? cutAt(r.b, q, 1600) : String(r.b || '').slice(0, 800)}${box && hudOf(r) ? '\n[HUD]\n' + hudOf(r) : ''}`).join('\n\n'), kh = kf ? W.filter(r => r.kao?.includes(kf)) : [];
     const o = jparse(await askAI(WHY_SYS, `걸린 것: ${ks.map(KIND).join(' · ')}${it?.w ? ' · ' + it.w : ''}\n걸린 문장: ${q}${cntOf(S.rs[i], ks, it)}${kh.length > 1 ? '\n글자로 세어 본 것(맞음): 카오모지 「' + kf + '」가 ' + kh.map(turnOf).join(', ') + '에 나옴' : ''}\n\n${near}`, { what: '왜?' })), w = String(o?.w || '').trim().slice(0, 140);
-    if (/^(굳음|서사|모름)$/.test(o?.v) && w && S?.c === c) { R.whyA = capObj({ ...(R.whyA || {}), [key]: { v: o.v, w, rx: tidyRx(noFixBlocks(String(o.rx || '').replace(/"/g, '」').trim()).slice(0, 400), S.users, S.rs.slice(Math.max(0, i - 7), i + 3), []) } }, 30); if (o.v === '서사') stoP.set(key, { c, ids, ks, q }); saveRoom(); }
+    if (/^(굳음|서사|모름)$/.test(o?.v) && w && S?.c === c) { R.whyA = capObj({ ...(R.whyA || {}), [key]: { v: o.v, w, rx: tidyRx(noFixBlocks(String(o.rx || '').replace(/"([^"\n]*)"/g, '「$1」').replace(/"/g, '').trim()).slice(0, 400), S.users, S.rs.slice(Math.max(0, i - 7), i + 3), []) } }, 30); if (o.v === '서사') stoP.set(key, { c, ids, ks, q }); saveRoom(); }
   } catch (_) {} finally { if (whyBusy === key) whyBusy = ''; if (open) render(); }
 }
 const REPK = ['고착', '반복'], sqz = t => String(t || '').replace(/[^가-힣A-Za-z0-9]/g, '');
