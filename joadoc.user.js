@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.434
+// @version      0.3.435
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.434', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.435', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -327,6 +327,11 @@ async function readRoom(id) {
   const pm = [un0, top0, peek('c:' + id, {}).names?.user, c.chatProfile?.name, ...pcs0].map(x => String(x || '').trim().slice(0, 20)).filter(x => x.length >= 2);
   return { rs, full: !cur, us, note, wear: noteNow(raw0), fix: sec('고정 설정').slice(0, 1500), pns, pm, pcs: notePcs(raw0), pn:String(un0 || pcs0[0] || top0 || [peek('c:' + id, {}).names?.user, c.chatProfile?.name].find(n => n && !npcN(n) && nameLike(n)) || '').slice(0, 20) };
 }
+async function roomsOf(k) {
+  const mine = []; let cur = '', n = 0;
+  do { const u = '?limit=40' + (cur ? '&cursor=' + encodeURIComponent(cur) : ''), j = await api(u).catch(() => new Promise(r => setTimeout(r, 1500)).then(() => api(u))).catch(() => null); if (!j) break;  for (const ch of j?.data?.chats || []) if (ch.story?._id === k || ch.character?._id === k) mine.push(ch); cur = j?.data?.nextCursor; } while (cur && ++n < 80 && charKey() === k);
+  return mine;
+}
 async function scanSibs(again) {
   const k = charKey(); if (!k || sibBusy) return;
   const st = LS.get('sibScan4', {}); if (!LS.get('mig0320')) { const all = LS.get(SIBK, {}); for (const x of Object.values(all)) for (const v of Object.values(x)) v.at = 0; LS.set(SIBK, all); LS.set('mig0320', 1); again = true; }
@@ -338,8 +343,7 @@ async function scanSibs(again) {
   sibBusy = true; if (open && view === 'sib') render();
   const path = id => location.pathname.startsWith('/stories/') ? `/stories/${k}/episodes/${id}` : `/characters/${k}/chats/${id}`;
   try {
-    const mine = []; let cur = '', n = 0;
-    do { const u = '?limit=40' + (cur ? '&cursor=' + encodeURIComponent(cur) : ''), j = await api(u).catch(() => new Promise(r => setTimeout(r, 1500)).then(() => api(u))).catch(() => null); if (!j) break;  for (const ch of j?.data?.chats || []) if (ch.story?._id === k || ch.character?._id === k) mine.push(ch); cur = j?.data?.nextCursor; } while (cur && ++n < 80 && charKey() === k);
+    const mine = await roomsOf(k);
     { const all = LS.get(SIBK, {}), x = all[k]; let ch2 = 0; if (x) for (const ch of mine) { const v = x[ch._id]; if (v && !v.m && ch.crackerModel) { v.m = String(ch.crackerModel).slice(0, 40); ch2 = 1; } } if (ch2) LS.set(SIBK, all); }
     const tried = LS.get('sibTried', {});
     for (const ch of mine) {
@@ -438,8 +442,7 @@ async function sibJudgeAll(every = false, profOnly = false, force = false) {
   say('보관함 방 모으는 중…');
   const path = id => location.pathname.startsWith('/stories/') ? `/stories/${k}/episodes/${id}` : `/characters/${k}/chats/${id}`;
   try {
-    const mine = []; let cur = '', n = 0;
-    do { const u = '?limit=40' + (cur ? '&cursor=' + encodeURIComponent(cur) : ''), j = await api(u).catch(() => new Promise(r => setTimeout(r, 1500)).then(() => api(u))).catch(() => null); if (!j) break;  for (const ch of j?.data?.chats || []) if (ch.story?._id === k || ch.character?._id === k) mine.push(ch); cur = j?.data?.nextCursor; } while (cur && ++n < 80 && charKey() === k);
+    const mine = await roomsOf(k);
     const all = LS.get('sibJudge', {}), done = all[k] || {}, tried = LS.get('sibTried', {}), todo = mine.filter(ch => { const at = Date.parse(ch.messagedAt || ch.updatedAt) || 0; return force || (done[ch._id]?.at !== at && tried[ch._id] !== at); });
     const clues = (LS.get('clue', {})[k] || []).map(x => x.w), rooms = [];
     const known = [...new Set([...(LS.get('sibProf', {})[k]?.who || []).map(x => x.n), String((todo[0] || mine[0])?.story?.name || (todo[0] || mine[0])?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0]].filter(n => n && n.length >= 2))];
@@ -2164,21 +2167,22 @@ const EZ_SYS = `[조아닥] 롤플 독자가 [고른 글]이 이해 안 돼서 �
    see = [{"n":"name as written, without 조사","kind":"person|animal|thing|place","e":"one emoji that looks like it, an animal with its whole body (🐈 🐎, not 🐱 🐴)","of":"name.part (a part from step 5) if it is on, in or held by someone, name.under for the seat, bed or mount under name, else empty"}] Human-shaped = person.
 3.5. LONG TEXT. If [고른 글] goes through several moments or places, see, acts, pos and fig hold ONLY the very last moment: the people and things in that final spot, in their final posture. Never mix in props or rooms from earlier moments. The earlier moments go into plain. Track each person separately: they keep the last posture they changed to; speaking or looking does not change it. Lying together = both pose lie, same support, relative as stated (behind when held from behind, else beside). pos, fig, one and the last step of plain must describe the same scene. Leave the floor itself (바닥, 마룻바닥, 마루) out of see and things. 매트리스·베개·이불 are part of the 침대 unless someone moves, holds or covers with them.
 4. ACT: "acts" = one short line per action at the very last moment (3.5; the last action written counts as happening now), looking included: "누가 → 누구/무엇의 어디를 → 어떻게". 누가 = the one who moves. Leave out what was let go or did not happen.
-4.5. RELATIONS FIRST. Read the final physical state, including posture and contact still continuing from [앞 내용]. For each pos include "pose":"sit|lie|stand|other", "hug":"name of the person this actor is currently embracing, or empty", "support":"name of supporting furniture or empty". Where stated, add compact spatial hints in pos: "facing":"left|right|up|down", "relative":"behind|inFront|beside|facing|backToBack", "target":"other person name". Omit unknown hints. Position alone never implies touching. Name the surface in support for the person on it, not the helper. Keep each person's own pose and any hand targets. Use exact person names across fields. Keep the receiver in pos too. Never infer an embrace from proximity, an intention, or contact the text says ended. Do not change posture just because the subject performs another action. Arrange interacting people together before placing other objects. Check that the arms reach the person held and the drawing agrees with pos. Fill pos even if fig cannot be completed. The minor safety rule takes priority.
-Draw only the last moment. For each person set motion=run|jump|fall|kneel|squat|bend|throw|swing|hang|none for their own current physical movement (a racing heart or a thrown question is none). Use hang for hanging by hands. For opening or closing a door use touch=exact door name, never anchor the door to a hand. Optional hints: gaze=up|down|back|left|right, assist=piggyback|steady|carry on the helper with target=name, level=foot y on elevated ground. Omit irrelevant keys. If this person's lips or face are touching someone now, add to that pos "face":"other name.neck|shoulder|lips|cheek|forehead|hair|ear|eye|nose|chin"; the drawing moves the head there and the body follows, so choose pose and support from the text. For any held thing use at="name.hand1" or "name.hand2", clear after release. Use relative=behind for occlusion.
-5. DRAW "fig": stick people doing acts, plus ALL of see. For adult=true and minor=false, draw neutral stick figures without sexual activity using pos and see even when acts is empty. Supply numeric head and hip coordinates for every person. Keep pos and see populated even when coordinates are unavailable. If no person or animal is there, people [] and draw the things alone. Null only if see is empty. Canvas 320x220, ground y=200, y grows down.
-   people (max 3, main actor first): {"n":"name","kid":false,"head":[x,y],"hip":[x,y],"hands":[a,b],"feet":[[x,y],[x,y]]}
+4.5. RELATIONS FIRST. Read the final physical state, including posture and contact still continuing from [앞 내용]. For each pos include "pose":"sit|lie|stand|other", "hug":"name of the person this actor is currently embracing, or empty", "support":"name of supporting furniture or empty". Where stated, add compact spatial hints in pos: "facing":"left|right|up|down", "relative":"behind|inFront|beside|facing|backToBack", "target":"other person name". Omit hints that do not apply. Name the surface in support for the person on it, not the helper. Keep each person's own pose and any hand targets. Use exact person names across fields. Never infer an embrace from proximity, an intention, or contact the text says ended. Arrange interacting people together before placing other objects. Check that the arms reach the person held and the drawing agrees with pos. The minor safety rule takes priority.
+For each person set motion=run|jump|fall|kneel|squat|bend|throw|swing|hang|none for their own current physical movement (a racing heart or a thrown question is none). Use hang for hanging by hands. For opening or closing a door use touch=exact door name, never anchor the door to a hand. Optional hints: gaze=up|down|back|left|right, assist=piggyback|steady|carry on the helper with target=name, level=foot y on elevated ground. If this person's lips or face are touching someone now, add to that pos "face":"other name.neck|shoulder|lips|cheek|forehead|hair|ear|eye|nose|chin"; the drawing moves the head there and the body follows, so choose pose and support from the text. For any held thing use at="name.hand1" or "name.hand2", clear after release. Use relative=behind for occlusion.
+5. DRAW "fig": stick people doing acts, plus ALL of see. For adult=true and minor=false, draw neutral stick figures without sexual activity using pos and see even when acts is empty. Supply numeric head and hip coordinates for every person, even if acts is empty. If no person or animal is there, people [] and draw the things alone. Null only if see is empty. Canvas 320x220, ground y=200, y grows down.
+   Two forms. SIMPLE (below) keeps to ordinary postures: standing, sitting, lying, kneeling, walking, running, hugging, carrying someone. JOINTS (fig.layout="joints", only when adult=false and minor=false) is for everything else: whenever a body is in a shape or place those words do not describe, or there are 4 or more people. Picture the body first, then pick. In JOINTS you choose the camera and the real pose from the text. Each visible person (max 6): {"n":"","head":[x,y],"neck":[x,y],"hip":[x,y],"elbows":[[x,y],[x,y]],"hands":[[x,y],[x,y]],"knees":[[x,y],[x,y]],"feet":[[x,y],[x,y]],"z":0 (smaller = further back)}. Every joint, hands too, is a numeric point (x 12..308, y 12..205), never a name. All adults in one picture are the same size: neck to hip 50, thigh 27, shin 27, upper arm 22, forearm 22; if it does not fit, shrink people and things by the same amount. Give each body a real curve or bend, not a flat stick. Heads 30 or more apart unless faces touch. A touching, holding or reaching hand lies exactly on its target; feet on their real support, but hanging or lifted feet at least 15 above the ground. Things max 12: every see entry that is not a person, same n, inside the canvas, with d or an emoji e, big enough to recognize; layer="front" only if in front of people. Held in a hand: at="name.hand1" and grip=[x,y], the spot of the 40x40 d inside that hand.
+   people (SIMPLE, max 3, main actor first): {"n":"name","kid":false,"head":[x,y],"hip":[x,y],"hands":[a,b],"feet":[[x,y],[x,y]]}
    Head to hip 70, arm 50, leg 50. Standing: head y 82, hip y 151, feet y 200. On a seat: hip y 168, feet 35 in front. On the floor: hip y 192. Lying: head and hip same y, 70 apart. Walking: feet 45 apart. Running: feet 70 apart, head 20 ahead. Aiming, pointing: that hand 45 away at y 105. Other poses: where the body really would be. Leaning: head 15-25 closer to the other. Touching people 30-45 apart, others 90+. kid true = baby or small child, 0.6 size; an adult called "작은 몸" is full size.
-   Each hand: [x,y], or "name.head|hair|forehead|cheek|lips|chin|neck|shoulder|chest|back|waist|arm|hand|leg|knee|foot" when touching or holding someone, or "self.part", or "" if it does nothing. Use named hand targets for actual hand contact only. Preserve a hand holding an object. Do not treat every touch as hand contact.
+   Each hand (SIMPLE): [x,y], or "name.head|hair|forehead|cheek|lips|chin|neck|shoulder|chest|back|waist|arm|hand|leg|knee|foot" when touching or holding someone, or "self.part", or "" if it does nothing. Name a target only for real hand contact. Preserve a hand holding an object.
    place (in fig, where the scene happens, from [고른 글] or [앞 내용]; null if unknown): {"n":"주방","on":"ship|none","d":"M…"}. d = a pale line backdrop behind everyone on the 320x220 canvas, 3-6 simple outlines a child would recognize as THAT place (kitchen: wall cabinets, hood; bedroom: window with curtains, wall shelf; forest: two trees), all between y 45 and y 200, under 400 letters, only M L H V C Q Z and plain numbers 0-320, not repeating anything in things. on="ship" when they are aboard a boat·yacht: people and furniture stand on its deck (y 200) and the boat itself is not in things.
-   things (every non-person entry of see, count them, max 6, most important first): {"n":"same name","c":"#hex color","d":"SVG path in a 40x40 box, a simple doodle a 5-year-old would draw, the parts that make it recognizable (legs, bars, steps, handle) (a stone or crate may stay a plain shape), under 200 letters; empty only for animals and vehicles","at":[x,y] or "name.part","w":width,"h":height,"on":""}. Keep at as the center or body anchor. For resting objects set on to "바닥" for ground or the supporting object's exact n plus ".위" (A rests on B: A.on="B.위"). Include the support with its own size and location. Leave on empty for held, worn, hanging, airborne or uncertain items. at = center, w and h = its real size next to a 130 person. Scale scenery to the same person. A full-size doorway clears the head (height 155-160, width 65-90), standing on the floor. A corridor·road·room is not a building: a flat strip along the floor (at [160,191], w 280, h 18, d empty). A door handle needs its door. Something hung on a handle or hook goes right under it. Small things lying around rest on a real surface: when someone cooks, add 조리대 (110 x 60) beside them and set each on to "조리대.위". Fridge 60 x 145. Never leave w or h 0. Usual full size: desk h 57, low table h 50, bedside table 42 x 42, bed 160 x 40, chair h 63 with its back. Use scale="custom" for deliberately unusual sizes or perspective. Use scale="passage" for person-sized openings. Animals: real size, a person is 130 (cat 45, dog 60, horse 130). d is the side view, stretched to w x h; places w 80-160. Someone upstairs: feet at y 130 on a floor whose top is y 130; a railing stands on that same floor. A thing being handed over is in the giver's hand1, a second one in hand2. A rider's hip is on the back. Fire goes where it burns or hits.
+   things (every non-person entry of see, count them, SIMPLE max 6, most important first): {"n":"same name","c":"#hex color","d":"SVG path in a 40x40 box, a simple doodle a 5-year-old would draw, the parts that make it recognizable (legs, bars, steps, handle) (a stone or crate may stay a plain shape), under 200 letters; empty only for animals and vehicles","at":[x,y] or "name.part","w":width,"h":height,"on":""}. For resting objects set on to "바닥" for ground or the supporting object's exact n plus ".위" (A rests on B: A.on="B.위"). Include the support with its own size and location. Leave on empty for held, worn, hanging, airborne or uncertain items. at = center or body anchor, w and h = its real size next to a 130 person. Scale scenery to the same person. A full-size doorway clears the head (height 155-160, width 65-90), standing on the floor. A corridor·road·room is not a building: a flat strip along the floor (at [160,191], w 280, h 18, d empty). A door handle needs its door. Something hung on a handle or hook goes right under it. Small things lying around rest on a real surface: when someone cooks, add 조리대 (110 x 60) beside them and set each on to "조리대.위". Fridge 60 x 145. Never leave w or h 0. Usual full size: desk h 57, low table h 50, bedside table 42 x 42, bed 160 x 40, chair h 63 with its back. Use scale="custom" for deliberately unusual sizes or perspective. Use scale="passage" for person-sized openings. Animals: real size, a person is 130 (cat 45, dog 60, horse 130). d is the side view, stretched to w x h; places w 80-160. Someone upstairs: feet at y 130 on a floor whose top is y 130; a railing stands on that same floor. A thing being handed over is in the giver's hand1, a second one in hand2. A rider's hip is on the back. Fire goes where it burns or hits.
 - one: the last action and posture (what the picture shows), one short sentence. plain: ALWAYS filled (adult=true too, without graphic words). You are not summarizing: the reader did not understand [고른 글], so explain it until they can see it in their head without reading it again. Steps joined by " → ", in the order things happened. Simple text 1-2 steps, tangled text up to 7, each one or two short sentences in 해요체 with everyday words a 5-year-old knows. Always the name, never 그/그녀/녀석. Take tangled postures apart, one body part per step: say where it is by the other person's body (피터의 등 뒤, 머리 밑, 허리 위), never a bare 앞/뒤/위, and only what the text says. Never reuse literary words: say what the body really does in everyday verbs (파고들어 → 가까이 붙어). A metaphor is told as what it really means. A line of dialogue → what the speaker means by it, if the text makes it clear. If before and after differ, say both. Do not guess actions, feelings or reasons that are not written.
   Example: 「카인은 피터의 뒤로 파고들어 한쪽 팔을 베개 삼아 내어주었다」 → plain "카인이 피터의 등 뒤에 바짝 붙어 있어요. → 카인의 한쪽 팔이 피터의 머리 밑에 있어요. 피터가 그 팔을 베고 있는 거예요."
 - now: "쉽게 말하면 " + what it all comes to, the way you would tell a friend (뒤에서 안고 같이 누운 거예요), never against fig and pos. Empty if plain has only 1 step. mean: 0-2 (adult 0-4) confusing words or metaphors {"q":"글 그대로 짧게","a":"…라는 뜻이에요"}. odd: one line if the text contradicts itself.
-- pos: per person {"n":"이름","t":"자세와 하는 일","pose":"","support":"","relative":"","target":"","hug":""} plus the other 4.5 keys that apply — ALWAYS include every person (including adult=true). In simple Korean, state posture, facing direction, and relative position (above/below/beside/in front of/behind) only when stated in the text; never guess.
+- pos: per person {"n":"이름","t":"자세와 하는 일","pose":"","support":"","relative":"","target":"","hug":""} plus the other 4.5 keys that apply — ALWAYS include every person, the receiver too (including adult=true or without fig). In simple Korean, state posture, facing direction, and relative position (above/below/beside/in front of/behind) only when stated in the text; never guess.
 - say: 3 different directions the user's character could answer {"k":"두세 글자","t":"열 글자 안팎"}, no lines of dialogue.
-For each person in an ordinary scene, include numeric head and hip coordinates in fig.people, even if acts is empty. Return real JSON booleans for adult and minor. If adult and minor are both true, omit the drawing and all explanations.
-JSON only, in this order: {"adult":false,"minor":false,"plain":"","now":"","one":"","see":[],"acts":[],"pos":[],"fig":{"people":[],"things":[]},"mean":[],"odd":"","say":[]}`;
+Return real JSON booleans for adult and minor. If adult and minor are both true, omit the drawing and all explanations.
+JSON only, in this order: {"adult":false,"minor":false,"plain":"","now":"","one":"","see":[],"acts":[],"pos":[],"fig":{"layout":"simple|joints","people":[],"things":[]},"mean":[],"odd":"","say":[]}`;
 const EZ_LEWD = /성기(?![사능])|음경|귀두|정액|애액|유두|음부|클리토리스|오르가[즘슴]|애무/, EZ_KID = /미성년|초등|중학|고등학|(?<![가-힣])[중고][1-3](?!\d)|[여남][중고]생|고교생|[초중고]딩|(?<![가-힣])초[1-6](?!\d)|열\s*(?:[한두세네]|다섯|여섯|일곱|여덟)\s*살|(?<!\d)1[0-8]\s*[살세](?![가-힣]*기)/, EZ_GRADE = /(?<!대학교?\s*)[1-3]\s*학년/;
 const EZ_NUM = '((?<!\\d)\\d{1,2}|열[ \\t]*(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉))[ \\t]*[살세]', EZ_GAP = new RegExp(EZ_NUM + '(?:이나|은|쯤|정도|의)?[ \\t]*(?:(?:나이[ \\t]*)?차이(?!나타)|나이[ \\t]*차(?=[가는])|(?:더[ \\t]*)?많(?:았[다던지고]|다(?![운고]))|터울|연상(?![되시케하]|[을를]|[ \\t]*취향)|연하(?![게고지여]|[을를]|[ \\t]*취향))|나이[ \\t]*차이?[는은가]?[ \\t]*' + EZ_NUM + '(?![ \\t]*[가-힣]{2,}[은는이가을를])|(?<=[가-힣](?<!무엇|누구|생각|보기|지금|예전|평소|그때|올해|작년)보다[ \\t]*)' + EZ_NUM + '(?:이나|은|쯤|정도)?[ \\t]*(?:더[ \\t]*)?(?:많(?:았|다|은[ \\t]*(?:연인|남편|남자))|어(?:렸|려|리다|린(?![ \\t]*(?:아이|애|소[녀년]|학생|나이|시절)))|위[였이]|아래[였이])', 'g');
 const ezCut = (x, ok) => x.replace(EZ_GAP, (m, a, b, c) => { const v = a || b || c, n = +v || 11 + ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'].indexOf(v.replace(/열\s*/, '')); return ok(n, m) ? '' : m; }).replace(/(?<!\d)\d{1,2}세트(?![윈레])|중2층/g, '');
@@ -2422,7 +2426,7 @@ function ezFig(fig, positions = []) {
     for(const i of [0,1]){
       if(bound(p,i)){
         if(p.faceHands?.[i]){const end=ref(rawFor(p).hands[i],p,p.neck)?.q;if(end)limb(p,i,pt(18,-35),end);}
-        else p.arms[i]=bend(p.neck,p.hands[i],25*k,q=>q[1]);
+        else{const w0=rawFor(p),h0=num(w0.hands?.[i]),a0=num(w0.head),b0=num(w0.hip),n0=h0&&a0&&b0&&to(a0,b0,19*k),g=n0?Math.min(1,48*k/len(n0,h0)):0;p.arms[i]=bend(p.neck,n0?[p.neck[0]+(h0[0]-n0[0])*g,p.neck[1]+(h0[1]-n0[1])*g]:p.hands[i],25*k,q=>q[1]);p.hands[i]=p.arms[i][2];}
         continue;
       }
       const j=i?1:-1;
@@ -2510,6 +2514,7 @@ function ezFig(fig, positions = []) {
       const item=grip(p,i);
       if(!item||p.bound&&typeof rawFor(p).hands?.[i]==='string'||/[🐎🐶🐕🐴]/u.test(item.e||''))return;
       const d=p.f;
+      if(ready.has(p)&&Array.isArray(rawFor(p).hands?.[i])&&a[2][1]<p.neck[1]-12*p.k)return;
       if(len(a[2],p.head)<28*p.k||Math.abs(a[2][0]-p.hip[0])<14*p.k||ready.has(p)){
         const side=grip(p,1-i)&&i?-d:d;
         limb(p,i,[p.neck[0]+side*10*p.k,p.neck[1]+22*p.k],[p.neck[0]+side*33*p.k,p.neck[1]+12*p.k]);
@@ -2682,7 +2687,7 @@ function ezFig(fig, positions = []) {
     if (p) {
       const q=p.arms[k[2]==='hand2'?1:0][2], sign=Math.sign(q[0]-p.neck[0])||p.f;
       const W=Math.min(38,Math.max(15,w||22)),H=Math.min(34,Math.max(11,h||18));
-      const x=q[0]+sign*(W/2-2), y=q[1]-H/4;
+      const g=t.d&&ezGrip(t), x=g?q[0]+(20-g[0])*W/40:q[0]+sign*(W/2-2), y=g?q[1]+(20-g[1])*H/40:q[1]-H/4;
       const icon=doodle(t,x,y,30,W,H) || (e?`<text x="${r(x)}" y="${r(y+6)}" font-size="18" text-anchor="middle">${e}</text>`:
         `<rect x="${r(x-W/2)}" y="${r(y-H/2)}" width="${W}" height="${H}" rx="2" fill="#E8E3FA" stroke="#746799" stroke-width="2"/>`);
       front+=`<g data-grip="${[x,y,W,H].join(' ')}">${icon}</g>`;
@@ -2966,11 +2971,12 @@ function ezDesk(o) {
     if(z) { const m=x+d*50-z.hip[0]; for(const k of ['head','hip']) z[k]=[+z[k][0]+m,+z[k][1]]; z.feet=(Array.isArray(z.feet)?z.feet:[]).map(e=>xy(e)?[+e[0]+m,+e[1]]:e); }
   }
 }
+const ezLast=v=>String(v??'').trim().split(/\s+/).pop(), ezXy=v=>Array.isArray(v)&&v.length>1&&v.every(n=>Number.isFinite(+n));
 function ezBed(o, x) {
   o._x=x;
   { const ps=(o.pos||[]).filter(p=>p?.n), m=[...x.matchAll(/(?:같이|함께|나란히|둘이|둘은|두 사람[이은]?)[^.!?\n]{0,24}?(?:누웠다|누워 ?있(?:었)?다|눕는다)(?=[\s.!?…]|$)/g)].at(-1), i=m?m.index+m[0].length:0;
     if(m&&!o.adult&&ps.length===2&&ps.some(p=>p.pose==='lie')&&!/(?<!같)[이가]\s/.test(m[0])&&!/[“"「][^”"」]*$/.test(x.slice(0,m.index))&&!/각자|따로|일어(?:나|났|섰)|일으켰|앉|걸어|내려왔|서 있|않|려다|려고|보자|싶|다면|올라탔|겹쳐|빠져나|일어|나갔|나가|갔다|섰다|떠올|없/.test(x.slice(i))) for(const p of ps) if(p.pose!=='lie'&&(!['stand','sit'].includes(p.pose)||x.slice(i).trim().length<2)){p.pose='lie';p.t=x.slice(m.index,i).replace(/(?:누웠다|누워 ?있(?:었)?다|눕는다)$/,'누워 있어요');p._current='';p._final='';} }
-  const f=o.fig, last=v=>String(v??'').trim().split(/\s+/).pop(), xy=v=>Array.isArray(v)&&v.length>1&&v.every(n=>Number.isFinite(+n));
+  const f=o.fig, last=ezLast, xy=ezXy;
   const at=p=>f.people.find(q=>q.n===p.n), some=p=>p?.n&&!/바닥|(?:침대|침상) ?(?:옆|앞|밑|아래)/.test(p.t)&&(/^(?:침대|침상)(?: ?(?:위|끝|가장자리|모서리|머리맡))?$/.test(String(p.support||'').trim())||/^(?:이불|담요|매트리스|침대 ?시트)(?: ?위)?$/.test(String(p.support||'').trim())&&[...o.pos,...f.things].some(v=>/^(?:침대|침상)/.test(String(v?.support||v?.n||'')))), using=(o.pos||[]).filter(some);
   for(const p of using) if(!/^(?:lie|sit|stand)$/.test(p.pose)&&!p._final&&!/^(?:kneel|squat|bend|jump|fall)$/.test(p.motion)) { const q=at(p); if(q&&xy(q.head)&&xy(q.hip)&&Math.abs(q.head[1]-q.hip[1])<45&&!/앉|서 있|꿇/.test(p.t)) { if(o.pos.some(v=>v!==p&&v?.pose==='lie')) p._final='bend'; else p.pose='lie'; } else if(!/서 있|꿇/.test(p.t)) p.pose='sit'; }
   for(const p of using) if(o.adult===false&&p.pose==='lie'&&!/^(?:behind|beside)$/.test(p.relative)&&!/옆|뒤에서|나란|마주/.test(p.t)&&o.pos.some(v=>v!==p&&v?.pose==='lie'&&(p.face?p.face.startsWith(v.n+'.'):/위에\s*(?:엎드|올라|포개|겹)/.test(p.t)))) { p._final='bend'; p.pose='other'; p._current=''; p.t=String(p.t??'').replace(/엎드[^\s]*|누[워운웠][^\s]*/g,'몸을 숙여'); }
@@ -3047,7 +3053,7 @@ function ezPlace(o, x) {
   if(ship||d) f.things.push({n:'',_drawn:true,_place:{ship,d:ship?'':d,n:name.slice(0,6)}});
 }
 function ezHall(o, x) {
-  const f=o.fig, last=v=>String(v??'').trim().split(/\s+/).pop(), xy=v=>Array.isArray(v)&&v.length>1&&v.every(n=>Number.isFinite(+n));
+  const f=o.fig, last=ezLast, xy=ezXy;
   for(const b of f.things) if(!b.d&&/[.]head$/.test(b.at)&&/모자|캡|헬멧|왕관|투구|티아라|화관|리본|머리띠|베일|가면/.test(b.n)) b.e||=(o.see||[]).find(v=>v?.n===b.n)?.e;
   for(const b of f.things) { const e=!b.d&&(o.see||[]).find(v=>v?.n===b.n)?.e; if(e&&/[⛵🚤🛥🚢⛴🛶🚗🚕🚙🚌🚓🚑🚚🚲🛵🏍🚂🚆🚁✈🛩]/u.test(e)) b.e||=e; }
   const place=b=>(o.see||[]).some(v=>v?.kind==='place'&&last(v.n)===last(b.n));
@@ -3315,10 +3321,103 @@ function ezSpatial(o, old) {
   }
   return used?fig:old;
 }
-function ezHtml(o) {
+const ezGrip=t=>Array.isArray(t.grip)&&t.grip.length===2&&t.grip.every(v=>Number.isFinite(v)&&v>=0&&v<=40)&&t.grip;
+function ezJointFig(o) {
+  if (o?.adult !== false || o?.minor !== false || o.fig?.layout !== 'joints') return '';
+  const f = o.fig, ps = Array.isArray(f.people) ? f.people : [], ts = Array.isArray(f.things) ? f.things : [];
+  const po = (Array.isArray(o.pos) ? o.pos : []).filter(Boolean);
+  if (ps.length > 6 || ts.length > 12 || (!ps.length && !ts.length)) return '';
+  const arr = v => Array.isArray(v) ? v.filter(Boolean) : [];
+  const named = v => typeof v === 'string' && !!v.trim() && v.length <= 80;
+  const pt = v => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && v[0] >= 12 && v[0] <= 308 && v[1] >= 12 && v[1] <= 205;
+  const pair = v => Array.isArray(v) && v.length === 2 && v.every(pt);
+  const dist = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const nr = v => Math.round(v*10)/10, xy = v => v.map(nr).join(' ');
+  const same = (a,b) => String(a).trim() === String(b).trim();
+  const has = (a,n) => a.some(v => same(v?.n,n));
+  if (arr(o.pos).some(p => !has(ps,p.n)) || arr(o.see).some(p => p.kind === 'person' && !has(ps,p.n))) return '';
+  const fix = v => Array.isArray(v) && v.length === 2 && v.every(n => n !== '' && n != null && Number.isFinite(+n)) && +v[0] > -10 && +v[0] < 330 && +v[1] > -10 && +v[1] < 225 ? [Math.max(12,Math.min(308,+v[0])),Math.max(12,Math.min(205,+v[1]))] : v;
+  for (const p of ps.filter(Boolean)) { for (const k of ['head','neck','hip']) p[k] = fix(p[k]); for (const k of ['elbows','hands','knees','feet']) if (Array.isArray(p[k])) p[k] = p[k].map(fix); }
+  const names = new Set();
+  for (const p of ps) {
+    if (!named(p?.n) || names.has(p.n.trim()) || p.kid || ![p.head,p.neck,p.hip].every(pt) || ![p.elbows,p.hands,p.knees,p.feet].every(pair)) return '';
+    names.add(p.n.trim());
+    const bones = [[p.head,p.neck],[p.neck,p.hip],...[0,1].flatMap(i => [[p.neck,p.elbows[i]],[p.elbows[i],p.hands[i]],[p.hip,p.knees[i]],[p.knees[i],p.feet[i]]])];
+    if (bones.some(([a,b]) => dist(a,b) > 95)) return '';
+  }
+  for (const t of ts) if (named(t?.n) && /(침대|침상)$/.test(t.n.trim())) Object.assign(t,{c:'#957956',d:'M0 -26H2V0H40V22H38V40H36V22H2V40H0ZM3 0V-5H11V0'});
+  const paths = (v, max, lim) => typeof v === 'string' && v.length <= max && /^\s*[Mm][MLHVQCZmlhvqcz\d.,+\-\s]*$/.test(v) &&
+    (v.match(/[+\-]?(?:\d+(?:\.\d*)?|\.\d+)/g)||[]).every(n=>Math.abs(+n)<=lim);
+  const outline = d => { const out = []; let x = 0, y = 0, sx = 0, sy = 0; const to = (a,b) => { out.push([[x,y],[a,b]]); x = a; y = b; };
+    for (const [, k, q] of d.matchAll(/([MLHVQCZ])([^MLHVQCZ]*)/gi)) { const N = (q.match(/[+\-]?(?:\d+(?:\.\d*)?|\.\d+)/g)||[]).map(Number), K = k.toUpperCase(), rel = k !== K, step = {M:2,L:2,H:1,V:1,Q:4,C:6}[K];
+      if (!step) { to(sx,sy); continue; }
+      for (let i = 0; i+step <= N.length; i += step) { const v = N.slice(i,i+step), p = [x,y], P = K === 'H' ? [[v[0]+(rel?x:0),y]] : K === 'V' ? [[x,v[0]+(rel?y:0)]] : Array.from({length:step/2},(_,j) => [v[j*2]+(rel?p[0]:0),v[j*2+1]+(rel?p[1]:0)]);
+        if (K === 'M' && !i) { [x,y] = [sx,sy] = P[0]; continue; } if (P.length < 2) { to(...P[0]); continue; }
+        for (let e = 1; e <= 8; e++) { let G = [p,...P]; while (G.length > 1) G = G.slice(1).map((g,j) => [G[j][0]+(g[0]-G[j][0])*e/8,G[j][1]+(g[1]-G[j][1])*e/8]); to(...G[0]); } } } return out; };
+  const edges = ts.flatMap(t => { const q = Array.isArray(t?.at) ? fix(t.at) : 0, w = Math.min(300,+t?.w), h = Math.min(180,+t?.h); if (!pt(q) || !(w >= 4) || !(h >= 4)) return []; const x = Math.max(w/2,Math.min(320-w/2,q[0]))-w/2, y = Math.max(h/2,Math.min(220-h/2,q[1]))-h/2, big = !paths(t.d,400,45);
+    return outline(paths(t.d,400,320) ? t.d : 'M0 0H40V40H0Z').map(e => e.map(([a,b]) => paths(t.d,400,320) && big ? [x+a,y+b] : [x+a*w/40,y+b*h/40])); });
+  const touch = (v,lim,flat) => { let r = null; for (const [a,b] of edges) { const X = b[0]-a[0], Y = b[1]-a[1]; if (flat && Math.abs(Y) > Math.abs(X)) continue; const k = Math.max(0,Math.min(1,((v[0]-a[0])*X+(v[1]-a[1])*Y)/(X*X+Y*Y||1))), n = [a[0]+k*X,a[1]+k*Y]; if (dist(n,v) <= lim && (!r || dist(n,v) < dist(r,v))) r = n; } return r || (flat ? touch(v,lim) : null); };
+  const stick = (m,e,i,to) => { if (!to) return; const d = [to[0]-e[i][0],to[1]-e[i][1]]; m[i] = [m[i][0]+d[0]/2,m[i][1]+d[1]/2]; e[i] = to; };
+  const seg = (p,a,b) => { const x = b[0]-a[0], y = b[1]-a[1], t = Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1))); return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y); };
+  const fits = v => { const p = ps.find(q => same(q.n,v.n)), who = n => ps.find(q => q !== p && n && same(q.n,n)), hug = who(v.hug), ride = /piggyback|carry/.test(v.assist || '') && who(v.target); if (!p) return true;
+    const near = q => { const u = Math.max(dist(p.neck,p.hip),dist(q.neck,q.hip)); return dist(p.head,q.head) >= 16 && Math.min(seg(p.hip,q.neck,q.hip),seg(q.hip,p.neck,p.hip),seg(p.neck,q.neck,q.hip),seg(q.neck,p.neck,p.hip)) <= u*.6; };
+    if (hug && !(near(hug) && p.hands.some(h => seg(h,hug.head,hug.hip) <= 16))) return false;
+    if (ride && !(near(ride) && ride.feet.every(q => q[1] < Math.max(...p.feet.map(f => f[1]))))) return false;
+    if (/^(sit|lie)$/.test(v.pose || '') && /(침대|소파|의자|매트리스)$/.test(v.support || '')) { const t = ts.find(q => q && same(q.n,v.support)), q = t && fix(t.at); if (!pt(q) || !(+t.w >= 4) || !(+t.h >= 4) || Math.abs(p.hip[0]-q[0]) > t.w/2+6 || Math.abs(p.hip[1]-q[1]+t.h/2) > 12) return false; }
+    return true; };
+  if (ps.length < 4 && !po.every(fits)) return '';
+  for (const p of ps) { const u = dist(p.neck,p.hip); [0,1].forEach(i => { stick(p.elbows,p.hands,i,touch(p.hands[i],Math.min(6,u*.12))); if (p.feet[i][1] >= 194) return; const to = touch(p.feet[i],Math.min(6,u*.12),true); let a = p.hip, was; for (const k of ['knees','feet']) { const b = p[k][i], old = k === 'knees' ? p.hip : was, d = dist(old,b), l = Math.max(u*.42,Math.min(u*.58,d)), g = d < 1 ? [0,1] : [(b[0]-old[0])/d,(b[1]-old[1])/d]; was = b; p[k][i] = [a[0]+g[0]*l,a[1]+g[1]*l]; a = p[k][i]; } stick(p.knees,p.feet,i,to); }); }
+  const air = !ps.some(p => p.feet.concat(p.hands,[p.hip]).some(v => v[1] >= 190));
+  const colors = ['#221D33','#6C55D8','#E5675A','#237D86','#97703C','#A64D88'];
+  const stroke = '#746799', label = (x,y,t,c=stroke) => '<text x="'+nr(x)+'" y="'+nr(y)+'" text-anchor="middle" fill="'+c+'" font-size="11" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">'+esc(t)+'</text>';
+  const part = (p,k) => ({head:p.head,neck:p.neck,hip:p.hip,hand:p.hands[0],hand1:p.hands[0],hand2:p.hands[1],foot:p.feet[0],foot1:p.feet[0],foot2:p.feet[1],shoulder:p.neck,back:p.neck,chest:p.neck,waist:p.hip,under:p.feet[0],arm:p.elbows[0],elbow:p.elbows[0],leg:p.knees[0],knee:p.knees[0]}[k]);
+  let behind='', front='', tags='';
+  const late=[], used=[], box=[1e3,1e3,-1e3,-1e3], grow=(x0,y0,x1,y1)=>{box[0]=Math.min(box[0],x0);box[1]=Math.min(box[1],y0);box[2]=Math.max(box[2],x1);box[3]=Math.max(box[3],y1);};
+  const tag=(t,c,...at)=>{const w=[...t].length*5.5+2,free=([x,y])=>!used.some(u=>Math.abs(u[0]-x)<u[2]+w&&Math.abs(u[1]-(y-4))<u[3]+6),[x,y]=at.find(free)||at[0];used.push([x,y-4,w,6]);grow(x-w,y-11,x+w,y+3);tags+=label(x,y,t,c);};
+  for (const t of ts) {
+    if (!named(t?.n) || names.has(t.n.trim())) continue;
+    names.add(t.n.trim());
+    const w=Math.min(300,+t.w),h=Math.min(180,+t.h);
+    if (!(w>=4)||!(h>=4)) continue;
+    let q=t.at, attached=false;
+    if (typeof q==='string') {
+      const j=q.lastIndexOf('.'), p=ps.find(v=>same(v.n,q.slice(0,j))), k=q.slice(j+1);
+      q=p&&part(p,k); attached=!!q && k!=='under'; const g=/^hand/.test(k)&&ezGrip(t); if(q&&g) q=[q[0]+(20-g[0])*w/40,q[1]+(20-g[1])*h/40];
+    }
+    q=fix(q); if (!pt(q)) continue;
+    const x=attached?q[0]:Math.max(w/2,Math.min(320-w/2,q[0])), y=attached?q[1]:Math.max(h/2,Math.min(220-h/2,q[1])), e=t.e||arr(o.see).find(v=>same(v.n,t.n))?.e;
+    const c=typeof t.c==='string'&&/^#[0-9a-f]{6}$/i.test(t.c)?t.c:stroke;
+    let pic;
+    const big=paths(t.d,400,320)&&!paths(t.d,400,45);
+    if (paths(t.d,400,320)) pic='<path transform="translate('+nr(x-w/2)+' '+nr(y-h/2)+') scale('+(big?1:w/40)+' '+(big?1:h/40)+')" d="'+esc(t.d)+'" fill="'+c+'" fill-opacity=".2" stroke="'+c+'" stroke-width="2" vector-effect="non-scaling-stroke"/>';
+    else if (w>=100&&w>=h*3&&h<=24&&y>=175) pic='<rect x="'+nr(x-w/2)+'" y="'+nr(y-h/2)+'" width="'+nr(w)+'" height="'+nr(h)+'" rx="5" fill="'+c+'" fill-opacity=".28" stroke="'+c+'" stroke-width="1.5"/>';
+    else if (typeof e==='string'&&e.length<=16&&/\p{Extended_Pictographic}/u.test(e)) pic='<text x="'+nr(x)+'" y="'+nr(y)+'" dominant-baseline="central" text-anchor="middle" font-size="'+nr(Math.min(w,h))+'" fill="'+c+'">'+esc(e)+'</text>';
+    else continue;
+    if (attached || t.layer==='front') front+=pic; else behind+=pic;
+    grow(x-w/2,y-h/2,x+w/2,y+h/2);
+    if (!attached) late.push(()=>{const n=t.n.slice(0,10),g=[...n].length*5.5+6;tag(n,stroke,[x,y+h/2+11],[x,y-h/2-5],[x+w/2+g,y+4],[x-w/2-g,y+4],[x+w/2-g,y+h/2+11],[x-w/2+g,y+h/2+11]);});
+  }
+  const line = a => '<path d="M'+a.map(xy).join('L')+'"/>';
+  const figures = ps.map((p,i)=>{
+    const c=colors[i], [x,y]=p.head, r=Math.min(13,Math.max(7,dist(p.head,p.neck)*.75));
+    const limbs=line([p.neck,p.hip])+[0,1].map(j=>line([p.hip,p.knees[j],p.feet[j]])+line([p.neck,p.elbows[j],p.hands[j]])).join('');
+    const pic=(ps.length>1?'<g stroke="#fff" stroke-width="5.6" fill="none">'+limbs+'</g>':'')+'<g stroke="'+c+'" stroke-width="4" fill="none">'+limbs+'<circle cx="'+nr(x)+'" cy="'+nr(y)+'" r="'+nr(r)+'" fill="#fff"/></g>';
+    for(const v of [p.head,p.neck,p.hip,...p.elbows,...p.hands,...p.knees,...p.feet])grow(v[0]-4,v[1]-4,v[0]+4,v[1]+4);
+    used.push([x,y,r,r],...p.hands.map(v=>[v[0],v[1],3,3]));
+    const n=p.n.slice(0,10),g=[...n].length*5.5+r+5;late.unshift(()=>tag(n,c,[x,y-r-5],[x+g,y+4],[x-g,y+4],[x,y+r+12]));
+    return {pic,z:Number.isFinite(p.z)?p.z:i};
+  }).sort((a,b)=>a.z-b.z).map(p=>p.pic).join('');
+  late.forEach(f=>f());if(!air)grow(box[0],200,box[0],206);
+  if(named(f.place?.n)){const n=f.place.n.slice(0,10),g=[...n].length*5.5+2;tag(n,'#8F86A8',[box[0]+g,box[1]+4],[box[2]-g,box[1]+4],[box[0]+g,box[1]-6]);}
+  const L=box[0]-8, T=box[1]-6, H=box[3]-T+6, w0=box[2]-box[0]+16, W0=Math.max(w0,H*1.25), X0=L-(W0-w0)/2;
+  const backdrop = f.place && paths(f.place.d,600,320) ? '<path d="'+esc(f.place.d)+'" fill="none" stroke="#CFC6E4" stroke-width="2"/>' : '';
+  return '<svg viewBox="'+[X0,T,W0,H].map(nr).join(' ')+'" role="img" aria-label="'+esc(ps.map(p=>p.n).concat(ts.map(t=>t?.n).filter(Boolean)).join(', '))+' 그림"><g stroke-linecap="round" stroke-linejoin="round">'+backdrop+(air?'':'<path d="M'+nr(X0+4)+' 203H'+nr(X0+W0-4)+'" stroke="#D8D1E5" fill="none"/>')+behind+figures+front+'</g>'+tags+'</svg>';
+}
+
+function ezHtml(o, jointSvg = '') {
   for (const k of ['adult','minor']) if (typeof o[k] === 'string' && /^(true|false)$/i.test(o[k].trim())) o[k] = o[k].trim().toLowerCase() === 'true';
   if (o.adult && (o.minor !== false || [o.fig?.people,o.pos,o.see].some(a => Array.isArray(a) && a.some(p => p?.kid === true || p?.kid === 'true')))) return `<p>${esc(o.why || '이 장면은 풀이하지 않아요')}</p>`;
-  const T = v => esc(String(v ?? '').slice(0, 160)), A = v => (Array.isArray(v) ? v : []).filter(Boolean), relation = ezSpatial(o, ezRelations(o)), svg = ezTop(o) || ezFig(relation ? ezSelfHands(relation,o) : o.fig, A(o.pos)), say = A(o.say).slice(0, 3), step = /→/.test(o.plain) ? String(o.plain).split('→').map(x => x.trim()).filter(Boolean).slice(0, 7) : [];
+  const T = v => esc(String(v ?? '').slice(0, 160)), A = v => (Array.isArray(v) ? v : []).filter(Boolean), modelSvg = o.adult === false && o.minor === false ? jointSvg : '', relation = modelSvg ? null : ezSpatial(o, ezRelations(o)), svg = modelSvg || ezTop(o) || ezFig(relation ? ezSelfHands(relation,o) : o.fig, A(o.pos)), say = A(o.say).slice(0, 3), step = /→/.test(o.plain) ? String(o.plain).split('→').map(x => x.trim()).filter(Boolean).slice(0, 7) : [];
   const mean = A(o.mean).slice(0, o.adult ? 4 : 2).map(x => `<p><b>“${T(x.q)}”</b>${T(x.a)}</p>`).join('');
   const approx = !svg && (o.adult === false || (o.adult === true && o.minor === false)) ? ezSketch(o) : '';
   const notice = approx ? approx + '<small>좌표가 없어 그린 참고 그림이에요. 위치와 자세는 실제 장면과 다를 수 있어요.</small>' : !svg && (o.adult === true || o.adult === false) ? '<small>AI 응답에 그림을 그릴 인물 정보가 없어요. 인물 이름과 자세가 나온 문장을 함께 선택해 주세요.</small>' : '';
@@ -3402,7 +3501,8 @@ async function ezGo() {
     if (!o) throw new Error('풀이를 못 읽었어요 · 다시 눌러 주세요');
     if (lewd) o.adult = true;
     if (kid) { o.minor = true; o.why = kid; }
-    show(ezHtml(ezFix(o, q.x)));
+    const jointSvg = ezJointFig(o);
+    show(ezHtml(ezFix(o, q.x), jointSvg));
   } catch (e) { show(`<p>${esc(e.message || '못 읽었어요')}</p>`); }
 }
 document.addEventListener('selectionchange', ezLater); document.addEventListener('scroll', ezLater, { capture: true, passive: true });
