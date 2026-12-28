@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.431
+// @version      0.3.432
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.431', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.432', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -871,7 +871,7 @@ async function diagnose(why) {
     if (o.names && typeof o.names === 'object') R.names = { user: String(o.names.user || '').slice(0, 30), chars: (Array.isArray(o.names.chars) ? o.names.chars : []).map(x => String(x).slice(0, 30)).filter(Boolean).slice(0, 12) };
     LS.set('c:' + c, R);
     await analyze(true).catch(() => {}); diagnose.err = '';
-  } catch (e) { if (!diagnose.err) back(); aiErr = { t: String(e.message || '까닭 모름').slice(0, 80), at: Date.now() }; if (why === 'manual' || open) toast('진단 못 했어요 · ' + (e.message || '')); else { flashBtn(); if (diagnose.err !== aiErr.t) toast('조아닥 진단을 못 했어요 · ' + aiErr.t); } diagnose.err = aiErr.t; }
+  } catch (e) { if (!diagnose.err && !/답이 없어요|너무 늦어요/.test(e.message)) back(); aiErr = { t: String(e.message || '까닭 모름').slice(0, 80), at: Date.now() }; if (why === 'manual' || open) toast('진단 못 했어요 · ' + (e.message || '')); else { flashBtn(); if (diagnose.err !== aiErr.t) toast('조아닥 진단을 못 했어요 · ' + aiErr.t); } diagnose.err = aiErr.t; }
   finally { aiBusy = false; if (open) render(); }
 }
 const freshOf = R => { const rs = S.rs, at = rs.findIndex(r => r.id === R.diagAt); if (at >= 0) return rs.length - 1 - at; const t = idTime(R.diagAt), n = rs.filter(r => !(idTime(r.id) <= t)).length; return n && n < rs.length ? n - 1 : n; };
