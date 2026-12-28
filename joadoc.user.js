@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.437
+// @version      0.3.438
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.437', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.438', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -840,7 +840,7 @@ async function diagnose(why) {
   const was = S.R.diagAt, back = () => { const R = S?.c === c ? S.R : room(c); R.diagAt = was; LS.set('c:' + c, R); };
   try {
   const { text, recent, sz } = dxInput(), dkey = hash(text + hudStuck() + '|' + (rxOn ? 1 : 0));
-  if (S.R.dxKey === dkey && S.R.diag) { if (why === 'manual') toast('바뀐 게 없어서 지난 진단 그대로예요'); return; }
+  if (S.R.dxKey === dkey && S.R.diag && !(why === 'manual' && !S.R.diag.fix && fixedNote())) { if (why === 'manual') toast('바뀐 게 없어서 지난 진단 그대로예요'); return; }
   S.R.diagAt = recent[recent.length - 1].id; LS.set('c:' + c, S.R); if (open) render();
     const raw = await Promise.race([askAI(dxSys(text), text + hudStuck() + (!rxOn && !text.includes('[사용자가 거슬려 한 문장]') ? '' : '\n\n[묘사 기법]\n' + DX_TOOLS.filter(x => !(/^scent/.test(x) && text.includes('같은 감각(냄새'))).map(x => [/^opener variety|^rhythm shift/.test(x) && text.includes('[최근 답 틀 · 글자 검사 참고 · 같은 첫머리') ? -1 : Math.random(), x]).sort((a, b) => a[0] - b[0]).slice(0, 5).map(x => x[1]).join(' · ')), { what: '진단', sz, ms: provNow() === 'sub' ? 310e3 : 125e3 }), new Promise((_, rej) => setTimeout(() => rej(new Error('AI 답이 너무 늦어요 · 다시 눌러 주세요')), provNow() === 'sub' ? 310e3 : 120e3))]);
     const o = jparse(raw); if (!o) throw new Error('AI 답을 못 읽었어요'); aiErr = null;
