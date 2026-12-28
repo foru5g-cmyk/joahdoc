@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.428
+// @version      0.3.429
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.428', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.429', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -1442,6 +1442,7 @@ function domSwap(a, b) {
   }
   return false;
 }
+const reSee = k => analyze(true).then(() => { if (S?.R[k]) { jjinSet(S.R); saveRoom(); } if (open) render(); }).catch(() => {});
 async function undoFix() {
   const u = S?.R.undo; if (!u?.id) return;
   (S.R.self ||= {})[u.id] = 1; saveRoom();
@@ -1449,7 +1450,7 @@ async function undoFix() {
   catch (_) { toast('되돌리지 못했어요 · 잠시 뒤 다시 해 주세요'); return; }
   const shown = (u.sw || []).filter(([a, b]) => domSwap(a, b)).length;
   if (S.R.fixed) { delete S.R.fixed[u.id]; delete S.R.fixed[u.from]; } S.R.undo = null; saveRoom(); toast(shown === (u.sw || []).length ? '되돌렸어요' : '되돌렸어요 · 화면엔 새로고침하면 보여요');
-  render(); analyze(true).then(() => { if (S?.R.diag) { jjinSet(S.R); saveRoom(); } if (open) render(); }).catch(() => {});
+  render(); reSee('diag');
 }
 async function langFix() {
   const rr = S.rs.find(x => x.id === lang?.id); if (!rr || !lang.list.length) return;
@@ -1461,7 +1462,7 @@ async function langFix() {
   const shown = list.filter(x => domSwap(x.s, x.fixed)).length;
   toast(shown === list.length ? '고쳤어요' : '고쳤어요 · 화면엔 새로고침하면 보여요');
   view = 'main'; lang = null; render();
-  analyze(true).then(() => { if (S?.R.jjin) { jjinSet(S.R); saveRoom(); } if (open) render(); }).catch(() => {});
+  reSee('jjin');
 }
 function langHtml() {
   if (lang.busy) return `<p class="small">${lang.kind === 'fix' ? 'AI가 앞뒤를 보는 중…' : 'AI가 뜻을 보는 중…'}</p>`;
@@ -1813,8 +1814,8 @@ function jjinSet(R) {
 }
 function foundList(rs) {
   const out = [];
-  for (const x of rs.map((r, i) => ({ r, i, done: langDone(S.R, r) })).slice(-15).filter(x => x.r.cats.length || x.done).reverse()) {
-    const rest = [...x.r.cats.filter(k => !BOXK.includes(k)), ...(x.done && !x.r.cats.includes('외국어') && (S.R.diag?.items || []).some(y => y.id === x.r.id && y.k === '외국어') && !S.R.nok?.[x.r.id]?.includes('외국어') && !S.R.ok?.[x.r.id] ? ['외국어'] : [])];
+  for (const x of rs.map((r, i) => ({ r, i })).slice(-15).reverse()) {
+    const rest = [...x.r.cats.filter(k => !BOXK.includes(k)), ...(langDone(S.R, x.r) && !x.r.cats.includes('외국어') && (S.R.diag?.items || []).some(y => y.id === x.r.id && y.k === '외국어') && !S.R.nok?.[x.r.id]?.includes('외국어') && !S.R.ok?.[x.r.id] ? ['외국어'] : [])];
     if (rest.length) out.push({ ...x, ks: rest, ids: [x.r.id] });
     for (const k of x.r.cats.filter(k => BOXK.includes(k))) {
       const w = boxKey(x.r, x.i, k), g = out.find(f => f.box === k && f.w === w && f.lo - x.i <= 3);
@@ -3522,9 +3523,9 @@ pop.addEventListener('click', async e => {
     const m = S.R.diag?.model || S.rs[S.rs.length - 1]?.m, k = [...new Set((S.R.diag?.items || []).map(x => x.k))], story = storyTitle(), x = (when || story ? WHEN + (story ? `《${story}》 ` : '') + anon(when) + '\n' : '') + anon(S.R.rx);
     if (LS.get('mine', []).some(y => y.id && rxBody(y.t) === rxBody(x))) { toast('이미 올린 처방전이에요 · 「내가 올린 것」에 있어요'); return; }
     const key = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-    const c = S.c, rx = S.R.rx; sharing = true; t.setAttribute('disabled', ''); toast('처방 모음에 올리는 중…'); const res = await boardPost({ t: 'r1', m, k, x, key, ...nums }).then(r => r?.json()).catch(() => null);
+    const c = S.c, rx = S.R.rx; sharing = true; toast('처방 모음에 올리는 중…'); const res = await boardPost({ t: 'r1', m, k, x, key, ...nums }).then(r => r?.json()).catch(() => null);
     sharing = false; B = null; LS.set('bcache', {});
-    if (!res?.id) { t.removeAttribute('disabled'); toast('올라갔는지 확인하지 못했어요 · 처방 모음 최신순에 없으면 다시 눌러 주세요'); return; }
+    if (!res?.id) { toast('올라갔는지 확인하지 못했어요 · 처방 모음 최신순에 없으면 다시 눌러 주세요'); return; }
     LS.set('mine', [{ at: Date.now(), m, k, t: x, id: res.id, key, ...nums }, ...LS.get('mine', [])].slice(0, 50)); if (view === 'share') view = 'main'; toast('처방 모음에 올렸어요 · 「내가 올린 것」에 있어요'); if (nums.n < 3) { const R = S?.c === c ? S.R : room(c); R.rxFrom = { id: res.id, rx }; LS.set('c:' + c, R); }
   }
   else if (a === 'day') { DAY.click(v); render(); if (/^(m|k|back|go):/.test(v)) pop.querySelector('.bd').scrollTop = 0; return; }
