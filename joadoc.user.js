@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.438
+// @version      0.3.439
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.438', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.439', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -83,6 +83,7 @@ async function api(path, opt = {}) {
   } finally { clearTimeout(t); }
 }
 const msgText = m => String(m?.content ?? m?.message ?? '');
+const editMsg = async (c, id, f) => { const p = c + '/messages/' + id, j = await api(p), t = msgText(j?.data || j), n = f(t); if (!n.trim() || n === t) throw new Error('바꿀 글을 못 찾음'); await api(p, { method: 'PATCH', body: JSON.stringify({ message: n }) }); };
 
 const NOTE_RE = /(?:\[\/\/\]: # "|<!--|\[ \]\(# ")MEMO_NOTE v3[^\n]*\n([\s\S]*?)\n[ \t]*MEMO_NOTE_END/;
 const HIDDEN = [
@@ -1295,7 +1296,7 @@ function sendStats(R, rs, c, auto) {
 }
 async function takeCheck(R, rs, c) {
   const r = rs.slice(-3).reverse().find(x => CHECK_RE.test(x.raw)); if (!r) return;
-  try { await api(c + '/messages/' + r.id, { method: 'PATCH', body: JSON.stringify({ message: r.raw.replace(CHECK_RE, '') }) }); } catch (_) { return; }
+  try { await editMsg(c, r.id, t => t.replace(CHECK_RE, '')); } catch (_) { return; }
   setTimeout(() => dropAsk(c), 1500); scrubCheck();
 }
 const rxHidden = () => { const t = currentRx().text; return t && S.R.joaRx === hash(t) ? '' : hid(t); };
@@ -1437,7 +1438,7 @@ async function tfixOpen(id) {
 function domSwap(a, b) {
   let i = 0; while (i < a.length && a[i] === b[i]) i++;
   let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
-  const from = a.slice(i, a.length - j), to = b.slice(i, b.length - j), ctx = a.slice(0, i).replace(/[*_~`]/g, '').slice(-4);
+  const from = a.slice(i, a.length - j), to = b.slice(i, b.length - j), ctx = a.slice(0, i).replace(/[*_~`]/g, '').split('\n').pop().slice(-4);
   if (!from) return false;
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) {
@@ -1451,7 +1452,7 @@ const reSee = k => analyze(true).then(() => { if (S?.R[k]) { jjinSet(S.R); saveR
 async function undoFix() {
   const u = S?.R.undo; if (!u?.id) return;
   (S.R.self ||= {})[u.id] = 1; saveRoom();
-  try { await api(S.c + '/messages/' + u.id, { method: 'PATCH', body: JSON.stringify({ message: u.raw }) }); }
+  try { await editMsg(S.c, u.id, t => (u.sw || []).reduceRight((t, [a, b]) => t.replace(a, () => b), t)); }
   catch (_) { toast('되돌리지 못했어요 · 잠시 뒤 다시 해 주세요'); return; }
   const shown = (u.sw || []).filter(([a, b]) => domSwap(a, b)).length;
   if (S.R.fixed) { delete S.R.fixed[u.id]; delete S.R.fixed[u.from]; } S.R.undo = null; saveRoom(); toast(shown === (u.sw || []).length ? '되돌렸어요' : '되돌렸어요 · 화면엔 새로고침하면 보여요');
@@ -1459,11 +1460,11 @@ async function undoFix() {
 }
 async function langFix() {
   const rr = S.rs.find(x => x.id === lang?.id); if (!rr || !lang.list.length) return;
-  const list = lang.list; let next = rr.raw; for (const x of list) next = next.replace(x.s, x.fixed);
+  const list = lang.list, sw = [];
   (S.R.self ||= {})[rr.id] = 1; saveRoom();
-  try { await api(S.c + '/messages/' + rr.id, { method: 'PATCH', body: JSON.stringify({ message: next }) }); }
+  try { await editMsg(S.c, rr.id, t => list.reduce((t, x) => { const i = t.indexOf(x.s); if (i < 0) return t; const p = t.slice(Math.max(0, i - 12), i); sw.push([p + x.fixed, p + x.s]); return t.replace(x.s, () => x.fixed); }, t)); }
   catch (_) { toast('못 고쳤어요 · 잠시 뒤 다시 해 주세요'); return; }
-  S.R.undo = { id: rr.id, raw: rr.raw, sw: list.map(x => [x.fixed, x.s]), from: lang.from }; (S.R.fixed ||= {})[rr.id] = 1; if (lang.from) S.R.fixed[lang.from] = 1;  saveRoom();
+  S.R.undo = { id: rr.id, sw, from: lang.from }; (S.R.fixed ||= {})[rr.id] = 1; if (lang.from) S.R.fixed[lang.from] = 1;  saveRoom();
   const shown = list.filter(x => domSwap(x.s, x.fixed)).length;
   toast(shown === list.length ? '고쳤어요' : '고쳤어요 · 화면엔 새로고침하면 보여요');
   view = 'main'; lang = null; render();
@@ -3533,7 +3534,7 @@ pop.addEventListener('click', async e => {
   if (a !== 'mdel') mDel = -1;
   if (a === 'tab') { if (v === 'set') setTimeout(askModels); tab = v; view = 'main'; pop.querySelector('.bd').scrollTop = 0; }
   else if (a === 'auto') { rxOn = !rxOn; LS.set('rx', rxOn); toast(rxOn ? '자동 관리를 켰어요 · 다음 메시지부터 처방전을 넣어요' : '자동 관리를 껐어요'); if (rxOn) maybeDiagnose(); }
-  else if (a === 'dxnow') { const ls = S && (S.rs.filter(r => !r.ooc).slice(-1)[0] || S.rs.slice(-1)[0]); if (S?.R.diag && S.R.diag.last === ls?.id) toast('새 답이 없어서 판정은 그대로예요 · 다음 답이 나오면 다시 봐요'); else diagnose('manual'); }
+  else if (a === 'dxnow') { const ls = S && (S.rs.filter(r => !r.ooc).slice(-1)[0] || S.rs.slice(-1)[0]); if (S?.R.diag && S.R.diag.last === ls?.id && (S.R.diag.fix || !fixedNote())) toast('새 답이 없어서 판정은 그대로예요 · 다음 답이 나오면 다시 봐요'); else diagnose('manual'); }
   else if (a === 'tojoa') { const t = currentRx().text; if (t) putJoa(t, true); }
   else if (a === 'bjoa') { const x = B?.rx?.find(y => y.id === v); if (x) putJoa(splitWhen(x.t)[1].trim(), false); }
   else if (a === 'notefix') { const fx = S.R.noteBad?.[0]?.fx, c = S.c; if (!fx) return;
