@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.440
+// @version      0.3.441
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,13 +19,14 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.440', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.441', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('joadoc:' + k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
   set(k, v) { try { const j = JSON.stringify(v); SAVED[k] = j; localStorage.setItem('joadoc:' + k, j); } catch (_) {} },
+  put(k, id, v, n) { const o = LS.get(k, {}); o[id] = v; LS.set(k, capObj(o, n)); },
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
@@ -267,6 +268,7 @@ const modelName = id => {
 let S = null;
 const room = c => { const d = { hs: {}, marks: {}, undo: null, diag: null, hist: [], rx: '', rxAt: 0, rxPin: false, clean: 0, diagN: 0 }, r = LS.get('c:' + c, null); if (!r) return d; for (const k in d) if (r[k] == null) r[k] = d[k]; return r; };
 const saveRoom = () => { if (S) LS.set('c:' + S.c, S.R); };
+const roomPut = (c, f) => { const R = S?.c === c ? S.R : LS.get('c:' + c, null) && room(c); if (!R) return; f(R); LS.set('c:' + c, R); };
 function pruneRooms() {
   const ks = Object.keys(localStorage).filter(k => k.startsWith('joadoc:c:')); if (ks.length <= 30) return;
   ks.map(k => { const o = LS.get(k.slice(7), {}); return [k, (o.seen || 0) + ((o.checks || []).length ? 1e13 : 0)]; }) .sort((a, b) => a[1] - b[1]).slice(0, ks.length - 30).forEach(x => localStorage.removeItem(x[0]));
@@ -352,10 +354,10 @@ async function scanSibs(again) {
       const id = ch._id, at = Date.parse(ch.messagedAt || ch.updatedAt) || 0, got = (peek(SIBK, {})[k] || {})[id];
       if (got?.at === at || tried[id] === at) continue;
       const got2 = await readRoom(id).catch(() => null); if (!got2) continue;
-      if (got2.rs.length >= SIB_TURNS) keepSib(id, sibMake(got2.rs, id === S?.c ? S.R : null, got2.full, path(id), at, got2.us), k); tried[id] = at;
+      if (got2.rs.length >= SIB_TURNS) keepSib(id, sibMake(got2.rs, id === S?.c ? S.R : null, got2.full, path(id), at, got2.us), k); LS.put('sibTried', id, at, 3000);
       await new Promise(res => setTimeout(res, 150));
     }
-    LS.set('sibTried', capObj(tried, 3000)); st[k] = Date.now(); LS.set('sibScan4', capObj(st, 60));
+    LS.put('sibScan4', k, Date.now(), 60);
   } catch (_) {} finally { sibBusy = false; if (open) render(); }
   if (S && charKey() === k && sibRooms().length >= SIB_MIN && !S.R.diag?.sib && S.rs.length >= WARM && aiMode() === 'auto' && canAI()) diagnose('auto');
 }
@@ -444,12 +446,12 @@ async function sibJudgeAll(every = false, profOnly = false, force = false) {
   const path = id => location.pathname.startsWith('/stories/') ? `/stories/${k}/episodes/${id}` : `/characters/${k}/chats/${id}`;
   try {
     const mine = await roomsOf(k);
-    const all = LS.get('sibJudge', {}), done = all[k] || {}, tried = LS.get('sibTried', {}), todo = mine.filter(ch => { const at = Date.parse(ch.messagedAt || ch.updatedAt) || 0; return force || (done[ch._id]?.at !== at && tried[ch._id] !== at); });
+    const done = LS.get('sibJudge', {})[k] || {}, tried = LS.get('sibTried', {}), todo = mine.filter(ch => { const at = Date.parse(ch.messagedAt || ch.updatedAt) || 0; return force || (done[ch._id]?.at !== at && tried[ch._id] !== at); });
     const clues = (LS.get('clue', {})[k] || []).map(x => x.w), rooms = [];
     const known = [...new Set([...(LS.get('sibProf', {})[k]?.who || []).map(x => x.n), String((todo[0] || mine[0])?.story?.name || (todo[0] || mine[0])?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0]].filter(n => n && n.length >= 2))];
     let rd0 = 0; const readOne = async ch => {
       const at = Date.parse(ch.messagedAt || ch.updatedAt) || 0, g = await readRoom(ch._id).catch(() => null); say(`방 읽는 중… ${++rd0}/${toRead.length}`);
-      if (!g || g.rs.filter(r => !r.ooc).length < 10) { tried[ch._id] = at; if (g) { const rr = LS.get('rmRead', {}); rr[ch._id] = at; LS.set('rmRead', capObj(rr, 800)); } return null; }
+      if (!g || g.rs.filter(r => !r.ooc).length < 10) { LS.put('sibTried', ch._id, at, 3000); if (g) { const rr = LS.get('rmRead', {}); rr[ch._id] = at; LS.set('rmRead', capObj(rr, 800)); } return null; }
       sendRoom(LS.get('c:' + ch._id, {}), g.rs, ch._id, 3650); { const rr = LS.get('rmRead', {}); rr[ch._id] = at; LS.set('rmRead', capObj(rr, 800)); }
       if (!needProf && !todo.includes(ch)) return null;
       const ok = g.rs.filter(r => !r.ooc && !r.pro); return { old: !todo.includes(ch), ch, at, n: g.rs.length, pn: g.pn, pns: g.pns || [], pm: g.pm || [], pcs: g.pcs || [], us: g.us, note: g.note, wear: g.wear, fix: g.fix, u: startOf(g.rs).slice(0, 40), sp: (sp => { for (const x of [g.pn, ...(g.pns || [])]) delete sp[x]; return sp; })(roomSpk(ok, [...new Set([...known, ...narrNames(ok, [g.pn, ...(g.pns || [])])])].filter(n => n !== g.pn))) , fx: [...(fs => fs.length > ok.length * 0.15 ? [] : fs)(ok.map((r, i) => (q => q && { t: i + 1, k: '외국어', q })(glitchOf(r.b))).filter(Boolean)).slice(0, 5) , ...ok.map((r, i) => (w => w && { t: i + 1, k: '오타', q: w })(typoWord(r.b, r.u))).filter(Boolean).slice(0, 5), ...ok.map((r, i) => r.cats?.includes('어미') && { t: i + 1, k: '말투', q: (quotes(r.b).find(q => RE_HAO.test(q)) || '').slice(0, 40) }).filter(Boolean).slice(0, 5), ...ok.map((r, i) => r.cats?.includes('양식') && { t: i + 1, k: '양식', q: (t => { const en = (t.match(/["“][A-Za-z][^"”\n]{2,}["”]/) || [])[0]; if (en && !hasTrans(r)) return '영어 대사 번역 없음 · ' + en.slice(0, 30); const nl = t.split('\n').map(l => l.trim()).find(l => l.length > 20 && !/^[[【〚(*"“「『❝]/.test(l)); return !hasItal(r) ? '지문 * 없음' + (nl ? ' · ' + nl.slice(0, 30) : '') : '이모지·속마음·상태창 끊김'; })(clean(r.raw || r.b)).trim() } ).filter(Boolean).slice(0, 5), ...ok.map((r, i) => String(r.raw || r.b || '').replace(/\s/g, '').length < 15 && { t: i + 1, k: '빈 답', q: '' }).filter(Boolean).slice(0, 5)] , xs: ok.map(r => ({ id: r.id, m: r.m, t: r.t, c: r.cats || [], u: (r.u || '').slice(0, 400), b: r.b.length > 600 ? r.b.slice(0, 400) + '…' + r.b.slice(-200) : r.b, q: (t => t.length ? t : quotes(r.b).map(q => '「' + q.slice(0, 80) + '」'))(spkOf(r.b).map(([n, q]) => n + ':「' + q.slice(0, 80) + '」')).slice(0, 6) })) }; };
@@ -481,7 +483,7 @@ async function sibJudgeAll(every = false, profOnly = false, force = false) {
         for (const rm of rooms) for (const b of String(rm.note || '').split('【').slice(1)) { const nm = b.split('】')[0].replace(/\s*[(（].*$/, '').trim(), body = b.split(/\n\s*【|\n\s*■/)[0]; if (nm.length >= 2 && /유저|\{\{user\}\}|ⓤ|PC/i.test(body) && /딸|아들|자녀|자식|아이|아기|출산|출생|태어|낳/.test(body) && !late.includes(nm) && !early.some(t => t.includes(nm))) late.push(nm); }
         for (const x of who) if (!late.includes(x.n) && !early.some(t => t.includes(x.n)) && rooms.some(rm => String(rm.fix || '').includes(x.n))) late.push(x.n);
         for (let i = who.length - 1; i >= 0; i--) { if (late.includes(who[i].n)) { who.splice(i, 1); continue; } who[i].t = who[i].t.filter(y => !late.some(n => y.x.includes(n)) && !PEER_BAD.test(y.x)); } }
-      if (who.length) { pf = { v: 3, at: Date.now(), rooms: rooms.length, who, jc: cards.split('\n').filter(Boolean).map(l => l.slice(1).split(' · ')[0]).slice(0, 14), title: String((todo[0] || mine[0])?.story?.name || (todo[0] || mine[0])?.character?.name || '').slice(0, 60), pnAll: rooms.every(rm => rm.pn || rm.pns?.length), hero: String((todo[0] || mine[0])?.story?.name || (todo[0] || mine[0])?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0], series: seriesOf((todo[0] || mine[0])), safe: 2, pcAll: rooms.length > 0 && rooms.every(rm => rm.pcs?.length), pm: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pm || rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), pns: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), usn: rooms.filter(rm => /세계관|시대|배경|조선|고려|현대\s*AU|AU|패러렐|평행|if\b|IF\b|아포칼립스|좀비|판타지|무협|사극/.test(rm.us || '') || /세계관|시대|조선|고려|현대\s*AU|AU|패러렐|평행|아포칼립스|좀비|판타지|무협|사극/.test(rm.fix || '') ).length }; profs[k] = pf; LS.set('sibProf', capObj(profs, 20)); setTimeout(() => profSend(), 500); } } }  } }
+      if (who.length) { pf = { v: 3, at: Date.now(), rooms: rooms.length, who, jc: cards.split('\n').filter(Boolean).map(l => l.slice(1).split(' · ')[0]).slice(0, 14), title: String((todo[0] || mine[0])?.story?.name || (todo[0] || mine[0])?.character?.name || '').slice(0, 60), pnAll: rooms.every(rm => rm.pn || rm.pns?.length), hero: String((todo[0] || mine[0])?.story?.name || (todo[0] || mine[0])?.character?.name || '').split(/[：:]/).pop().trim().split(/\s+/)[0], series: seriesOf((todo[0] || mine[0])), safe: 2, pcAll: rooms.length > 0 && rooms.every(rm => rm.pcs?.length), pm: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pm || rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), pns: [...new Set(rooms.flatMap(rm => [rm.pn, ...(rm.pns || [])]).filter(n => n && n.length >= 2))].slice(0, 40), usn: rooms.filter(rm => /세계관|시대|배경|조선|고려|현대\s*AU|AU|패러렐|평행|if\b|IF\b|아포칼립스|좀비|판타지|무협|사극/.test(rm.us || '') || /세계관|시대|조선|고려|현대\s*AU|AU|패러렐|평행|아포칼립스|좀비|판타지|무협|사극/.test(rm.fix || '') ).length }; LS.put('sibProf', k, pf, 20); setTimeout(() => profSend(), 500); } } }  } }
     const prof = (pf?.who || []).map(x => `▸${x.n}${x.r ? ' · 등장 ' + x.r + '방' : ''} · ` + x.t.filter(y => !PEER_BAD.test(y.x)).map(y => y.x + (y.r ? `(${y.r}방)` : '')).join(' · ') + (x.odd ? ' · (평소와 달랐던 방: ' + x.odd + ' → 이런 모습은 찐빠 쪽)' : '')).join('\n');
     const voc = {}; for (const rm of rooms) { const seen = new Set(); for (const r of rm.xs) for (const m of String(r.b).matchAll(/["“「]\s*([가-힣]{2,4}|[A-Z][a-z]{2,11})\s*[,!?！？]/g)) seen.add(m[1]); seen.forEach(n => voc[n] = (voc[n] || 0) + 1); }
     const calls = Object.entries(voc).filter(([n, c]) => c >= 3 && !/^(그래|아니|정말|뭐야|이봐|저기|여보|자기|오빠|언니|누나|형|씨발|젠장|제발|Hey|What|Yeah|Fuck|Shit|Come|Look|Please)$/i.test(n)).sort((a, b) => b[1] - a[1]).slice(0, 20);
@@ -493,11 +495,12 @@ async function sibJudgeAll(every = false, profOnly = false, force = false) {
     let fin = 0, bad = 0, fail = 0, cdone = 0, run = 0; const failWhy = {}; const ctotal = rooms.reduce((a, rm) => a + Math.ceil((rm.xs.length - rm.from) / JUDGE_CHUNK), 0), waitq = [];
     const slot = async f => { while (run >= (provNow() === 'sub' ? 2 : 8)) await new Promise(r => waitq.push(r)); run++; try { return await f(); } finally { run--; waitq.shift()?.(); } };
     const prog = () => say(`AI 판정 중… 방 ${fin}/${rooms.length} · 조각 ${cdone}/${ctotal} · 찐빠 의심 ${bad}`);
+    const finOne = () => { fin++; prog(); if (fin === rooms.length || fin % 5 === 0) LS.put('sibJudge', k, capObj(done, 300), 20); };
     const one = async rm => {
       const { ch, at, xs } = rm, id = ch._id, hero = String(ch.story?.name || ch.character?.name || '').split(/[：:]/).pop().trim(), rank = { '잘 뽑힘': 0, '무난': 1, '찐빠 의심': 2 }; let o = null, jumps = [], notes = [];
       const rd = peek('c:' + id, {}), info = (hero ? '[주인공] ' + hero + '\n' : '') + (rm.pn ? '[유저 캐릭터] ' + rm.pn + '\n' : '') + (rm.note ? '[조아 노트 · 이 방 기록 · AI 답을 정리한 것이라 틀렸을 수 있음] ' + rm.note + '\n' : '') + (rm.us ? '[유저 설정] ' + rm.us + '\n' : '') + (rd.noteBad?.length ? '[조아 노트가 틀렸다고 제작자 프롬으로 확인된 것 · 노트 말고 답 쪽이 맞음]\n' + rd.noteBad.map(x => x.q).join('\n') + '\n' : '') + (rd.checks?.length ? '[제작자 프롬 확인 기록 · 캐릭터 AI가 프롬 보고 답함]\n' + rd.checks.map(x => (x.ok ? '맞음' : '어긋남 · ' + x.say)).join('\n') + '\n' : '');
       const starts = [], okS = new Set(); for (let s0 = rm.from; s0 < xs.length; s0 += JUDGE_CHUNK) starts.push(s0);
-      if (!starts.length) { if (rm.prev) { rm.prev.at = at; all[k] = capObj(done, 300); } fin++; prog(); return; }
+      if (!starts.length) { if (rm.prev) rm.prev.at = at; return finOne(); }
       const part = async s0 => { if (charKey() !== k) return;
         const oc = jparse(await slot(() => askAI(SIBJ_SYS, head + info + '\n[이 방 · ' + rm.n + '턴' + (xs.length > JUDGE_CHUNK ? ` · 이번엔 ${s0 + 1}~${Math.min(xs.length, s0 + JUDGE_CHUNK)}턴` : '') + ']\n' + roomLine(xs.slice(s0, s0 + JUDGE_CHUNK), s0), { what: '방 판정' }).catch(async e => { if (!/오류 (429|5\d\d)|바빠요|Failed to fetch|Load failed|NetworkError/i.test(String(e?.message || '')) && e?.name !== 'TypeError') throw e; await new Promise(res => setTimeout(res, 4000)); return askAI(SIBJ_SYS, head + info + '\n[이 방 · ' + rm.n + '턴]\n' + roomLine(xs.slice(s0, s0 + JUDGE_CHUNK), s0), { what: '방 판정' }); })).catch(e => { fail++; const m = String(e?.message || ''); failWhy[/필터/.test(m) ? '필터가 막음' : /429|요청이 많/.test(m) ? '요청 많음' : /키|401|403/.test(m) ? '키 문제' : /비었/.test(m) ? '빈 답' : '그 밖'] = (failWhy[/필터/.test(m) ? '필터가 막음' : /429|요청이 많/.test(m) ? '요청 많음' : /키|401|403/.test(m) ? '키 문제' : /비었/.test(m) ? '빈 답' : '그 밖'] || 0) + 1; console.warn('[조아닥] 판정 조각 실패', m); return 'null'; }));
         if (/^(잘 뽑힘|무난|찐빠 의심)$/.test(String(oc?.v || '').trim())) { oc.v = oc.v.trim(); okS.add(s0);
@@ -521,10 +524,10 @@ async function sibJudgeAll(every = false, profOnly = false, force = false) {
       const v = String(o?.v || '').trim();
       if (/^(잘 뽑힘|무난|찐빠 의심)$/.test(v)) { if (v === '찐빠 의심') bad++; done[id] = { v, w: [String(o.w || '').slice(0, 160), ...js.map(x => x.t + '턴 ' + String(x.k || '').slice(0, 8) + (x.who ? '(' + String(x.who).slice(0, 10) + ')' : '') + (String(x.q || '').replace(/[「」\s]/g, '') ? ' 「' + String(x.q).trim().slice(0, 40) + '」' : ''))].filter(Boolean).join(' · ').slice(0, 400), at: nx < xs.length ? 0 : at, p: path(id), n: rm.n, u: rm.u, f: rm.from, nx, nb: notes.slice(0, 3).map(x => ({ q: String(x.q).slice(0, 60), w: String(x.w || '').slice(0, 80) })), w0: String(o.w || '').slice(0, 160), j: js.map(x => ({ t: Number(x.t) || 0, k: String(x.k || '').slice(0, 8), who: String(x.who || '').slice(0, 10), q: String(x.q || '').slice(0, 60), ...(x.amb ? { a: 1 } : {}) })) }; }
       if (/^(잘 뽑힘|무난|찐빠 의심)$/.test(v)) jStat(id, xs, js);
-      fin++; prog(); all[k] = capObj(done, 300); if (fin === rooms.length || fin % 5 === 0) LS.set('sibJudge', capObj(all, 20));
+      finOne();
     };
     prog(); for (let i = 0; i < rooms.length; i += 6) { if (charKey() !== k) return; await Promise.all(rooms.slice(i, i + 6).map(one)); }
-    LS.set('sibTried', capObj(tried, 3000)); say(''); toast(todo.length ? `${rooms.length}개 방 판정 · 찐빠 의심 ${bad}${fail ? ` · 못 본 조각 ${fail}(${Object.entries(failWhy).map(([w, n]) => w + ' ' + n).join(' · ')}) · 다시 누르면 그 방만 다시 봐요` : ''}` : (unsent.length ? `옛 방 ${unsent.length}개 읽어서 모델·숫자 올렸어요 · ` : '') + '새 대화 있는 방이 없어요 · 15초 안에 한 번 더 누르면 끝난 방도 다시 판정해요(AI 씀)'); if (!todo.length) sibJudgeAll.noAt = Date.now();
+    say(''); toast(todo.length ? `${rooms.length}개 방 판정 · 찐빠 의심 ${bad}${fail ? ` · 못 본 조각 ${fail}(${Object.entries(failWhy).map(([w, n]) => w + ' ' + n).join(' · ')}) · 다시 누르면 그 방만 다시 봐요` : ''}` : (unsent.length ? `옛 방 ${unsent.length}개 읽어서 모델·숫자 올렸어요 · ` : '') + '새 대화 있는 방이 없어요 · 15초 안에 한 번 더 누르면 끝난 방도 다시 판정해요(AI 씀)'); if (!todo.length) sibJudgeAll.noAt = Date.now();
   } catch (e) { console.error('[조아닥] 방 판정 실패', e); say(''); toast('방 판정 실패 · ' + (e.message || '')); }
 }
 const sibAIv = id => (peek('sibJudge', {})[charKey()] || {})[id];
@@ -587,7 +590,7 @@ async function analyze(force) {
   R.ambAsk = null; R.ambQ = null; R.askMode = ''; R.rxHeld = 0;
   takeCheck(R, rs, c); sendStats(R, rs, c, auto); sendRoom(R, rs, c); setTimeout(sendRxFx, 2000); profSend(); autoProf(); peerLoad(); setTimeout(scanSibs, 3000);
   S = { c, rs, base, R, at: Date.now(), list, users, note: noteMsg ? ((msgText(noteMsg).match(NOTE_RE) || [])[1] || '') + (more ? '\n' + more[2] : '') : '' };
-  { const pcs = notePcs(S.note); if (pcs.length && pcs.join('|') !== (R.pcs || []).join('|')) R.pcs = pcs; if (!pcs.length && !(R.pcs || []).length && Date.now() - (R.pcsTry || 0) > 6 * 3600e3) { R.pcsTry = Date.now(); (async () => { let cur = j?.data?.nextCursor || '', n = 0; while (cur && n++ < 6 && chatId() === c) { const jj = await api(c + '/messages?limit=60&cursor=' + encodeURIComponent(cur)).catch(() => null); const nm = (jj?.data?.messages || jj?.data || []).find(m => NOTE_RE.test(msgText(m))); if (nm) { const p2 = notePcs((msgText(nm).match(NOTE_RE) || [])[1] || ''); if (p2.length) { const R2 = LS.get('c:' + c, null); if (R2) { R2.pcs = p2; LS.set('c:' + c, R2); } if (S?.c === c) { S.R.pcs = p2; if (open) render(); } } break; } cur = jj?.data?.hasNext ? jj.data.nextCursor || '' : ''; } })(); } }
+  { const pcs = notePcs(S.note); if (pcs.length && pcs.join('|') !== (R.pcs || []).join('|')) R.pcs = pcs; if (!pcs.length && !(R.pcs || []).length && Date.now() - (R.pcsTry || 0) > 6 * 3600e3) { R.pcsTry = Date.now(); (async () => { let cur = j?.data?.nextCursor || '', n = 0; while (cur && n++ < 6 && chatId() === c) { const jj = await api(c + '/messages?limit=60&cursor=' + encodeURIComponent(cur)).catch(() => null); const nm = (jj?.data?.messages || jj?.data || []).find(m => NOTE_RE.test(msgText(m))); if (nm) { const p2 = notePcs((msgText(nm).match(NOTE_RE) || [])[1] || ''); if (p2.length) { roomPut(c, R => { R.pcs = p2; }); if (S?.c === c && open) render(); } break; } cur = jj?.data?.hasNext ? jj.data.nextCursor || '' : ''; } })(); } }
   saveIf('c:' + c, R); saveIf('auto', capObj(auto, 4000)); saveIf('user', capObj(user, 3000));
   paintBtn();
   return S;
@@ -838,7 +841,7 @@ async function diagnose(why) {
   if (Date.now() - (S.R.usAt || 0) > 3600e3) { const d = await api(c).catch(() => null); if (d && S?.c === c) { const x = d.data || {}, cut = t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 600); S.R.us = x.story?.userNote?.content ? '유저노트: ' + cut(x.story.userNote.content) : ''; S.R.usAt = Date.now(); } }
   if (BOARD && !B) await boardLoad().catch(() => {});
   if (S?.c !== c) { aiBusy = false; return; }
-  const was = S.R.diagAt, back = () => { const R = S?.c === c ? S.R : room(c); R.diagAt = was; LS.set('c:' + c, R); };
+  const was = S.R.diagAt, back = () => roomPut(c, R => { R.diagAt = was; });
   try {
   const { text, recent, sz } = dxInput(), dkey = hash(text + hudStuck() + '|' + (rxOn ? 1 : 0));
   if (S.R.dxKey === dkey && S.R.diag && !(why === 'manual' && !S.R.diag.fix && fixedNote())) { if (why === 'manual') toast('바뀐 게 없어서 지난 진단 그대로예요'); return; }
@@ -983,7 +986,7 @@ const RX_HEAD = '※ 조아닥(롤플 밖 · 조용히 반영): 제작자 프롬
 const hid = t => t ? (RX_HEAD + ' / ' + t.split('\n').filter(Boolean).join(' / ')).replace(/"/g, '」').slice(0, 1000) : '';
 const STY = [['리듬', /리듬|호흡|문장 길이|짧은 문장|긴 문장/, ['문장 길이 섞기 · 같은 길이 연달아 ✕', '문단마다 문장 길이 다르게 · 한두 낱말 조각 문장 연달아 ✕']], ['감각', /감각|소리|촉감|온도|냄새/, ['눈에 보이는 것 말고 다른 감각 하나를 행동에 묻혀서', '시각 말고 이 장면에 맞는 감각 한 번']], ['시작', /첫머리|첫 문장|시작/, ['첫 문장은 최근 답과 다른 요소로', '최근 답들과 다른 자리에서 장면 열기']], ['동사', /동사|움직임/, ['꾸미는 말보다 움직임 동사로 장면 끌기', '감정은 이름 대신 그 인물이 지금 하는 행동으로']], ['환경', /환경|빛|날씨|분위기/, ['시간·분위기는 설명 대신 주변 모습 한 컷으로', '배경 설명 줄이고 지금 눈앞 환경 한 컷']]];
 const styLine = rx => { const n = S?.R?.cN || S?.rs?.length || 0, ok0 = STY.filter(f => !f[1].test(rx || '')), ok = ok0.length > 2 ? ok0 : STY.filter(f => f[0] !== '감각' || !/냄새|향/.test(rx || '')), rr = (S?.rs || []).filter(r => !r.ooc), fe = rr.length > 5 && frameRep(rr[rr.length - 1], rr.slice(-6, -1), rr.slice(0, -1)), hk = !fe ? '' : /첫머리/.test(fe.t) ? '시작' : /리듬/.test(fe.t) ? '리듬' : /감각/.test(fe.t) ? '감각' : '', tg = ok.find(x => x[0] === hk), o2 = ok.filter(x => x !== tg);
-  const seq = tg ? (o2.length ? o2.flatMap((x, k) => k % 2 ? [x] : [tg, x]) : [tg]) : ok, p = seq.length ? n % seq.length : 0, f = seq[p] || null, v = !f ? 0 : ((f === tg ? seq.slice(0, p).filter(x => x === tg).length : 0) + Math.floor(n / seq.length) * seq.filter(x => x === f).length) % f[2].length; return '※ 조아닥 문체: 쓰기 전 최근 답과 같은 문단 첫머리·어미·문장 모양·비유·지문과 대사 순서 스스로 찾아 바꿈 · 지문 시제·말투는 그대로 · 한 인물 대사가 길어지면 지문·다른 인물을 사이에' + (rx ? ' · 위 처방에 적힌 낱말·시작 방식은 그대로 되풀이하지 않고 방향만 따름' : '') + ' · 제작자 프롬 묘사 지침 안에서 · 캐릭터성: 제작자 프롬 성격이 기준 · 큰 사건·깊어진 관계로 변한 모습은 유지 · 까닭 없이 굳은 태도는 원래 성격으로(감정은 남기고 드러내는 방식만)' + (!/성좌/.test(rx || '') && starStuck((S?.rs || []).filter(r => !r.ooc).slice(-3)) ? ' · 같은 성좌가 매 답 2줄씩 쓰지 않음(1줄이거나 쉬어 감 · 자리도 바꿈)' : '') + (f ? ' · 이번 답 초점 하나 = ' + (f === tg && hk === '감각' ? '냄새 말고 다른 감각으로' : f[2][v]) : ''); };
+  const seq = tg ? (o2.length ? o2.flatMap((x, k) => k % 2 ? [x] : [tg, x]) : [tg]) : ok, p = seq.length ? n % seq.length : 0, f = seq[p] || null, v = !f ? 0 : ((f === tg ? seq.slice(0, p).filter(x => x === tg).length : 0) + Math.floor(n / seq.length) * seq.filter(x => x === f).length) % f[2].length; return '※ 조아닥 문체: 쓰기 전 제작자 프롬 지침을 지키는지 스스로 점검(점검은 출력 안 함) · 최근 답과 같은 문단 첫머리·어미·문장 모양·비유·지문과 대사 순서는 스스로 찾아 바꿈 · 지문 시제·말투는 그대로' + (rx ? ' · 위 처방은 낱말·시작 방식 말고 방향만 따름' : '') + ' · 캐릭터성 = 제작자 프롬 성격 · 사건·관계로 변한 모습은 유지 · 까닭 없이 굳은 태도는 굳기 전 모습으로(감정은 두고 표현만)' + (!/성좌/.test(rx || '') && starStuck((S?.rs || []).filter(r => !r.ooc).slice(-3)) ? ' · 같은 성좌가 매 답 2줄씩 쓰지 않음(1줄이거나 쉬어 감 · 자리도 바꿈)' : '') + (f ? ' · 이번 답 초점 하나 = ' + (f === tg && hk === '감각' ? '냄새 말고 다른 감각으로' : f[2][v]) : ''); };
 const HOLD_KINDS = ['표독', '급호감', '강압', '기타', '호칭'];
 const TOPIC = [['눈', /눈동자|눈매|눈빛|눈을|눈이|눈에|눈은|[가-힣] 눈|(?:^|[^가-힣])[청벽금흑적녹자은회갈홍]안|eyes?/i], ['머리', /머리|(?:^|[^가-힣])[흑금은백적갈청녹]발|블론드|헤어|hair/i], ['키', /키가|키는|키 \d|큰 키|작은 키|장신|단신|체격|덩치|\d\s*cm/i], ['피부', /피부|살결/], ['이름', /풀네임|본명|이름은|성은/]];
 const topicOf = t => TOPIC.filter(([, re]) => re.test(String(t))).map(([k]) => k);
@@ -1045,12 +1048,12 @@ function roomNums(rs, min = 20) {
   return [Math.min(5000, Math.round(xs.reduce((a, r) => a + r.b.length, 0) / xs.length)), pc(r => ks(r).some(k => JJIN.includes(k) && k !== '기타')), Math.round(100 - 100 * rep.reduce((a, x) => a + x, 0) / Math.max(1, rep.length)), pc(r => ks(r).some(k => k === '대행' || k === '사칭')), pc(r => ks(r).some(k => k === '반복' || k === '고착'))];
 }
 function sendRoom(R, rs, c, days = 3) {
-  { const k = peerKey(), ts = LS.get('ptSent', {}); if (LS.get('shareStats', false) && BOARD && charKey() && !ts[k] && !sendRoom.tt) { sendRoom.tt = 1; api(c).then(d => { const tt = String(d?.data?.story?.name || d?.data?.character?.name || '').trim().slice(0, 60); if (tt && peerKey() === k) { ts[k] = tt; LS.set('ptSent', capObj(ts, 200)); boardPost({ t: 'c3', m: 'x0', c: k, n: tt }); } }).catch(() => {}).then(() => { sendRoom.tt = 0; }); } }
+  { const k = peerKey(), ts = LS.get('ptSent', {}); if (LS.get('shareStats', false) && BOARD && charKey() && !ts[k] && !sendRoom.tt) { sendRoom.tt = 1; api(c).then(d => { const tt = String(d?.data?.story?.name || d?.data?.character?.name || '').trim().slice(0, 60); if (tt && peerKey() === k) { LS.put('ptSent', k, tt, 200); boardPost({ t: 'c3', m: 'x0', c: k, n: tt }); } }).catch(() => {}).then(() => { sendRoom.tt = 0; }); } }
   if (!LS.get('shareStats', false) || !BOARD || !charKey() || Date.now() - (R.rmTry || 0) < 6 * 3600e3) return;
   if (!(rs[rs.length - 1]?.t > Date.now() - days * 864e5)) return;
   const last = rs[rs.length - 1]?.m, sent = R.rmSentM || (R.rmSent5 && last ? [last] : []), ms = [...new Set(rs.map(r => r.m).filter(Boolean))].filter(m => !sent.includes(m)).map(m => [m, roomNums(rs.filter(r => r.m === m), rs.filter(r => !r.ooc && !r.pro).length >= 20 ? 10 : 20)]).filter(([, v]) => v);
   if (!ms.length) return; R.rmTry = Date.now();
-  for (const [m, v] of ms) fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'c5', m: m + '.v5', c: peerKey(), h: hash(c) + '5' + (m === last && !R.rmSentM && !R.rmSent5 ? '' : hash(m)), v }) }).then(x => x.json()).then(j => { if (j?.ok) { const R2 = LS.get('c:' + c, null) || R, done = [...new Set([...(R2.rmSentM || sent), m])]; R2.rmSentM = done; R2.rmSent5 = 1; LS.set('c:' + c, R2); if (S?.c === c) { S.R.rmSentM = done; S.R.rmSent5 = 1; } } }).catch(() => {});
+  for (const [m, v] of ms) fetch(BOARD, { method: 'POST', body: JSON.stringify({ t: 'c5', m: m + '.v5', c: peerKey(), h: hash(c) + '5' + (m === last && !R.rmSentM && !R.rmSent5 ? '' : hash(m)), v }) }).then(x => x.json()).then(j => { if (j?.ok) { const R2 = LS.get('c:' + c, {}), done = [...new Set([...(R2.rmSentM || sent), m])]; R2.rmSentM = done; R2.rmSent5 = 1; LS.set('c:' + c, R2); if (S?.c === c) { S.R.rmSentM = done; S.R.rmSent5 = 1; } } }).catch(() => {});
 }
 const PROF_MIN = 3;
 const myNamesAll = (pf, chars = []) => { const not = LS.get('notMe', []), npc = x => chars.some(c => c && (c === x || String(c).split(/\s+/).includes(x))); return [...new Set([...(pf?.pm || pf?.pns || []), ...LS.get('myNames', []), S?.R?.names?.user, ...notePcs(S?.note), ...Object.keys(localStorage).filter(x => x.startsWith('joadoc:c:')).flatMap(x => { try { const o = peek(x.slice(7), {}); return [o?.names?.user, ...(o?.pcs || [])].filter(x => !npc(String(x || '').trim())); } catch (_) { return []; } })].map(x => String(x || '').trim()).filter(x => x.length >= 2 && !not.includes(x)))].sort((a, b) => b.length - a.length); };
@@ -1199,14 +1202,14 @@ const nameTo = (ns, pc) => { const K = '|@랙시이름|', v = (m, n) => (Number(
 const oneName = (ps, pc = {}) => { const cnt = {}; for (const who of ps) for (const [n] of who) cnt[n] = (cnt[n] || 0) + 1; const ns = Object.keys(cnt).sort((a, b) => ((pc[b + '|@인물확인'] > 0) - (pc[a + '|@인물확인'] > 0)) || cnt[b] - cnt[a] || (a < b ? -1 : 1)) , to = nameTo(ns, pc); return ps.map(who => { const o = {}; for (const [n, t] of who) { const m = to(n); o[m] = [...(o[m] || []), ...t]; } return Object.entries(o); }); };
 let peerBusy = false;
 async function peerLoad(gap = 8 * 60e3) {
-  const k = peerKey(), all = LS.get('peer', {}); if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < gap) return;
+  const k = peerKey(); let all = LS.get('peer', {}); const m0 = all[k]?.mSig; if (!charKey() || !SHEET || peerBusy || Date.now() - (all[k]?.at || 0) < gap) return;
   { const ts = LS.get('ptSent', {}), tt = String(peek('sibProf', {})[charKey()]?.title || '').trim().slice(0, 60);  if (tt && ts[k] !== tt && LS.get('shareStats', false)) { ts[k] = tt; LS.set('ptSent', capObj(ts, 200)); boardPost({ t: 'c3', m: 'x0', c: k, n: tt }); } }
   peerBusy = true; if (open && view === 'peer') render();
   try { const qP = gq(426641562, `select E where A = '${k}' order by C desc limit 20`).catch(() => null), qC = gq(1026894365, `select B,C,D,E,F where A = '${k}'`).catch(() => null), qM = gq(1715135516, `select B,C,D where A = '${k}'`); qM.catch(() => {});  const rows0 = await gq(1047564118, `select B,C,D,E,F,G,H where A = '${k}'`).catch(() => null), ms = rows0 && rows0.reduce((o, x) => { const mm = String(x[0] || '').replace(/\.v\d+\s*$/, ''); if (mm) o[mm] = (o[mm] || 0) + (Number(x[1]) || 0); return o; }, {}), rows = (rows0 || []).filter(x => /\.v5$/.test(String(x[0])));
     const pr0 = await qP, pr = pr0 || [];
     const pcr = await qC, pc = pcr && Object.fromEntries(pcr.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[2]) || 0])), pcn = pcr && Object.fromEntries(pcr.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[3]) || 0])), pct = pcr && Object.fromEntries(pcr.map(r => [String(r[0]) + '|' + String(r[1]), Number(r[4]) || 0]));
     const sm = await qM.then(x => { try { const w = JSON.parse(x[0]?.[2] || 'null'); return Array.isArray(w) ? { sig: String(x[0][0]), at: Number(x[0][1]) || 0, merged: w.filter(y => y && typeof y.n === 'string' && Array.isArray(y.t)).map(y => ({ n: y.n.slice(0, 20), c: Number(y.c) || 0, t: y.t.map(z => String(z).slice(0, 220)).filter(z => !PEER_BAD.test(z)).slice(0, 10) })) } : null; } catch (_) { return null; } }).catch(() => null);
-    all[k] = { ...all[k], ...(sm ? { sm, merged: sm.merged } : {}), ...(ms ? { ms } : {}), ...(pc ? { pc, pcn, pct } : {}), at: rows0 && pr0 ? Date.now() : Date.now() - 25 * 60e3, rows: rows0 ? rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]) : all[k]?.rows || [], profs: !pr0 ? all[k]?.profs || [] : oneName(pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => clipW(scrubUser(z), 160)).filter(z => !PEER_BAD.test(z)).slice(0, 6)]).filter(y => y[1].length).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean), pc || all[k]?.pc) }; LS.set('peer', capObj(all, 30)); if (open) render(); peerMerge(k); } catch (_) { all[k] = { ...all[k], at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); }
+    all = LS.get('peer', {}); all[k] = { ...all[k], ...(sm ? { sm, ...(all[k]?.mSig === m0 ? { merged: sm.merged } : {}) } : {}), ...(ms ? { ms } : {}), ...(pc ? { pc, pcn, pct } : {}), at: rows0 && pr0 ? Date.now() : Date.now() - 25 * 60e3, rows: rows0 ? rows.map(x => [String(x[0]), ...x.slice(1).map(Number)]) : all[k]?.rows || [], profs: !pr0 ? all[k]?.profs || [] : oneName(pr.map(x => { try { const w = JSON.parse(x[0]); return Array.isArray(w) ? w.filter(y => Array.isArray(y) && typeof y[0] === 'string' && Array.isArray(y[1])).map(y => [y[0].slice(0, 20), y[1].map(z => clipW(scrubUser(z), 160)).filter(z => !PEER_BAD.test(z)).slice(0, 6)]).filter(y => y[1].length).slice(0, 12) : null; } catch (_) { return null; } }).filter(Boolean), pc || all[k]?.pc) }; LS.set('peer', capObj(all, 30)); if (open) render(); peerMerge(k); } catch (_) { all = LS.get('peer', {}); all[k] = { ...all[k], at: Date.now() - 25 * 60e3, rows: all[k]?.rows || [], profs: all[k]?.profs || [] }; LS.set('peer', capObj(all, 30)); }
   peerBusy = false; if (open && view === 'peer') render();
 }
 let peerWho = '', peerQ = false;
@@ -1305,11 +1308,12 @@ const toJoa = (title, text) => new Promise(res => {
   document.addEventListener('joamemory:fixed', on); document.dispatchEvent(new CustomEvent('joadoc:fix', { detail: JSON.stringify({ title, text }) }));
 });
 async function putJoa(text, mine) {
+  const c = S?.c;
   const title = '조아닥 · ' + ((text.match(/^#\s*(.+)$/m) || [])[1] || '처방').trim().slice(0, 24);
   toast('조아 고정 설정에 넣는 중…'); const res = await toJoa(title, text);
   if (!res) return toast('조아메모리가 없거나 옛 판이에요 · 조아메모리 6.0.191부터 돼요');
   if (!res.ok) return toast(res.wait ? '조아메모리가 이 방을 읽거나 정리하는 중이에요 · 잠시 뒤 다시 눌러 주세요' : '조아에 못 넣었어요 · 조아메모리 창을 한 번 열어 보고 다시 눌러 주세요');
-  if (mine) { S.R.joaRx = hash(text); saveRoom(); if (open) render(); }
+  if (mine && c) { roomPut(c, R => { R.joaRx = hash(text); }); if (S?.c === c && open) render(); }
   toast(res.dup ? '이미 조아 고정 설정에 있어요' : '조아 고정 설정(지침)에 넣었어요' + (mine ? ' · 조아닥은 이 처방을 따로 안 넣어요' : ''));
 }
 const bareX = l => l.split(/\s+·\s+/).map(g => /[×✕❌]/.test(g) && !g.includes('「') && !/[가-힣A-Za-z0-9]/.test(g.replace(/^-?\s*[^:：]*[:：]/, '')) ? g.replace(/\s*[×✕❌]\s*/g, '').trim() : g).filter(Boolean).join(' · ').replace(/([:：]) · /, '$1 ');
@@ -1393,9 +1397,9 @@ const askStrip = (t, keepRx) => String(t).replace(/\n?\[ \]\(# "MEMO_ASK [^"\n]*
 async function dropAsk(c) { if (S && S.c === c) await tidyOld(); }
 let tidyOff = false;
 async function tidyOld() {
-  if (tidyOff || !S) return; const replied = S.list[0]?.role === 'assistant'; let n = 0;
-  for (const [i, m] of S.users.slice(0, 8).entries()) { if (i === 0 && !replied) continue; const t = msgText(m), next = askStrip(t, i === 0); if (next === t) continue;
-    try { await api(S.c + '/messages/' + m._id, { method: 'PATCH', body: JSON.stringify({ message: next }) }); m.content = next; } catch (_) { tidyOff = true; return; } if (++n >= 3) return; }
+  if (tidyOff || !S) return; const { c, users } = S, replied = S.list[0]?.role === 'assistant'; let n = 0;
+  for (const [i, m] of users.slice(0, 8).entries()) { if (S?.c !== c) return; if (i === 0 && !replied) continue; const t = msgText(m), next = askStrip(t, i === 0); if (next === t) continue;
+    try { await api(c + '/messages/' + m._id, { method: 'PATCH', body: JSON.stringify({ message: next }) }); m.content = next; } catch (_) { tidyOff = true; return; } if (++n >= 3) return; }
 }
 
 let lang = null;
@@ -1405,15 +1409,15 @@ const LANG_SYS = '[조아닥] 한국어 롤플 문장에 섞여 튄 외국 글�
 async function langOpen(id) {
   const rr = S.rs.find(x => x.id === id); if (!rr) return;
   const ss = [...rr.ss, ...rr.bl].filter(x => foreignIn(x) && rr.raw.includes(x)).slice(0, 6);
-  view = 'lang'; lang = { id, busy: true, err: '', list: [] }; render();
-  if (!ss.length) { lang.busy = false; lang.err = '고칠 글자를 못 찾았어요'; return render(); }
+  view = 'lang'; const L = lang = { id, busy: true, err: '', list: [] }; render();
+  if (!ss.length) { L.busy = false; L.err = '고칠 글자를 못 찾았어요'; return render(); }
   try {
     const o = JSON.parse(String(await askMemo(LANG_SYS, ss.map((x, i) => '[' + (i + 1) + '] ' + x).join('\n'), { what: '뜻 보기' })).replace(/^```(?:json)?|```$/g, '').trim());
-    lang.list = (o.list || []).map(x => ({ s: ss[(Number(x.n) || 0) - 1], w: String(x.w || '').slice(0, 20), mean: String(x.mean || '').slice(0, 60), fixed: String(x.fixed || '').trim() }))
+    L.list = (o.list || []).map(x => ({ s: ss[(Number(x.n) || 0) - 1], w: String(x.w || '').slice(0, 20), mean: String(x.mean || '').slice(0, 60), fixed: String(x.fixed || '').trim() }))
       .filter(x => x.s && x.fixed && x.fixed !== x.s && !foreignIn(x.fixed));
-    if (!lang.list.length) lang.err = '고칠 글자가 없어요 · 이름이나 일부러 쓴 외국어면 ×로 빼 주세요';
-  } catch (e) { lang.err = '못 했어요 · ' + (e.message || ''); }
-  lang.busy = false; if (view === 'lang') render();
+    if (!L.list.length) L.err = '고칠 글자가 없어요 · 이름이나 일부러 쓴 외국어면 ×로 빼 주세요';
+  } catch (e) { L.err = '못 했어요 · ' + (e.message || ''); }
+  L.busy = false; if (lang === L && view === 'lang') render();
 }
 const TFIX_W = /^(지문|번역|맞춤법|문장 깨짐)/;
 const TFIX_SYS = '[조아닥] 롤플 답에서 앞뒤가 어긋난 곳만 고친다. 이야기를 이어 쓰지 않는다.\n[출력] JSON 하나만: {"list":[{"a":고칠 곳이 있는 답 번호,"s":"그 답에 있는 그대로 복사한 고칠 부분(한 문장 이하)","fixed":"고친 것","why":"무엇이 어긋났는지 · 한국어 15자 안"}]}\n[고치는 법] [찐빠]에 적힌 것만 · [찐빠]의 인용 문장은 근처 다른 문장일 수 있음 · 무엇이 어긋났는지(앞 설명)를 보고 [답 N]들 전체에서 실제로 어긋난 낱말을 찾아 고침(진단이 짚은 답이 아니라 그 앞 답에 있을 수 있음 · 앞 답과 비교해 틀린 쪽을 고침) · 어긋난 낱말·구절만 앞 답·앞 문장에 맞게 바꿈(지문 어긋남 = 앞에 나온 복장·자세·자리·시간·사람에 맞춤 · 번역 = 직역 말고 [이 방 인물 최근 대사]에 보이는 그 인물 말투(반말·존댓말·어미·말버릇) 그대로 구어로·관용구는 뜻대로 · 맞춤법 = 맞는 글자로) · 나머지 글자·줄바꿈·기호는 한 글자도 안 바꿈 · s는 그 답에서 글자 그대로 복사 · 고칠 게 확실하지 않으면 list 빈 배열';
@@ -1422,18 +1426,18 @@ const tfixIts = id => (S?.rs.some(x => x.id === id) ? (S.R.diag?.items || []) : 
 async function tfixOpen(id) {
   const i = S.rs.findIndex(x => x.id === id); if (i < 0) return;
   const its = tfixIts(id);
-  view = 'lang'; lang = { id, from: id, busy: true, err: '', list: [], kind: 'fix' }; render();
-  if (!its.length) { lang.busy = false; lang.err = '고칠 곳을 못 찾았어요'; return render(); }
+  view = 'lang'; const L = lang = { id, from: id, busy: true, err: '', list: [], kind: 'fix' }; render();
+  if (!its.length) { L.busy = false; L.err = '고칠 곳을 못 찾았어요'; return render(); }
   const cand = [S.rs[i], ...S.rs.slice(Math.max(0, i - 6), i).reverse().filter(x => !x.ooc).slice(0, 3)];
   try {
     const o = JSON.parse(String(await askMemo(TFIX_SYS, '[찐빠]\n' + its.map(x => { const d = x.w || x.q, q = String(x.q || ''), inR = q && x.w && tfixNz(S.rs[i].raw || S.rs[i].b).includes(tfixNz(q).slice(0, 15)) && (String(x.w).match(/[가-힣]{2,}/g) || []).slice(1).some(k => q.includes(k.slice(0, 2))); return d + (inR ? ' · ' + q : ''); }).join('\n') + (tl => tl.length ? '\n\n[이 방 인물 최근 대사 · 말투 참고]\n' + tl.join('\n') : '')(talkOf(S.rs.filter(x => !x.ooc).slice(-6).map(x => x.b)).slice(-10).map(([n, l]) => n + ': ' + l)) + cand.slice().reverse().map((r, k, all) => '\n\n[답 ' + (all.length - k) + (r === S.rs[i] ? ' · 진단이 짚은 답' : '') + ']\n' + r.raw).join(''), { what: '앞뒤 보고 고치기' })).replace(/^```(?:json)?|```$/g, '').trim());
     const ls = (o.list || []).map(x => ({ r: cand[(Number(x.a) || 1) - 1], s: String(x.s || ''), w: String(x.why || '').slice(0, 30), mean: '', fixed: String(x.fixed || '').trim() }))
       .map(x => x.r && x.r.raw.includes(x.s) ? x : { ...x, r: cand.find(r => x.s && r.raw.includes(x.s)) }).filter(x => x.r && x.s && x.fixed && x.fixed !== x.s);
-    const at = ls[0]?.r; lang.id = at?.id || id; lang.list = ls.filter(x => x.r === at).slice(0, 4).map(({ r, ...x }) => x);
-    if (at && at !== S.rs[i]) lang.note = turnOf(at) + ' 답에 있어요';
-    if (!lang.list.length) lang.err = '근처 답에서도 고칠 곳을 못 찾았어요 · 이미 고쳐졌거나 진단이 잘못 짚은 것 같아요';
-  } catch (e) { lang.err = '못 했어요 · ' + (e.message || ''); }
-  lang.busy = false; if (view === 'lang') render();
+    const at = ls[0]?.r; L.id = at?.id || id; L.list = ls.filter(x => x.r === at).slice(0, 4).map(({ r, ...x }) => x);
+    if (at && at !== cand[0] && S) L.note = turnOf(S.rs.find(x => x.id === at.id) || at) + ' 답에 있어요';
+    if (!L.list.length) L.err = '근처 답에서도 고칠 곳을 못 찾았어요 · 이미 고쳐졌거나 진단이 잘못 짚은 것 같아요';
+  } catch (e) { L.err = '못 했어요 · ' + (e.message || ''); }
+  L.busy = false; if (lang === L && view === 'lang') render();
 }
 function domSwap(a, b) {
   let i = 0; while (i < a.length && a[i] === b[i]) i++;
@@ -1450,24 +1454,26 @@ function domSwap(a, b) {
 }
 const reSee = k => analyze(true).then(() => { if (S?.R[k]) { jjinSet(S.R); saveRoom(); } if (open) render(); }).catch(() => {});
 async function undoFix() {
-  const u = S?.R.undo; if (!u?.id) return;
+  const u = S?.R.undo, c = S?.c; if (!u?.id) return;
   (S.R.self ||= {})[u.id] = 1; saveRoom();
-  try { await editMsg(S.c, u.id, t => (u.sw || []).reduceRight((t, [a, b]) => t.replace(a, () => b), t)); }
+  try { await editMsg(c, u.id, t => (u.sw || []).reduceRight((t, [a, b]) => t.replace(a, () => b), t)); }
   catch (_) { toast('되돌리지 못했어요 · 잠시 뒤 다시 해 주세요'); return; }
-  const shown = (u.sw || []).filter(([a, b]) => domSwap(a, b)).length;
-  if (S.R.fixed) { delete S.R.fixed[u.id]; delete S.R.fixed[u.from]; } S.R.undo = null; saveRoom(); toast(shown === (u.sw || []).length ? '되돌렸어요' : '되돌렸어요 · 화면엔 새로고침하면 보여요');
+  roomPut(c, R => { if (R.fixed) { delete R.fixed[u.id]; delete R.fixed[u.from]; } R.undo = null; });
+  if (S?.c !== c) return toast('되돌렸어요');
+  const shown = (u.sw || []).filter(([a, b]) => domSwap(a, b)).length; toast(shown === (u.sw || []).length ? '되돌렸어요' : '되돌렸어요 · 화면엔 새로고침하면 보여요');
   render(); reSee('diag');
 }
 async function langFix() {
-  const rr = S.rs.find(x => x.id === lang?.id); if (!rr || !lang.list.length) return;
-  const list = lang.list, sw = [];
+  const L = lang, c = S?.c, rr = S?.rs.find(x => x.id === L?.id); if (!rr || !L.list.length) return;
+  const list = L.list, sw = [];
   (S.R.self ||= {})[rr.id] = 1; saveRoom();
-  try { await editMsg(S.c, rr.id, t => list.reduce((t, x) => { const i = t.indexOf(x.s); if (i < 0) return t; const p = t.slice(Math.max(0, i - 12), i); sw.push([p + x.fixed, p + x.s]); return t.replace(x.s, () => x.fixed); }, t)); }
+  try { await editMsg(c, rr.id, t => list.reduce((t, x) => { const i = t.indexOf(x.s); if (i < 0) return t; const p = t.slice(Math.max(0, i - 12), i); sw.push([p + x.fixed, p + x.s]); return t.replace(x.s, () => x.fixed); }, t)); }
   catch (_) { toast('못 고쳤어요 · 잠시 뒤 다시 해 주세요'); return; }
-  S.R.undo = { id: rr.id, sw, from: lang.from }; (S.R.fixed ||= {})[rr.id] = 1; if (lang.from) S.R.fixed[lang.from] = 1;  saveRoom();
+  roomPut(c, R => { R.undo = { id: rr.id, sw, from: L.from }; (R.fixed ||= {})[rr.id] = 1; if (L.from) R.fixed[L.from] = 1; });
+  if (S?.c !== c) return toast('고쳤어요');
   const shown = list.filter(x => domSwap(x.s, x.fixed)).length;
   toast(shown === list.length ? '고쳤어요' : '고쳤어요 · 화면엔 새로고침하면 보여요');
-  view = 'main'; lang = null; render();
+  if (lang === L) { view = 'main'; lang = null; } if (open) render();
   reSee('jjin');
 }
 function langHtml() {
@@ -1497,7 +1503,7 @@ async function boardLoad() {
     bBusy = false; if (open && (tab === 'board' || tab === 'model')) render();
     const sp = spGo(); await sp;  if (boardLoad.ck !== ck) return;
     if (statMem) { B = { ...B, rm: statMem.rm, fb: statMem.fb, st: statMem.st, hr: statMem.hr }; LS.set('bhr', statMem.hr.length <= 1500 ? statMem.hr : []);  }
-    mem[ck] = { ...B, hr: undefined }; LS.set('bcache', capObj(mem, 3));
+    LS.put('bcache', ck, { ...B, hr: undefined }, 3);
   } catch (_) { if (boardLoad.ck !== ck) return; if (!mem[ck]) B = { err: 1 }; }
   bBusy = false; if (open && (tab === 'board' || tab === 'model')) render();
 }
@@ -1712,7 +1718,7 @@ new MutationObserver(ms => {
   if (placeT || ms.every(m => pop.contains(m.target) || m.target === btn)) return;
   placeT = setTimeout(() => {
     placeT = 0;
-    if (location.pathname !== lastPath) { lastPath = location.pathname; S = null; B = null; mark = null; view = 'main'; if (open) closePop(); btn.classList.remove('jd-wait'); }
+    if (location.pathname !== lastPath) { lastPath = location.pathname; S = null; B = null; boardLoad.ck = ''; bBusy = false; mark = null; view = 'main'; if (open) closePop(); btn.classList.remove('jd-wait'); }
     place();
   }, 400);
 }).observe(document.documentElement, { childList: true, subtree: true });
@@ -1792,7 +1798,7 @@ async function whyAsk(ids, ks, q) {
     const hudOf = r => [...new Set([...boxLines(r.raw || r.b), ...clean(r.raw || r.b).split('\n').filter(l => kf && l.includes(kf))].map(l => l.trim()).filter(Boolean))].slice(0, 6).join('\n');
     const near = W.map(r => `[${turnOf(r)}]${r.id === ids[0] ? ' ← 걸린 답' : ''}\n유저: ${String(r.u || '').slice(0, 250)}\nAI: ${r.id === ids[0] ? cutAt(r.b, q, 1600) : String(r.b || '').slice(0, 800)}${box && hudOf(r) ? '\n[HUD]\n' + hudOf(r) : ''}`).join('\n\n'), kh = kf ? W.filter(r => r.kao?.includes(kf)) : [];
     const o = jparse(await askAI(WHY_SYS, `걸린 것: ${ks.map(KIND).join(' · ')}${it?.w ? ' · ' + it.w : ''}\n걸린 문장: ${q}${cntOf(S.rs[i], ks, it)}${kh.length > 1 ? '\n글자로 세어 본 것(맞음): 카오모지 「' + kf + '」가 ' + kh.map(turnOf).join(', ') + '에 나옴' : ''}\n\n${near}`, { what: '왜?' })), w = String(o?.w || '').trim().slice(0, 140);
-    if (/^(굳음|서사|모름)$/.test(o?.v) && w && S?.c === c) { R.whyA = capObj({ ...(R.whyA || {}), [key]: { v: o.v, w, rx: tidyRx(noFixBlocks(String(o.rx || '').replace(/"([^"\n]*)"/g, '「$1」').replace(/"/g, '').trim()).slice(0, 400), S.users, S.rs.slice(Math.max(0, i - 7), i + 3), []) } }, 30); if (o.v === '서사') stoP.set(key, { c, ids, ks, q }); saveRoom(); }
+    if (/^(굳음|서사|모름)$/.test(o?.v) && w && S?.c === c) { const N = S.R; N.whyA = capObj({ ...(N.whyA || {}), [key]: { v: o.v, w, rx: tidyRx(noFixBlocks(String(o.rx || '').replace(/"([^"\n]*)"/g, '「$1」').replace(/"/g, '').trim()).slice(0, 400), S.users, S.rs.slice(Math.max(0, i - 7), i + 3), []) } }, 30); if (o.v === '서사') stoP.set(key, { c, ids, ks, q }); saveRoom(); }
   } catch (_) {} finally { if (whyBusy === key) whyBusy = ''; if (open) render(); }
 }
 const REPK = ['고착', '반복'], sqz = t => String(t || '').replace(/[^가-힣A-Za-z0-9]/g, '');
@@ -3682,7 +3688,7 @@ pop.addEventListener('click', async e => {
     const c = S.c, rx = S.R.rx; sharing = true; toast('처방 모음에 올리는 중…'); const res = await boardPost({ t: 'r1', m, k, x, key, ...nums }).then(r => r?.json()).catch(() => null);
     sharing = false; B = null; LS.set('bcache', {});
     if (!res?.id) { toast('올라갔는지 확인하지 못했어요 · 처방 모음 최신순에 없으면 다시 눌러 주세요'); return; }
-    LS.set('mine', [{ at: Date.now(), m, k, t: x, id: res.id, key, ...nums }, ...LS.get('mine', [])].slice(0, 50)); if (view === 'share') view = 'main'; toast('처방 모음에 올렸어요 · 「내가 올린 것」에 있어요'); if (nums.n < 3) { const R = S?.c === c ? S.R : room(c); R.rxFrom = { id: res.id, rx }; LS.set('c:' + c, R); }
+    LS.set('mine', [{ at: Date.now(), m, k, t: x, id: res.id, key, ...nums }, ...LS.get('mine', [])].slice(0, 50)); if (view === 'share') view = 'main'; toast('처방 모음에 올렸어요 · 「내가 올린 것」에 있어요'); if (nums.n < 3) roomPut(c, R => { R.rxFrom = { id: res.id, rx }; });
   }
   else if (a === 'day') { DAY.click(v); render(); if (/^(m|k|back|go):/.test(v)) pop.querySelector('.bd').scrollTop = 0; return; }
   else if (a === 'bm' || a === 'bs' || a === 'bp') { if (a === 'bm') bq.m = v; if (a === 'bs') bq.s = v; bq.p = a === 'bp' ? +v : 1; pop.querySelector('.bd').scrollTop = 0; if (bq.m === 'mine') { render(); return; } boardLoad(); return; }
