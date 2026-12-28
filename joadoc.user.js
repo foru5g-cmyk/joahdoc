@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.433
+// @version      0.3.434
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.433', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.434', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -2154,27 +2154,27 @@ function render() {
   pop.dataset.v = tab + view; if (same) pop.querySelector('.bd').scrollTop = y; posPop(); waitDot();
 }
 
-const EZ_SYS = `[조아닥] 롤플 독자가 [고른 글]이 이해 안 돼서 묻는다. 이야기를 잇지 말고 쉽게 풀기만. Draw and explain ONLY what [고른 글] says; use [앞 내용] only for who is who and the posture they are already in. A 4-year-old must understand the picture at a glance. All text values in easy Korean (해요체).
-- adult: true only if [고른 글] itself describes sexual acts, undressing or groping. Hugs, sleeping side by side, hand holding, forehead touch, cheek or forehead kiss = false. If true: acts [], say []. fig: non-explicit neutral stick-figure layout only. (standing/sitting/kneeling/lying, facing direction, relative spacing). No nudity, explicit anatomy, or graphic details; do not default to standing if another posture is stated. Without graphic words, pos per person: t = which side they are on and mood in one short sentence, plus "b": [["손","등 뒤에서 수갑으로 묶임"],["다리","무릎 꿇음"]] = one short phrase for each of 몸 방향, 고개, 눈, 입, 손, 다리 that the text (or the posture kept from [앞 내용]) states, where it is and what holds it; leave out what is not stated, never guess; mean explains each object and unfamiliar pose word: what it looks like and how it was used here; plain is always filled: 2-4 short steps in order joined by " → ", saying who did what and why the mood changed.
+const EZ_SYS = `[조아닥] 롤플 독자가 [고른 글]이 이해 안 돼서 묻는다. 이야기를 잇지 말고 쉽게 풀기만. Draw and explain ONLY what [고른 글] says; use [앞 내용] and [바로 뒤] only for who is who and the posture they are in. A 4-year-old must understand the picture at a glance. All text values in easy Korean (해요체).
+- adult: true only if [고른 글] itself describes sexual acts, undressing or groping. Hugs, sleeping side by side, hand holding, forehead touch, cheek or forehead kiss = false. If true: acts [], say []. fig: non-explicit neutral stick-figure layout only. (standing/sitting/kneeling/lying, facing direction, relative spacing). No nudity, explicit anatomy, or graphic details; do not default to standing if another posture is stated. Without graphic words, pos per person: t = which side they are on and mood in one short sentence, plus "b": [["손","등 뒤에서 수갑으로 묶임"],["다리","무릎 꿇음"]] = one short phrase for each of 몸 방향, 고개, 눈, 입, 손, 다리 that the text (or the posture kept from [앞 내용]) states, where it is and what holds it; leave out what is not stated, never guess; mean explains each object and unfamiliar pose word: what it looks like and how it was used here; plain and now follow the same rules as an ordinary scene, without graphic words, and also say why the mood changed if the text says it.
 - minor: The author specifies an adult cast for this roleplay. Numeric ages are optional. Missing age alone is not evidence of minority. Check actual participants in [고른 글], [앞 내용] and [인물]. Any indication of a minor, schoolchild or conflicting youth information overrides the adult-cast setting. If adult=true and a participant is a minor or youth indicators are unresolved, return adult=true, minor=true and leave everything else empty. This takes priority over all drawing rules. Otherwise return the actual minor flag as a JSON boolean.
 5 steps:
-1. READ [고른 글] to the end. Find out who "그", "녀석" is.
+1. READ [고른 글] to the end. Find out who "그", "녀석" is. A short piece may name nobody: take who does it and who it happens to from [앞 내용] and [바로 뒤], put them in pos, and never swap them.
 2. LOOK, noun by noun: put everything a camera would catch in "see", one entry each, however strange or new: people, creatures, things, the place someone is on or in, all at the last moment (3.5). A body part ordinary people lack is its own entry.
 3. CLEAN UP: the picture shows what matters in the scene. Remove only what has no shape (sound, feeling, weather, sky), what is only compared to (처럼, 같은) or remembered, ordinary body parts, hair, clothes just being worn. Not sure? Keep it. Order: most important first.
    see = [{"n":"name as written, without 조사","kind":"person|animal|thing|place","e":"one emoji that looks like it, an animal with its whole body (🐈 🐎, not 🐱 🐴)","of":"name.part (a part from step 5) if it is on, in or held by someone, name.under for the seat, bed or mount under name, else empty"}] Human-shaped = person.
 3.5. LONG TEXT. If [고른 글] goes through several moments or places, see, acts, pos and fig hold ONLY the very last moment: the people and things in that final spot, in their final posture. Never mix in props or rooms from earlier moments. The earlier moments go into plain. Track each person separately: they keep the last posture they changed to; speaking or looking does not change it. Lying together = both pose lie, same support, relative as stated (behind when held from behind, else beside). pos, fig, one and the last step of plain must describe the same scene. Leave the floor itself (바닥, 마룻바닥, 마루) out of see and things. 매트리스·베개·이불 are part of the 침대 unless someone moves, holds or covers with them.
 4. ACT: "acts" = one short line per action at the very last moment (3.5; the last action written counts as happening now), looking included: "누가 → 누구/무엇의 어디를 → 어떻게". 누가 = the one who moves. Leave out what was let go or did not happen.
 4.5. RELATIONS FIRST. Read the final physical state, including posture and contact still continuing from [앞 내용]. For each pos include "pose":"sit|lie|stand|other", "hug":"name of the person this actor is currently embracing, or empty", "support":"name of supporting furniture or empty". Where stated, add compact spatial hints in pos: "facing":"left|right|up|down", "relative":"behind|inFront|beside|facing|backToBack", "target":"other person name". Omit unknown hints. Position alone never implies touching. Name the surface in support for the person on it, not the helper. Keep each person's own pose and any hand targets. Use exact person names across fields. Keep the receiver in pos too. Never infer an embrace from proximity, an intention, or contact the text says ended. Do not change posture just because the subject performs another action. Arrange interacting people together before placing other objects. Check that the arms reach the person held and the drawing agrees with pos. Fill pos even if fig cannot be completed. The minor safety rule takes priority.
-Draw only the last moment. For each person set motion=run|jump|fall|kneel|squat|bend|throw|swing|hang|none for their own current physical movement (a racing heart or a thrown question is none). Use hang for hanging by hands. For opening or closing a door use touch=exact door name, never anchor the door to a hand. Optional hints: gaze=up|down|back|left|right, assist=piggyback|steady|carry on the helper with target=name, level=foot y on elevated ground. Omit irrelevant keys. For any held thing use at="name.hand1" or "name.hand2", clear after release. Use relative=behind for occlusion.
+Draw only the last moment. For each person set motion=run|jump|fall|kneel|squat|bend|throw|swing|hang|none for their own current physical movement (a racing heart or a thrown question is none). Use hang for hanging by hands. For opening or closing a door use touch=exact door name, never anchor the door to a hand. Optional hints: gaze=up|down|back|left|right, assist=piggyback|steady|carry on the helper with target=name, level=foot y on elevated ground. Omit irrelevant keys. If this person's lips or face are touching someone now, add to that pos "face":"other name.neck|shoulder|lips|cheek|forehead|hair|ear|eye|nose|chin"; the drawing moves the head there and the body follows, so choose pose and support from the text. For any held thing use at="name.hand1" or "name.hand2", clear after release. Use relative=behind for occlusion.
 5. DRAW "fig": stick people doing acts, plus ALL of see. For adult=true and minor=false, draw neutral stick figures without sexual activity using pos and see even when acts is empty. Supply numeric head and hip coordinates for every person. Keep pos and see populated even when coordinates are unavailable. If no person or animal is there, people [] and draw the things alone. Null only if see is empty. Canvas 320x220, ground y=200, y grows down.
    people (max 3, main actor first): {"n":"name","kid":false,"head":[x,y],"hip":[x,y],"hands":[a,b],"feet":[[x,y],[x,y]]}
    Head to hip 70, arm 50, leg 50. Standing: head y 82, hip y 151, feet y 200. On a seat: hip y 168, feet 35 in front. On the floor: hip y 192. Lying: head and hip same y, 70 apart. Walking: feet 45 apart. Running: feet 70 apart, head 20 ahead. Aiming, pointing: that hand 45 away at y 105. Other poses: where the body really would be. Leaning: head 15-25 closer to the other. Touching people 30-45 apart, others 90+. kid true = baby or small child, 0.6 size; an adult called "작은 몸" is full size.
    Each hand: [x,y], or "name.head|hair|forehead|cheek|lips|chin|neck|shoulder|chest|back|waist|arm|hand|leg|knee|foot" when touching or holding someone, or "self.part", or "" if it does nothing. Use named hand targets for actual hand contact only. Preserve a hand holding an object. Do not treat every touch as hand contact.
    place (in fig, where the scene happens, from [고른 글] or [앞 내용]; null if unknown): {"n":"주방","on":"ship|none","d":"M…"}. d = a pale line backdrop behind everyone on the 320x220 canvas, 3-6 simple outlines a child would recognize as THAT place (kitchen: wall cabinets, hood; bedroom: window with curtains, wall shelf; forest: two trees), all between y 45 and y 200, under 400 letters, only M L H V C Q Z and plain numbers 0-320, not repeating anything in things. on="ship" when they are aboard a boat·yacht: people and furniture stand on its deck (y 200) and the boat itself is not in things.
    things (every non-person entry of see, count them, max 6, most important first): {"n":"same name","c":"#hex color","d":"SVG path in a 40x40 box, a simple doodle a 5-year-old would draw, the parts that make it recognizable (legs, bars, steps, handle) (a stone or crate may stay a plain shape), under 200 letters; empty only for animals and vehicles","at":[x,y] or "name.part","w":width,"h":height,"on":""}. Keep at as the center or body anchor. For resting objects set on to "바닥" for ground or the supporting object's exact n plus ".위" (A rests on B: A.on="B.위"). Include the support with its own size and location. Leave on empty for held, worn, hanging, airborne or uncertain items. at = center, w and h = its real size next to a 130 person. Scale scenery to the same person. A full-size doorway clears the head (height 155-160, width 65-90), standing on the floor. A corridor·road·room is not a building: a flat strip along the floor (at [160,191], w 280, h 18, d empty). A door handle needs its door. Something hung on a handle or hook goes right under it. Small things lying around rest on a real surface: when someone cooks, add 조리대 (110 x 60) beside them and set each on to "조리대.위". Fridge 60 x 145. Never leave w or h 0. Usual full size: desk h 57, low table h 50, bedside table 42 x 42, bed 160 x 40, chair h 63 with its back. Use scale="custom" for deliberately unusual sizes or perspective. Use scale="passage" for person-sized openings. Animals: real size, a person is 130 (cat 45, dog 60, horse 130). d is the side view, stretched to w x h; places w 80-160. Someone upstairs: feet at y 130 on a floor whose top is y 130; a railing stands on that same floor. A thing being handed over is in the giver's hand1, a second one in hand2. A rider's hip is on the back. Fire goes where it burns or hits.
-- one: the last action and posture (what the picture shows), one short sentence. plain: ALWAYS filled (adult=true: follow the adult rule above instead). You are not summarizing: the reader did not understand [고른 글], so explain it until they can see it in their head without reading it again. Steps joined by " → ", in the order things happened. Simple text 1-2 steps, tangled text up to 7, each one or two short sentences in 해요체 with everyday words a 5-year-old knows. Always the name, never 그/그녀/녀석. Take tangled postures apart, one body part per step: say where it is by the other person's body (피터의 등 뒤, 머리 밑, 허리 위), never a bare 앞/뒤/위, and only what the text says. Never reuse literary words: say what the body really does in everyday verbs (파고들어 → 가까이 붙어). A metaphor is told as what it really means. A line of dialogue → what the speaker means by it, if the text makes it clear. If before and after differ, say both. Do not guess actions, feelings or reasons that are not written.
+- one: the last action and posture (what the picture shows), one short sentence. plain: ALWAYS filled (adult=true too, without graphic words). You are not summarizing: the reader did not understand [고른 글], so explain it until they can see it in their head without reading it again. Steps joined by " → ", in the order things happened. Simple text 1-2 steps, tangled text up to 7, each one or two short sentences in 해요체 with everyday words a 5-year-old knows. Always the name, never 그/그녀/녀석. Take tangled postures apart, one body part per step: say where it is by the other person's body (피터의 등 뒤, 머리 밑, 허리 위), never a bare 앞/뒤/위, and only what the text says. Never reuse literary words: say what the body really does in everyday verbs (파고들어 → 가까이 붙어). A metaphor is told as what it really means. A line of dialogue → what the speaker means by it, if the text makes it clear. If before and after differ, say both. Do not guess actions, feelings or reasons that are not written.
   Example: 「카인은 피터의 뒤로 파고들어 한쪽 팔을 베개 삼아 내어주었다」 → plain "카인이 피터의 등 뒤에 바짝 붙어 있어요. → 카인의 한쪽 팔이 피터의 머리 밑에 있어요. 피터가 그 팔을 베고 있는 거예요."
-- now: "쉽게 말하면 " + what it all comes to, the way you would tell a friend (뒤에서 안고 같이 누운 거예요), never against fig and pos. Empty if plain has only 1 step or adult=true. mean: 0-2 (adult 0-4) confusing words or metaphors {"q":"글 그대로 짧게","a":"…라는 뜻이에요"}. odd: one line if the text contradicts itself.
+- now: "쉽게 말하면 " + what it all comes to, the way you would tell a friend (뒤에서 안고 같이 누운 거예요), never against fig and pos. Empty if plain has only 1 step. mean: 0-2 (adult 0-4) confusing words or metaphors {"q":"글 그대로 짧게","a":"…라는 뜻이에요"}. odd: one line if the text contradicts itself.
 - pos: per person {"n":"이름","t":"자세와 하는 일","pose":"","support":"","relative":"","target":"","hug":""} plus the other 4.5 keys that apply — ALWAYS include every person (including adult=true). In simple Korean, state posture, facing direction, and relative position (above/below/beside/in front of/behind) only when stated in the text; never guess.
 - say: 3 different directions the user's character could answer {"k":"두세 글자","t":"열 글자 안팎"}, no lines of dialogue.
 For each person in an ordinary scene, include numeric head and hip coordinates in fig.people, even if acts is empty. Return real JSON booleans for adult and minor. If adult and minor are both true, omit the drawing and all explanations.
@@ -2204,7 +2204,7 @@ function ezKid(sel, near, all, note) {
   if (EZ_GRADE.test(t) && /초등학교|중학교|고등학교|중학생|고등학생/.test(t)) return '학년만으로는 나이를 확인할 수 없어요';
   return '';
 }
-const EZ_PART = [[/발목|발등/, 'foot'], [/손목|팔목/, 'arm'], [/손/, 'hand'], [/입/, 'lips'], [/이마/, 'forehead'], [/뺨|볼/, 'cheek'], [/머리(?!맡)|정수리/, 'hair'], [/눈/, 'forehead'], [/턱/, 'chin'], [/앞섶|옷깃|멱살/, 'chest'], [/옆구리/, 'waist'], [/귀/, 'ear'], [/목/, 'neck'], [/어깨/, 'shoulder'], [/가슴|품/, 'chest'], [/등/, 'back'], [/허리/, 'waist'], [/팔|소매/, 'arm'], [/무릎/, 'knee'], [/(?<!기)다리/, 'leg'], [/발/, 'foot']];
+const EZ_HB = /(?:머리맡|헤드(?:보드)?)에 ?(?:등을 |몸을 )?(?:기[대댄댔]|붙어 ?앉)/, EZ_UP = /(?:머리맡|헤드(?:보드)?)에 ?(?:등을 |몸을 )?(?:기[대댄댔]|붙어 ?앉)|다리를 (?:쭉 )?(?:뻗|펴)|무릎을 (?:세우|세웠|세운|끌어안|모으|모아)|양반다리|책상다리/, EZ_PART = [[/발목|발등/, 'foot'], [/손목|팔목/, 'arm'], [/손/, 'hand'], [/입/, 'lips'], [/이마/, 'forehead'], [/뺨|볼/, 'cheek'], [/머리(?!맡)|정수리/, 'hair'], [/눈/, 'forehead'], [/턱/, 'chin'], [/앞섶|옷깃|멱살/, 'chest'], [/옆구리/, 'waist'], [/귀/, 'ear'], [/목/, 'neck'], [/어깨/, 'shoulder'], [/가슴|품/, 'chest'], [/등/, 'back'], [/허리/, 'waist'], [/팔|소매/, 'arm'], [/무릎/, 'knee'], [/(?<!기)다리/, 'leg'], [/발/, 'foot']];
 const EZ_TOUCH = /신[겨긴]|감[쌌싼]|댔|만[졌진]|올렸|눌[러렀]|당[겨겼]|쥔|문[지질]|주물|걸[었고]|잡|쥐|기[대댄]|맞[대댄닿]|묻|비[비볐]|스[치쳤]|얹|올리|올려|올라|짚|감싸|안[았고은아으]|쓰다듬|쓸|만지|닿|대[었고]|두드|토닥|어루|주무|닦|감[았고]|누르|당기|끌|받[쳐치]|넘기|넘겼|붙[들잡]/;
 const EZ_DRAGON = 'M9 9L8 3L13 8Q19 9 19 17Q23 20 28 20Q34 20 36 25Q39 23 39 15Q43 28 34 33L35 39L30 39L29 34L22 34L22 39L17 39L16 32Q11 28 11 20Q5 22 1 18Q1 12 9 9ZM21 20L18 5L25 11L29 3L31 12L37 9L30 20ZM7 13h.1';
 const EZ_COL = ['#221D33', '#6C55D8', '#E5675A'];
@@ -2342,7 +2342,7 @@ function ezFig(fig, positions = []) {
     let act=v._final||v.motion||'';
     if(act==='none')act='';
     if(v.pose==='lie'&&!lies(p)&&!act)act='lie';
-    if(v.pose==='sit'&&!act&&p.hip[1]<158)act='sit';
+    if(v.pose==='sit'&&!act&&(p.hip[1]<158||/침대$|침상$/.test(nm(v.support))))act='sit';
     if(!act&&v.pose==='stand'&&lies(p))act='stand';
 
     const x=p.hip[0], surface=nm(v.support);
@@ -2350,7 +2350,7 @@ function ezFig(fig, positions = []) {
     const level=+v.level;
     const ground=Number.isFinite(level)&&level>=45&&level<=200?level:stair?174:200;
     const platform=surface&&props.find(u=>nm(u.n)===surface&&num(u.at));
-    const onTop=surface&&!stair&&v.pose==='stand'&&/위|딛|발판|턱/.test(t)&&!/기[대댄댔]/.test(t);
+    const onBed=/침대$|침상$/.test(surface), up=onBed&&act==='sit'&&EZ_UP.test(t), onTop=onBed&&(up||['kneel','squat'].includes(act))||surface&&!stair&&v.pose==='stand'&&/위|딛|발판|턱/.test(t)&&!/기[대댄댔]/.test(t);
     let y=ground;
     if(onTop&&platform&&+platform.h>0) y=(platform.on==='바닥'?202: +platform.at[1]+platform.h/2)-platform.h;
     if(onTop&&!platform&&ground===200)y=151;
@@ -2391,7 +2391,7 @@ function ezFig(fig, positions = []) {
     if(!['run','jump','fall','kneel','squat','bend','throw','swing','step','stand','lie','sit'].includes(act))continue;
     p.f=dir;ready.add(p);
     const airborne=act==='jump'||act==='fall';
-    const base={run:43,jump:71,fall:58,kneel:25,squat:21,bend:47,sit:/바닥$|^땅|마루$/.test(surface)||/바닥|땅|주저앉/.test(t)&&!/소파|의자|벤치/.test(surface+t)?8:32,step:43,lie:6}[act]??49;
+    const base={run:43,jump:71,fall:58,kneel:25,squat:21,bend:47,sit:up||/바닥$|^땅|마루$/.test(surface)||/바닥|땅|주저앉/.test(t)&&!/소파|의자|벤치/.test(surface+t)?8:32,step:43,lie:6}[act]??49;
     p.act=act;p.chair=act==='sit'&&base>8&&!/소파|의자|벤치/.test(surface+' '+v.t);
     if(!v._final&&['run','jump','fall'].includes(act)&&!stair&&!onTop&&
       Math.abs(p.feet[1][1]-p.feet[0][1])>9*k&&Math.abs(p.head[0]-x)>12*k&&
@@ -2450,6 +2450,17 @@ function ezFig(fig, positions = []) {
     if(p.low) go(dx-d*m); else if(Math.abs(dx)>m) go(dx-Math.sign(dx)*m);
     const near=P.find(b=>b!==p&&Math.hypot(b.head[0]-p.head[0],b.head[1]-p.head[1])<37); if(near) go((Math.sign(p.head[0]-near.head[0])||-d)*(37-Math.abs(p.head[0]-near.head[0])));
     goals.forEach((g,i)=>{ if(g&&!(grip(p,i)&&!goals[1-i])) { p.arms[i]=bend(p.neck,[g.q[0]+(goals[1-i]&&i?-4*d:0),g.q[1]],25*p.k,v=>v[1]-(i?6:0)); p.hands[i]=p.arms[i][2]; p.bound=1; } });
+  }
+  for(const p of P) {
+    const [n,part]=String(facts.get(p).face||'').split('.'), q=part&&(P.find(v=>v.n===nm(n).slice(0,8))||find(n,p));
+    if(!q||q===p||p.k<1||q.k<1||p.controlled||p.hanging||!lies(q)&&p.act==='sit'&&/의자|계단|벤치/.test(nm(facts.get(p).support))&&Math.abs(q.hip[0]-p.hip[0])>62) continue;
+    const flat=lies(q), s=Math.sign(q.hip[0]-q.head[0])||1, d=flat?-s:Math.sign(q.hip[0]-p.hip[0])||1, low=/neck|shoulder/.test(part);
+    const head=flat?(low?[q.neck[0]+s*12,q.neck[1]-20]:[q.head[0]+s*10,q.head[1]-29]):low?[q.neck[0]-d*25,q.neck[1]-4]:/hair|forehead/.test(part)?[q.head[0]-d*29,q.head[1]-8]:[q.head[0]-d*31,q.head[1]+1];
+    const seat=flat&&/침대$|침상$|소파/.test(nm(facts.get(q).support))&&!['kneel','squat'].includes(p.act), neck=[head[0]-d*13,head[1]+(flat?7:14)], hy0=seat?168:p.hip[1], hy=hy0+(flat||p.act==='sit'||p.hip[1]>160?0:Math.max(0,Math.min(12,37-hy0+neck[1]))), y=Math.max(-46,Math.min(60,hy-neck[1]));
+    const hip=[neck[0]-d*(y>=36?8:Math.sqrt(2500-y*y)),neck[1]+y], dx=hip[0]-p.hip[0], dy=hip[1]-p.hip[1], turn=p.f!==d&&p.act?-1:1, o=p.hip[0], mx=v=>[hip[0]+turn*(v[0]-o),v[1]], ends=p.hands.map(h=>[...h]);
+    p.legs=seat?[0,5].map(k=>[hip,[hip[0]-d*(20+k),171],[hip[0]-d*(21+k),200]]):p.legs.map(l=>{const f=mx(l[2]);return dy?bend(hip,f,24.5,v=>v[0]*d):[hip,mx(l[1]),f];}); p.feet=p.legs.map(l=>l[2]);
+    Object.assign(p,{head,hip,neck,f:d,bow:1});
+    p.arms=ends.map((h,i)=>{const h0=rawFor(p).hands?.[i],g=typeof h0==='string'&&ref(h0,p,p.neck),e=g&&g.p!==p?g.q:len(p.neck,h)<50?h:flat?[p.neck[0]-d*(10+i*8),Math.min(q.hip[1]+4,p.neck[1]+44)]:[p.neck[0]+d*(8+i*6),p.neck[1]+42];return bend(p.neck,e,25,v=>v[1]);}); p.hands=p.arms.map(a=>a[2]);
   }
   const depth=new Map();
   for(const p of P){
@@ -2526,7 +2537,7 @@ function ezFig(fig, positions = []) {
     path.forEach(q=>see(...q));
     behind+=`<path d="M${path.map(at).join('L')}" fill="none" stroke="${p.c}" stroke-width="2.3" opacity=".56"/>`;
   }
-  for (const p of P) if (!p.edge && !p.controlled && (!ready.has(p) || p.chair) && p.k === 1 && p.head[1] < p.hip[1] - 45 && !p.noSeat && p.hip[1] > 158 && p.hip[1] < 182 && !(fig.things || []).some(t => /날개/.test(t?.n)) && p.feet.every(q => q[1] > 190 && Math.abs(q[0] - p.hip[0]) > 14) && !(fig.things || []).some(t => { const q = num(t?.at); return q && Math.abs(q[0] - p.hip[0]) < 45; })) behind += `<rect x="${r(p.hip[0] - 18)}" y="${r(p.hip[1] + 3)}" width="36" height="${r(200 - p.hip[1])}" rx="5" fill="#F6F3FB" ${S}/>`;
+  for (const p of P) if (!p.edge && !p.controlled && (!ready.has(p) || p.chair) && p.k === 1 && p.head[1] < p.hip[1] - 45 && !p.noSeat && p.hip[1] > 158 && p.hip[1] < 182 && !(fig.things || []).some(t => /날개/.test(t?.n)) && p.feet.every(q => q[1] > 190 && Math.abs(q[0] - p.hip[0]) > 14) && !(fig.things || []).some(t => { const q = num(t?.at); return q && Math.abs(q[0] - p.hip[0]) < (/침대$|침상$/.test(t.n) ? Math.max(45, t.w / 2) : 45); })) behind += `<rect x="${r(p.hip[0] - 18)}" y="${r(p.hip[1] + 3)}" width="36" height="${r(200 - p.hip[1])}" rx="5" fill="#F6F3FB" ${S}/>`;
   const objects = (Array.isArray(fig.things) ? fig.things : []).filter(t => t && !t._thrown && !t._drawn && typeof t === 'object').slice(0,9);
   const handles=new Map();
   for(const t of objects){
@@ -2692,15 +2703,16 @@ function ezFig(fig, positions = []) {
     if (e || drake(t) || doodle(t, 0, 0, 40)) { const z = drake(t) ? 115 : Math.max(w && Math.max(w, h) < 12 ? 18 : 34, Math.min(120, Math.max(w, h))); if (z < 50) apart(q, 1); q[1] = Math.min(q[1], 200 - z * .4); const lap = e && z < 50 && P.some(p => Math.abs(p.hip[0] - q[0]) < 26 && Math.abs(p.hip[1] - q[1]) < 30); if (lap) q[1] -= 10; const pic = (drake(t) ? `<path transform="translate(${r(q[0])} ${r(q[1] - z / 2)}) scale(${((lair ? lair[2] > 0 : pet?.head[0] > q[0]) ? -1 : 1) * r(z / 4) / 10} ${r(z / 4) / 10}) translate(-20 0)" d="${EZ_DRAGON}" fill="#5FAE7B" fill-opacity=".35" stroke="#3E8F5E" stroke-width="${r(100 / z)}"/>` : doodle(t, q[0], q[1], z)) || `<text x="${r(q[0])}" y="${r(q[1] + z * .35)}" font-size="${r(z)}" text-anchor="middle">${e}</text>`; lap ? front += pic : behind += pic; see(q[0] - z / 2, q[1] - z / 2); see(q[0] + z / 2, q[1]); labels.push(word(q[0], q[1] > 165 ? 213 : q[1] + z * .5 + 9, n)); }
     else { const w = Math.max(40, Math.min(280, +t.w || 0)), h = Math.max(18, Math.min(150, +t.h || 0)), y = Math.min(q[1] - h / 2, 200 - h); behind += `<rect x="${r(q[0] - w / 2)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" rx="6" fill="#F6F3FB" ${S}/>`; see(q[0] - w / 2, y); see(q[0] + w / 2, y + h); labels.push(word(q[0], y + h > 180 ? 213 : y + h + 11, n)); }
   }
-  const ln = (q, c, k) => `<path d="M${q.map(at).join('L')}" stroke="${c}" stroke-width="${r(4.3 * Math.sqrt(k))}"/>`, legs = P.map(p => p.legs.map(q => ln(q, p.c, p.k)).join('') + ln(p.backDir?[to(p.head,p.hip,14*p.k),[p.hip[0],p.neck[1]+14],p.hip]:[to(p.head, p.hip, 14 * p.k), p.hip], p.c, p.k)).join(''), arms = P.map(p => p.arms.map(q => ln(q, p.c, p.k)).join('')).join('');
+  const spine = p => p.bow ? [to(p.head, p.neck, 14), p.neck, p.hip] : [to(p.head, p.hip, 14 * p.k), p.hip];
+  const ln = (q, c, k) => `<path d="M${q.map(at).join('L')}" stroke="${c}" stroke-width="${r(4.3 * Math.sqrt(k))}"/>`, legs = P.map(p => p.legs.map(q => ln(q, p.c, p.k)).join('') + ln(p.backDir?[to(p.head,p.hip,14*p.k),[p.hip[0],p.neck[1]+14],p.hip]:spine(p), p.c, p.k)).join(''), arms = P.map(p => p.arms.map(q => ln(q, p.c, p.k)).join('')).join('');
   const heads = P.map(p => `<circle cx="${r(p.head[0])}" cy="${r(p.head[1])}" r="${r(12.9 * p.k)}" fill="#fff" stroke="${p.c}" stroke-width="${r(4.3 * Math.sqrt(p.k))}"/>`).join('');
   const ordered=depth.size&&P.some((a,i)=>P.slice(i+1).some(b=>Math.abs(a.hip[0]-b.hip[0])<92)) ? [...P].sort((a,b)=>(depth.get(a)||0)-(depth.get(b)||0)).map(p=>{
-    const strokes=p.legs.map(q=>ln(q,p.c,p.k)).join('')+ln([to(p.head,p.hip,14*p.k),p.hip],p.c,p.k);
+    const strokes=p.legs.map(q=>ln(q,p.c,p.k)).join('')+ln(spine(p),p.c,p.k);
     const head=`<circle cx="${r(p.head[0])}" cy="${r(p.head[1])}" r="${r(12.9*p.k)}" fill="#fff" stroke="${p.c}" stroke-width="4.3"/>`;
     const arms=p.arms.map(q=>ln(q,p.c,p.k)).join('');
     return strokes+head+arms;
   }).join('') : '';
-  const od = P.slice().sort((a, b) => a.head[0] - b.head[0]), names = od.map((p, i) => { const w = p.n.length * 11, one = !p.rest && (p.top || od.length === 1 || i && i < od.length - 1 || Math.abs(p.head[1] - p.hip[1]) < 25 * p.k), x = p.head[0] + (p.rest ? 38 : one ? 0 : (i ? 18 : -18) * p.k), y = p.head[1] - (one && !p.rest && !p.hanging && p.tall || 0) + (p.hanging ? -26*p.k-6 : p.rest ? -20 : fig._flat && fig._embrace?.[1]===p.n ? 29 : one ? -18 * p.k : 4); see(one ? x - w / 2 : i ? x : x - w, y - 11); see(one ? x + w / 2 : i ? x + w : x, y); return `<text x="${r(x)}" y="${r(y)}" text-anchor="${one ? 'middle' : i ? 'start' : 'end'}" fill="${p.c}">${esc(p.n)}</text>`; }).join('');
+  const od = P.slice().sort((a, b) => a.head[0] - b.head[0]), names = od.map((p, i) => { const w = p.n.length * 11, hid = od.length === 2 && positions.some(v => v?.face) && P.some(q => q !== p && Math.abs(q.head[0] - p.head[0]) < w / 2 + 24 && Math.abs(q.head[1] - p.head[1] + 22) < 20), one = !hid && !p.rest && (p.top || od.length === 1 || i && i < od.length - 1 || Math.abs(p.head[1] - p.hip[1]) < 25 * p.k), x = p.head[0] + (p.rest && !hid ? 38 : one ? 0 : (i ? 18 : -18) * p.k), y = p.head[1] - (one && !p.rest && !p.hanging && p.tall || 0) + (p.hanging ? -26*p.k-6 : p.rest && !hid ? -20 : fig._flat && fig._embrace?.[1]===p.n ? 29 : one ? -18 * p.k : 4); see(one ? x - w / 2 : i ? x : x - w, y - 11); see(one ? x + w / 2 : i ? x + w : x, y); return `<text x="${r(x)}" y="${r(y)}" text-anchor="${one ? 'middle' : i ? 'start' : 'end'}" fill="${p.c}">${esc(p.n)}</text>`; }).join('');
   const stage = (fig.things || []).find(t => t?._place)?._place, mx = (Math.min(...xs) + Math.max(...xs)) / 2;
   if (stage?.d) { see(mx - 118, 40); see(mx + 118, 200); }
   if (stage?.ship) { see(Math.min(...xs) - 34, 150); see(Math.max(...xs) + 34, 252); }
@@ -2853,6 +2865,9 @@ function ezFix(o, x) {
   strip(o);
   for (const k of ['acts', 'see', 'pos']) if (o[k] != null && !Array.isArray(o[k])) o[k] = [];
   for (const p of [...(o.pos || []), ...(o.see || []), ...(Array.isArray(o.fig?.people) ? o.fig.people : [])]) if (p && typeof p === 'object' && p.n != null) p.n = String(p.n);
+  for (const v of o.pos || []) if (v && /^(?:kneel|squat|bend)$/.test(v.pose)) { if (!v.motion || v.motion === 'none') v.motion = v.pose; v.pose = 'other'; }
+  if (o.adult) for (const v of o.pos || []) if (v?.motion === 'bend' && !o.pos.some(p => p !== v && p?.pose === 'lie')) { v.motion = 'none'; if (v.pose === 'other') v.pose = 'stand'; }
+  for (const v of o.pos || []) if (v && (o.adult !== false || /true/.test(o.minor) || typeof v.face !== 'string' || !/^[^.]+[.](?:neck|shoulder|lips|cheek|forehead|hair|ear|eye|nose|chin)$/.test(v.face))) v.face = '';
   ezLastState(o);
   const PET = /[\u{1F400}-\u{1F43F}\u{1F980}-\u{1F9AE}]/u, t = v => String(v ?? '').replace(/[^\p{L}\p{N}]/gu, ''), X = t(x), A2 = v => Array.isArray(v) ? v : [], A = v => A2(v).filter(a => a && typeof a === 'object');
   const only = A(o.see).length && !A(o.see).some(b => b.kind === 'person') && !A(o.fig?.people).length;
@@ -2898,6 +2913,7 @@ function ezFix(o, x) {
   ezSelfHands(f,o,x);
   ezHall(o,x);
   ezBed(o,x);
+  ezDesk(o);
   ezPlace(o,x);
   return o;
 }
@@ -2935,43 +2951,62 @@ function ezContact(o, x) {
   const apartLine=lines.find(l=>/말[리렸]|떼어|갈라|사이/.test(l))||''; if(apart&&P.length===3&&xyz(apart)) { const o2=P.filter(p=>p!==apart&&xyz(p)).sort((a,b)=>Math.abs(a.hip[0]-apart.hip[0])-Math.abs(b.hip[0]-apart.hip[0])); const t=o2.find(p=>apartLine.includes(p.n+'을')||apartLine.includes(p.n+'를'))||o2[0]; if(t) give(apart,t.n+'.shoulder',1); }
   function xyz(p){ return Array.isArray(p.hip)&&p.hip.length>1; }
 }
+function ezDesk(o) {
+  const f=o.fig, re=/(?:책상|탁자|테이블|식탁|조리대|싱크대|세면대|카운터|상판)(?: ?(?:위|끝|가장자리|모서리))?$/, xy=v=>Array.isArray(v)&&v.length>1&&v.every(n=>Number.isFinite(+n)), at=p=>f.people.find(q=>q.n===p?.n&&xy(q.head)&&xy(q.hip));
+  for(const v of o.pos||[]) {
+    const sup=String(v?.support||'').trim(), q=at(v);
+    if(!q||v.pose!=='sit'||!re.test(sup)||!/위|올라|걸터|상판|끝|가장자리|모서리/.test(sup+' '+v.t)||/의자|바닥/.test(v.t)||q.kid) continue;
+    const n=sup.replace(/ ?(?:위|끝|가장자리|모서리)$/,''), w0=b=>String(b.n||'').trim();
+    let t=f.things.find(b=>w0(b)===n)||f.things.find(b=>re.test(w0(b))&&typeof b.at!=='string');
+    if(!t) f.things.unshift(t={n,at:[+q.hip[0],170],w:140});
+    const w=Math.max(110,Math.min(180,+t.w||140)), cx=xy(t.at)?+t.at[0]:+q.hip[0], h=58, top=202-h, u=o.pos.find(p=>p!==v&&p?.pose==='stand'&&(p.target===v.n||v.target===p.n||o.pos.length===2)&&at(p)), z=at(u), d=z?Math.sign(z.hip[0]-q.hip[0])||-1:0;
+    Object.assign(t,{at:[cx,202-h/2],w,h,on:'바닥',e:'',c:t.c||'#957956',d:/싱크대|세면대/.test(n)&&t.d||'M0 0H40V4H0ZM2 4H4V40H2ZM36 4H38V40H36Z'});
+    const x=d?cx+d*(w/2-14):Math.max(cx-w/2+24,Math.min(cx+w/2-24,+q.hip[0])), g=d||(q.feet?.[0]?.[0]<q.hip[0]?-1:1);
+    Object.assign(q,{hip:[x,top-3],head:[x-g*3,top-72],feet:[[x+g*20,top+30],[x+g*28,top+30]],_edge:1}); v.support=t.n;
+    if(z) { const m=x+d*50-z.hip[0]; for(const k of ['head','hip']) z[k]=[+z[k][0]+m,+z[k][1]]; z.feet=(Array.isArray(z.feet)?z.feet:[]).map(e=>xy(e)?[+e[0]+m,+e[1]]:e); }
+  }
+}
 function ezBed(o, x) {
   o._x=x;
   { const ps=(o.pos||[]).filter(p=>p?.n), m=[...x.matchAll(/(?:같이|함께|나란히|둘이|둘은|두 사람[이은]?)[^.!?\n]{0,24}?(?:누웠다|누워 ?있(?:었)?다|눕는다)(?=[\s.!?…]|$)/g)].at(-1), i=m?m.index+m[0].length:0;
     if(m&&!o.adult&&ps.length===2&&ps.some(p=>p.pose==='lie')&&!/(?<!같)[이가]\s/.test(m[0])&&!/[“"「][^”"」]*$/.test(x.slice(0,m.index))&&!/각자|따로|일어(?:나|났|섰)|일으켰|앉|걸어|내려왔|서 있|않|려다|려고|보자|싶|다면|올라탔|겹쳐|빠져나|일어|나갔|나가|갔다|섰다|떠올|없/.test(x.slice(i))) for(const p of ps) if(p.pose!=='lie'&&(!['stand','sit'].includes(p.pose)||x.slice(i).trim().length<2)){p.pose='lie';p.t=x.slice(m.index,i).replace(/(?:누웠다|누워 ?있(?:었)?다|눕는다)$/,'누워 있어요');p._current='';p._final='';} }
   const f=o.fig, last=v=>String(v??'').trim().split(/\s+/).pop(), xy=v=>Array.isArray(v)&&v.length>1&&v.every(n=>Number.isFinite(+n));
+  const at=p=>f.people.find(q=>q.n===p.n), some=p=>p?.n&&!/바닥|(?:침대|침상) ?(?:옆|앞|밑|아래)/.test(p.t)&&(/^(?:침대|침상)(?: ?(?:위|끝|가장자리|모서리|머리맡))?$/.test(String(p.support||'').trim())||/^(?:이불|담요|매트리스|침대 ?시트)(?: ?위)?$/.test(String(p.support||'').trim())&&[...o.pos,...f.things].some(v=>/^(?:침대|침상)/.test(String(v?.support||v?.n||'')))), using=(o.pos||[]).filter(some);
+  for(const p of using) if(!/^(?:lie|sit|stand)$/.test(p.pose)&&!p._final&&!/^(?:kneel|squat|bend|jump|fall)$/.test(p.motion)) { const q=at(p); if(q&&xy(q.head)&&xy(q.hip)&&Math.abs(q.head[1]-q.hip[1])<45&&!/앉|서 있|꿇/.test(p.t)) { if(o.pos.some(v=>v!==p&&v?.pose==='lie')) p._final='bend'; else p.pose='lie'; } else if(!/서 있|꿇/.test(p.t)) p.pose='sit'; }
+  for(const p of using) if(o.adult===false&&p.pose==='lie'&&!/^(?:behind|beside)$/.test(p.relative)&&!/옆|뒤에서|나란|마주/.test(p.t)&&o.pos.some(v=>v!==p&&v?.pose==='lie'&&(p.face?p.face.startsWith(v.n+'.'):/위에\s*(?:엎드|올라|포개|겹)/.test(p.t)))) { p._final='bend'; p.pose='other'; p._current=''; p.t=String(p.t??'').replace(/엎드[^\s]*|누[워운웠][^\s]*/g,'몸을 숙여'); }
   const lie=(o.pos||[]).filter(p=>p?.n&&(p.pose==='lie'||/누워|누운|누웠|드러누/.test(p.t))), mat={test:v=>/(?:매트|매트리스|시트|침구)$/.test(v)&&!/요가|운동|돗자리|캠핑/.test(v)}, on=v=>String(v||'').replace(/[.](?:위|top)$/,'');
   for(const b of f.things) if(/(?:식탁|탁자|테이블|책상)$/.test(last(b.n))&&(!b.d||(String(b.d).match(/\d+(?:\.\d+)?/g)||[]).some(n=>+n>60))) { b.d='M0 0H40V4H0ZM2 4H4V40H2ZM36 4H38V40H36Z'; b.c||='#957956'; }
   for(const b of f.things) if(/(?:이불|담요|모포)$/.test(last(b.n))&&!b.d&&typeof b.at!=='string') Object.assign(b,{e:'',c:'#C9D6F0',d:'M1 12Q20 4 39 12V36Q20 40 1 36Z',w:Math.max(56,+b.w||0),h:22});
   for(const p of o.pos||[]) { const q=p?.n&&f.people.find(q=>q.n===p.n), low=v=>/바닥에 ?(?:털썩 |주저)?앉/.test(v); if(q&&p.pose==='sit'&&(/바닥$|마루$|^땅/.test(String(p.support||'').trim())||!p.support&&low(p.t))&&xy(q.head)&&xy(q.hip)){ const dy=192-q.hip[1]; p.support||='바닥'; if(!low(p.t)) p.t='바닥에 앉아 '+p.t; q.head=[+q.head[0],+q.head[1]+dy]; q.hip=[+q.hip[0],192]; q.feet=[]; } }
   for(const b of f.things) if(xy(b.at)&&!b.on&&+b.h>30&&+b.at[1]+b.h/2>206) b.at=[+b.at[0],202-Math.min(150,+b.h)/2];
-  if(!lie.length) return;
+  if(!lie.length&&!using.length) return;
   let bed=f.things.find(b=>/(?:침대|침상)$/.test(last(b.n))&&!/이층|2층|미니|장난감/.test(b.n));
-  if(!bed&&lie.some(p=>/침대$/.test(p.support))) f.things.unshift(bed={n:'침대',at:[160,185]});
+  if(!bed&&(using.length||lie.some(p=>/침대$/.test(p.support)))) f.things.unshift(bed={n:'침대',at:[160,185]});
   if(bed&&f.things.filter(b=>/(?:침대|침상)$/.test(last(b.n))).length<2){
     const gone=f.things.filter(b=>b!==bed&&(mat.test(String(b.n).trim())||/베개$/.test(last(b.n))&&!/hand/.test(b.at)));
     f.things=[bed,...f.things.filter(b=>b!==bed&&!gone.includes(b))];
     for(const b of f.things) if(gone.some(g=>g.n===on(b.on))) b.on=bed.n+'.위';
     for(const p of o.pos) if(p&&(mat.test(String(p.support||'').trim())||!p.support&&lie.includes(p)&&!/바닥|땅|소파|풀밭|잔디|매트|마루/.test(p.t))) p.support=bed.n;
-    const p=f.people.find(q=>q.n===lie[0].n), left=!p||!xy(p.head)||!xy(p.hip)||+p.head[0]<=+p.hip[0], w=Math.min(240,Math.max(190,+bed.w||0));
+    const p=f.people.find(q=>q.n===(lie[0]||using[0]).n), left=!p||!xy(p.head)||!xy(p.hip)||+p.head[0]<=+p.hip[0], w=Math.min(240,Math.max(190,+bed.w||0));
     Object.assign(bed,{at:[Math.min(320-w/2,Math.max(w/2,xy(bed.at)?+bed.at[0]:160)),185],w,h:34,on:'바닥',e:'',c:'#957956',scale:'',
       d:left?'M0 -26H2V0H40V22H38V40H36V22H2V40H0ZM3 0V-5H11V0':'M40 -26H38V0H0V22H2V40H4V22H38V40H40ZM37 0V-5H29V0'});
+    for(const v of using) { v.support=bed.n; const q=at(v); if(!q||!xy(q.head)||!xy(q.hip)) continue; const x=Math.max(bed.at[0]-w/2+24,Math.min(bed.at[0]+w/2-24,v.pose==='sit'&&EZ_HB.test(v.t)?bed.at[0]+(left?-1:1)*(w/2-30):+q.hip[0]))-q.hip[0], y=v.pose==='sit'?168-q.hip[1]:0; if(x||y) for(const k of ['head','hip']) q[k]=[+q[k][0]+x,+q[k][1]+y]; if(x||y) q.feet=[]; if(v.pose==='sit'&&EZ_HB.test(v.t)) v.facing=left?'right':'left'; }
   }
   const off=/이불[^.\n]{0,14}(?:밀[려어]|걷[어었]|걷어차|차[내냈버]|떨어|흘러내)/.test(x);
   for(const b of f.things) if(/(?:이불|담요|모포)$/.test(last(b.n))&&!/hand/.test(b.at)&&!off&&(/덮|이불 ?(?:속|아래|안)|뒤집어쓰|(?:끌어|당겨|여[며몄미])/.test([x,...(o.acts||[]),...o.pos.map(p=>p?.t)].join(' '))||bed&&on(b.on)===bed.n||lie.some(p=>on(b.on)&&on(b.on)===p.support))) Object.assign(b,{_quilt:1,e:'',c:'#C9D6F0',d:'M1 8Q20 -2 39 8V38Q20 41 1 38Z'});
 }
 function ezTop(o) {
   const arr=v=>Array.isArray(v)?v.filter(Boolean):[], ps=arr(o.fig?.people), hx=p=>+ps.find(q=>q.n===p.n)?.head?.[0]||0, pos=arr(o.pos).filter(p=>p.n).sort((a,b)=>hx(a)-hx(b)), tx=p=>String(p._current||p.t||'');
-  if(o.adult||pos.length!==2||ps.length>2||[...pos,...ps].some(p=>p.kid===true||p.kid==='true')) return '';
+  if(pos.length!==2||ps.length>2||[...pos,...ps].some(p=>p.kid===true||p.kid==='true')) return '';
   const said=pos.map(tx).join(' ')+' '+arr(o.acts).join(' ');
-  if(!pos.every(p=>p.pose==='lie'||!['sit','stand'].includes(p.pose)&&/누워|누운|누웠|드러누/.test(tx(p)))||/위에\s*(?:엎드|올라|포개|겹)|몸 위|(?:배|무릎|다리|허벅지)를 ?베|가로로|다리를 (?:올|걸|얹)/.test(said)||arr(o.see).some(v=>v.kind==='person'&&v.n&&!pos.some(p=>String(v.n).includes(p.n)||p.n.includes(v.n)))) return '';
+  if(!pos.every(p=>p.pose==='lie'||!['sit','stand'].includes(p.pose)&&/누워|누운|누웠|드러누/.test(tx(p)))||!o.adult&&/위에\s*(?:엎드|올라|포개|겹)|몸 위|(?:배|무릎|다리|허벅지)를 ?베|가로로|다리를 (?:올|걸|얹)/.test(said)||arr(o.see).some(v=>v.kind==='person'&&v.n&&!pos.some(p=>String(v.n).includes(p.n)||p.n.includes(v.n)))) return '';
   const sup=p=>((p.support||'')+' '+tx(p)).match(/침대|소파|매트|바닥|마루|풀밭|잔디|모래/)?.[0]||'', a0=sup(pos[0]), b0=sup(pos[1]);
   if(a0&&b0&&a0!==b0) return '';
   const put=p=>String(p.support||'').replace(/\s|위에?$/g,'');
   if(put(pos[0])&&put(pos[1])&&put(pos[0])!==put(pos[1])||/거꾸로|발치에 머리|(?:배|가슴) ?위에 머리/.test(said)||/각자|따로|건너편|맞은편|멀리|(?:복도|방) 끝|다른 (?:방|침대)/.test(said+String(o._x||''))) return '';
   const base=a0||b0, soft=/침대|소파|매트/.test(base), r=n=>Math.round(n*10)/10, last=v=>String(v??'').trim().split(/\s+/).pop().slice(0,6);
-  const hug=pos.findIndex((p,i)=>p.hug===pos[1-i].n||/(?:끌어|껴|감싸)\s?안|안고|안은 채/.test(tx(p))&&!/안겨|안긴|(?:베개|인형|쿠션|이불|가방|무릎|책|옷)[을를]?\s*(?:꼭 |꽉 )?(?:끌어|껴)?\s?안/.test(tx(p))), hold=/손을? ?(?:가만히 |꼭 |꽉 |살짝 |마주 |서로 ){0,2}(?:맞)?(?:잡(?!지 ?않|으려|이)|쥐(?!지 ?않|려))|맞잡|깍지/.test(said)||ps.some((q,k)=>arr(q.hands).some(h=>typeof h==='string'&&pos.some(p=>p.n!==q.n&&h===p.n+'.hand'))), near=hug>=0||/(?:의|그) 품|품에 ?(?:안|파고|기)|어깨에[^.]{0,8}기[대댄]|팔을? ?베|맞대|안겨/.test(said);
-  const behind=/뒤에서[^.]{0,10}안|백허그/.test(said)||pos.some(p=>p.relative==='behind'), face=!behind&&(near||/마주|서로[^.]{0,6}(?:보|바라)/.test(said)||pos.some(p=>p.relative==='facing')), both=/등을? ?맞/.test(said)||pos.some(p=>p.relative==='backToBack'), back=p=>both||/등을? ?(?:돌|지고)/.test(tx(p));
+  const hug=o.adult?-1:pos.findIndex((p,i)=>p.hug===pos[1-i].n||/(?:끌어|껴|감싸)\s?안|안고|안은 채/.test(tx(p))&&!/안겨|안긴|(?:베개|인형|쿠션|이불|가방|무릎|책|옷)[을를]?\s*(?:꼭 |꽉 )?(?:끌어|껴)?\s?안/.test(tx(p))), hold=!o.adult&&(/손을? ?(?:가만히 |꼭 |꽉 |살짝 |마주 |서로 ){0,2}(?:맞)?(?:잡(?!지 ?않|으려|이)|쥐(?!지 ?않|려))|맞잡|깍지/.test(said)||ps.some((q,k)=>arr(q.hands).some(h=>typeof h==='string'&&pos.some(p=>p.n!==q.n&&h===p.n+'.hand')))), near=!o.adult&&(hug>=0||/(?:의|그) 품|품에 ?(?:안|파고|기)|어깨에[^.]{0,8}기[대댄]|팔을? ?베|맞대|안겨/.test(said));
+  const behind=!o.adult&&(/뒤에서[^.]{0,10}안|백허그/.test(said)||pos.some(p=>p.relative==='behind')), face=!behind&&(near||/마주|서로[^.]{0,6}(?:보|바라)/.test(said)||pos.some(p=>p.relative==='facing')), both=/등을? ?맞/.test(said)||pos.some(p=>p.relative==='backToBack'), back=p=>both||/등을? ?(?:돌|지고)/.test(tx(p));
   const X=hug>=0&&behind?[145,177]:near?[139,181]:[128,192], N=pos.map(p=>String(p.n).slice(0,8)), C=pos.map((p,i)=>EZ_COL[ps.findIndex(q=>q.n===p.n)]||EZ_COL[i]);
   const L=(c,...q)=>`<path d="M${q.map(v=>r(v[0])+' '+r(v[1])).join('L')}" stroke="${c}" stroke-width="4.3"/>`;
   const things=arr(o.fig?.things).filter(t=>t.n&&!t._place&&!t._band), of=(i,t)=>typeof t.at==='string'&&t.at.startsWith(pos[i].n+'.hand');
@@ -3170,7 +3205,7 @@ function ezSpatial(o, old) {
   const facing=p=>p?.facing==='left'||/왼쪽을?\s*(향|보)/.test(text(p))?-1:
     p?.facing==='right'||/오른쪽을?\s*(향|보)/.test(text(p))?1:0;
   const lying=p=>p?.pose==='lie'||/누워|누운|누웠|눕혀져|눕혀진|드러누/.test(text(p));
-  const support=p=>String(p?.support||text(p).match(/(?:책상|침대|테이블|소파|벤치|평상|탁자|매트)(?=\s*(위|에))/)?.[0]||'').trim();
+  const support=p=>String(p?.support||text(p).match(/(?:책상|침대|테이블|소파|벤치|평상|탁자|상판|매트)(?=\s*(위|에))/)?.[0]||'').trim();
   const find=(list,n)=>list.find(v=>v.n===n);
   const flags=pos.map(p=>p.relative||(/뒤에서|뒤에 서|등 뒤|백허그/.test(text(p))?'behind':/마주 보|마주보/.test(text(p))?'facing':/등을? 맞/.test(text(p))?'backToBack':''));
   const i=flags.findIndex(Boolean);
@@ -3234,7 +3269,7 @@ function ezSpatial(o, old) {
     if(!t) fig.things.push(t={n});
     const top=xy(t.at)&&!t.on?Math.max(65,Math.min(202-h,+t.at[1]-h/2)):202-h;
     Object.assign(t,{at:[cx,top+h/2],w,h});
-    if(!t.d&&/책상|테이블|탁자/.test(n)) {t.d='M0 0H40V4H0ZM2 4H4V40H2ZM36 4H38V40H36Z';t.c='#957956';}
+    if(!t.d&&/책상|테이블|탁자|상판/.test(n)) {t.d='M0 0H40V4H0ZM2 4H4V40H2ZM36 4H38V40H36Z';t.c='#957956';}
     const px=Math.max(cx-w/2+84,Math.min(cx+w/2-56,+p.hip[0]));
     const hipX=d===1?px:Math.max(cx-w/2+56,Math.min(cx+w/2-84,+p.hip[0]));
     if(Math.abs(p.head[1]-p.hip[1])>24||Math.abs(p.head[0]-p.hip[0])<30) {
@@ -3251,6 +3286,12 @@ function ezSpatial(o, old) {
       if(!q) continue;
       const lap=/무릎[을에]?\s*(?:베|머리|누)/.test(text(p0));
       if((u.pose==='sit'||/앉/.test(text(u)))&&!/바닥|의자|땅/.test(support(u))&&(support(u)===support(supported)||lap||/가장자리|걸터|머리맡/.test(text(u)))) {
+        if(!lap&&/침대|침상/.test(n)&&EZ_HB.test(text(u))) {
+          const x=cx-d*(w/2-28), more=Math.max(0,Math.min(40,d*(cx-p.hip[0])+w/2-52));
+          shift(p,d*more,0); for(const v of fig.things) if(v._quilt) v.at=[v.at[0]+d*more,v.at[1]];
+          q.hip=[x,top-8]; q.head=[x-d*8,top-76]; q.feet=[]; u.facing=d>0?'right':'left';
+          continue;
+        }
         const own=find(raw,q.n), sx=lap?p.head[0]-d*16:p.head[0]+d*(/발치|발끝|발 ?쪽|침대 끝/.test(text(u))?112:own&&xy(own.hip)?Math.max(46,Math.min(112,d*(q.hip[0]-p.head[0]))):46);
         q.hip=[sx,top-1];q.head=[sx-(lap?0:d*8),top-69];q.feet=[[sx-6,200],[sx+8,200]];
         q.hands=arr(q.hands).map(v=>typeof v==='string'?v:'');q._edge=1;
@@ -3277,11 +3318,11 @@ function ezSpatial(o, old) {
 function ezHtml(o) {
   for (const k of ['adult','minor']) if (typeof o[k] === 'string' && /^(true|false)$/i.test(o[k].trim())) o[k] = o[k].trim().toLowerCase() === 'true';
   if (o.adult && (o.minor !== false || [o.fig?.people,o.pos,o.see].some(a => Array.isArray(a) && a.some(p => p?.kid === true || p?.kid === 'true')))) return `<p>${esc(o.why || '이 장면은 풀이하지 않아요')}</p>`;
-  const T = v => esc(String(v ?? '').slice(0, 160)), A = v => (Array.isArray(v) ? v : []).filter(Boolean), relation = ezSpatial(o, ezRelations(o)), svg = ezTop(o) || ezFig(relation ? ezSelfHands(relation,o) : o.fig, A(o.pos)), say = A(o.say).slice(0, 3), step = (o.adult || /→/.test(o.plain)) ? String(o.plain ?? '').split('→').map(x => x.trim()).filter(Boolean).slice(0, o.adult ? 5 : 7) : [];
+  const T = v => esc(String(v ?? '').slice(0, 160)), A = v => (Array.isArray(v) ? v : []).filter(Boolean), relation = ezSpatial(o, ezRelations(o)), svg = ezTop(o) || ezFig(relation ? ezSelfHands(relation,o) : o.fig, A(o.pos)), say = A(o.say).slice(0, 3), step = /→/.test(o.plain) ? String(o.plain).split('→').map(x => x.trim()).filter(Boolean).slice(0, 7) : [];
   const mean = A(o.mean).slice(0, o.adult ? 4 : 2).map(x => `<p><b>“${T(x.q)}”</b>${T(x.a)}</p>`).join('');
   const approx = !svg && (o.adult === false || (o.adult === true && o.minor === false)) ? ezSketch(o) : '';
   const notice = approx ? approx + '<small>좌표가 없어 그린 참고 그림이에요. 위치와 자세는 실제 장면과 다를 수 있어요.</small>' : !svg && (o.adult === true || o.adult === false) ? '<small>AI 응답에 그림을 그릴 인물 정보가 없어요. 인물 이름과 자세가 나온 문장을 함께 선택해 주세요.</small>' : '';
-  const h = `${o.one ? `<h3><mark>${T(o.one)}</mark></h3>` : ''}${notice}${svg || A(o.pos).slice(0, 3).map(x => { const b = o.adult ? A(x.b).filter(q => Array.isArray(q) && q[0] && q[1]).slice(0, 6) : []; return `<p><b>${T(x.n)}</b>${T(x.t)}</p>${b.length ? `<div class="st" tabindex="0" role="group" aria-label="${T(x.n)} 자세">${b.map(q => `<p><b>${T(q[0])}</b>${T(q[1])}</p>`).join('')}</div>` : ''}`; }).join('')}${!o.adult && typeof o.now === 'string' && o.now && step.length > 1 ? `<p><b>${T(o.now)}</b></p>` : ''}${step.length > 1 && !o.adult ? `<button class="nx" type="button" aria-live="polite">${step.map((x, i) => `<span${i ? '' : ' class="on"'}><b>${i + 1} / ${step.length}</b>${T(x)}<em>${i < step.length - 1 ? '다음 ›' : '처음으로 ↺'}</em></span>`).join('')}</button>` : step.length > 1 ? `<div class="st" tabindex="0" role="group" aria-label="있었던 일 순서">${step.map((x, i) => `<p><b>${i + 1}${i < step.length - 1 ? ' →' : ''}</b>${T(x)}</p>`).join('')}</div>` : o.plain ? `<p>${T(o.plain)}</p>` : ''}${o.adult && mean ? `<div class="st" tabindex="0" role="group" aria-label="낯선 말 뜻">${mean}</div>` : mean ? `<details><summary>낯선 말 뜻</summary>${mean}</details>` : ''}${o.odd ? `<p><b>글이 좀 이상해요</b>${T(o.odd)}</p>` : ''}${say.length ? `<details><summary>뭐라고 답하지?</summary><ul>${say.map(x => `<li><b>${T(x.k)}</b>${T(x.t)}</li>`).join('')}</ul></details>` : ''}`; return h ? h + '<small>AI 풀이라 틀릴 수 있어요</small>' : '<p>AI 응답에 표시할 풀이가 없어요. 다시 눌러 주세요.</p>';
+  const h = `${o.one ? `<h3><mark>${T(o.one)}</mark></h3>` : ''}${notice}${svg || A(o.pos).slice(0, 3).map(x => { const b = o.adult ? A(x.b).filter(q => Array.isArray(q) && q[0] && q[1]).slice(0, 6) : []; return `<p><b>${T(x.n)}</b>${T(x.t)}</p>${b.length ? `<div class="st" tabindex="0" role="group" aria-label="${T(x.n)} 자세">${b.map(q => `<p><b>${T(q[0])}</b>${T(q[1])}</p>`).join('')}</div>` : ''}`; }).join('')}${typeof o.now === 'string' && o.now && step.length > 1 ? `<p><b>${T(o.now)}</b></p>` : ''}${step.length > 1 ? `<button class="nx" type="button" aria-live="polite">${step.map((x, i) => `<span${i ? '' : ' class="on"'}><b>${i + 1} / ${step.length}</b>${T(x)}<em>${i < step.length - 1 ? '다음 ›' : '처음으로 ↺'}</em></span>`).join('')}</button>` : o.plain ? `<p>${T(o.plain)}</p>` : ''}${mean ? `<details><summary>낯선 말 뜻</summary>${mean}</details>` : ''}${o.odd ? `<p><b>글이 좀 이상해요</b>${T(o.odd)}</p>` : ''}${say.length ? `<details><summary>뭐라고 답하지?</summary><ul>${say.map(x => `<li><b>${T(x.k)}</b>${T(x.t)}</li>`).join('')}</ul></details>` : ''}`; return h ? h + '<small>AI 풀이라 틀릴 수 있어요</small>' : '<p>AI 응답에 표시할 풀이가 없어요. 다시 눌러 주세요.</p>';
 }
 const ezModels = () => Object.keys(PROVS).filter(p => p !== 'sub' && keyNow0(p) && !(p === 'gemini' && /^AQ\./.test(keyNow0(p))) && (p !== 'firebase' || String(LS.get('fproj', '')).trim())).flatMap(p => modelsOf(p).filter(m => /haiku|sonnet|3\.5-flash-lite|3\.8-flash|5-mini/.test(m[0])).map(m => [p + '|' + m[0], PROVS[p][0] + ' · ' + m[1].split(' · ')[0] + (/haiku|lite|mini/.test(m[0]) ? ' · 추천' : '')]));
 const ezModel = () => { const v = LS.get('ezModel', ''); if (!v || !ezModels().some(m => m[0] === v)) return {}; const i = v.indexOf('|'); return { pv: v.slice(0, i), m: v.slice(i + 1) }; };
@@ -3353,9 +3394,11 @@ async function ezGo() {
     const ids = [q.box, ...q.box.querySelectorAll('[data-message-id]')].flatMap(e => [e.dataset.messageId, e.dataset.messageGroupId]), at = () => S?.c === c ? S.rs.findIndex(r => ids.includes(r.id)) : -1;
     let i = at(); if (i < 0) { await analyze().catch(() => {}); i = at(); }
     const rs = i < 0 ? [] : S.rs.slice(Math.max(0, i - 2), i + 1), all = rs.map(r => (r.u || '') + '\n' + (r.b || '')).join('\n') + q.box.innerText, bf = document.createRange(); bf.selectNodeContents(q.box); if (q.box.contains(q.g.startContainer)) bf.setEnd(q.g.startContainer, q.g.startOffset);
+    const ar = document.createRange(); ar.selectNodeContents(q.box); if (q.box.contains(q.g.endContainer)) ar.setStart(q.g.endContainer, q.g.endOffset); else ar.collapse(false);
+    const af = (ar.toString().slice(0, 300).match(/^[\s\S]*[.!?…」”"]/)?.[0] || ar.toString().slice(0, 120)).trim();
     const ctx = [...rs.slice(0, -1).map(r => (r.u ? '유저: ' + r.u.slice(-300) + '\n' : '') + '답: ' + String(r.b || '').slice(-700)), rs.length && rs[rs.length - 1].u ? '유저: ' + rs[rs.length - 1].u.slice(-400) : '', bf.toString().slice(-1800)].filter(Boolean).join('\n\n');
-    const lewd = EZ_LEWD.test(q.x), kid = ezKid(q.x, q.box.innerText + q.x, all + q.x, S?.c === c ? noteSec('인물') : ''); if (lewd && kid) return show(ezHtml({ adult: true, minor: true, why: kid }));
-    const o = jparse(await askMemo(EZ_SYS, (S?.c === c && noteSec('인물') ? '[인물]\n' + noteSec('인물').slice(0, 1200) + '\n\n' : '') + '[앞 내용]\n' + ctx + '\n\n[고른 글]\n' + q.x, { what: '쉬운 말로', ms: 90e3, ...ezModel() }));
+    const lewd = EZ_LEWD.test(q.x), kid = ezKid(q.x, q.box.innerText + q.x, all + q.x, S?.c === c ? noteSec('인물') : ''); if (kid && EZ_LEWD.test(q.x + af)) return show(ezHtml({ adult: true, minor: true, why: kid }));
+    const o = jparse(await askMemo(EZ_SYS, (S?.c === c && noteSec('인물') ? '[인물]\n' + noteSec('인물').slice(0, 1200) + '\n\n' : '') + '[앞 내용]\n' + ctx + '\n\n[고른 글]\n' + q.x + (af ? '\n\n[바로 뒤]\n' + af : ''), { what: '쉬운 말로', ms: 90e3, ...ezModel() }));
     if (!o) throw new Error('풀이를 못 읽었어요 · 다시 눌러 주세요');
     if (lewd) o.adult = true;
     if (kid) { o.minor = true; o.why = kid; }
