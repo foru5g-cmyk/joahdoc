@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.446
+// @version      0.3.447
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.446', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.447', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -986,7 +986,7 @@ const RX_HEAD = '※ 조아닥(롤플 밖 · 조용히 반영): 제작자 프롬
 const hid = t => t ? (RX_HEAD + ' / ' + t.split('\n').filter(Boolean).join(' / ')).replace(/"/g, '」').slice(0, 1000) : '';
 const STY = [['리듬', /리듬|호흡|문장 길이|짧은 문장|긴 문장/, ['문장 길이 섞기 · 같은 길이 연달아 ✕', '문단마다 문장 길이 다르게 · 한두 낱말 조각 문장 연달아 ✕']], ['감각', /감각|소리|촉감|온도|냄새/, ['눈에 보이는 것 말고 다른 감각 하나를 행동에 묻혀서', '시각 말고 이 장면에 맞는 감각 한 번']], ['시작', /첫머리|첫 문장|시작/, ['첫 문장은 최근 답과 다른 요소로', '최근 답들과 다른 자리에서 장면 열기']], ['동사', /동사|움직임/, ['꾸미는 말보다 움직임 동사로 장면 끌기', '감정은 이름 대신 그 인물이 지금 하는 행동으로']], ['환경', /환경|빛|날씨|분위기/, ['시간·분위기는 설명 대신 주변 모습 한 컷으로', '배경 설명 줄이고 지금 눈앞 환경 한 컷']]];
 const styLine = rx => { const n = S?.R?.cN || S?.rs?.length || 0, ok0 = STY.filter(f => !f[1].test(rx || '')), ok = ok0.length > 2 ? ok0 : STY.filter(f => f[0] !== '감각' || !/냄새|향/.test(rx || '')), rr = (S?.rs || []).filter(r => !r.ooc), fe = rr.length > 5 && frameRep(rr[rr.length - 1], rr.slice(-6, -1), rr.slice(0, -1)), hk = !fe ? '' : /첫머리/.test(fe.t) ? '시작' : /리듬/.test(fe.t) ? '리듬' : /감각/.test(fe.t) ? '감각' : '', tg = ok.find(x => x[0] === hk), o2 = ok.filter(x => x !== tg);
-  const seq = tg ? (o2.length ? o2.flatMap((x, k) => k % 2 ? [x] : [tg, x]) : [tg]) : ok, p = seq.length ? n % seq.length : 0, f = seq[p] || null, v = !f ? 0 : ((f === tg ? seq.slice(0, p).filter(x => x === tg).length : 0) + Math.floor(n / seq.length) * seq.filter(x => x === f).length) % f[2].length; return '※ 조아닥 문체: 기준은 최근 답이 아니라 제작자 프롬의 묘사 지침·성격·말투 · 최근 답에서 되풀이된 표현·어미·문장 모양·몸짓·태도·전개·지문과 대사 순서는 프롬에 없으면 버리고, 감각·초점·리듬을 바꿔 장면에 맞게 새로 쓰되 새것도 굳히지 않음(점검은 출력 안 함) · 프롬에 있는 말버릇도 매 답 똑같이 안 씀' + (rx ? ' · 위 처방은 낱말·시작 방식 말고 방향만 따름' : '') + ' · 사건·관계로 생긴 감정·사실은 지키되 말투·어미는 프롬대로 되돌림 · 지문 시제와 존대 여부는 그대로' + (!/성좌/.test(rx || '') && starStuck((S?.rs || []).filter(r => !r.ooc).slice(-3)) ? ' · 같은 성좌가 매 답 2줄씩 쓰지 않음(1줄이거나 쉬어 감 · 자리도 바꿈)' : '') + (f ? ' · 이번 답 초점 하나 = ' + (f === tg && hk === '감각' ? '냄새 말고 다른 감각으로' : f[2][v]) : ''); };
+  const seq = tg ? (o2.length ? o2.flatMap((x, k) => k % 2 ? [x] : [tg, x]) : [tg]) : ok, p = seq.length ? n % seq.length : 0, f = seq[p] || null, v = !f ? 0 : ((f === tg ? seq.slice(0, p).filter(x => x === tg).length : 0) + Math.floor(n / seq.length) * seq.filter(x => x === f).length) % f[2].length; return '※ 조아닥 문체: 제작자 프롬의 묘사 지침·성격·말투대로 씀 · 쓰기 전에 앞 답들과 견줘 스스로 점검(출력 안 함): 프롬에 없는데 되풀이된 표현·어미·문장 모양·몸짓·태도·전개·지문과 대사 순서는 버리고 장면에 맞게 새로 씀 · 프롬에 있는 말버릇도 매번 똑같이 안 씀' + (rx ? ' · 위 처방은 낱말·시작 방식 말고 방향만 따름' : '') + ' · 사건·관계로 생긴 감정·사실은 지키되 말투·어미는 프롬대로 · 시제·존대는 그대로' + (!/성좌/.test(rx || '') && starStuck((S?.rs || []).filter(r => !r.ooc).slice(-3)) ? ' · 같은 성좌가 매 답 2줄씩 쓰지 않음(1줄이거나 쉬어 감 · 자리도 바꿈)' : '') + (f ? ' · 이번 답 초점 하나 = ' + (f === tg && hk === '감각' ? '냄새 말고 다른 감각으로' : f[2][v]) : ''); };
 const HOLD_KINDS = ['표독', '급호감', '강압', '기타', '호칭'];
 const TOPIC = [['눈', /눈동자|눈매|눈빛|눈을|눈이|눈에|눈은|[가-힣] 눈|(?:^|[^가-힣])[청벽금흑적녹자은회갈홍]안|eyes?/i], ['머리', /머리|(?:^|[^가-힣])[흑금은백적갈청녹]발|블론드|헤어|hair/i], ['키', /키가|키는|키 \d|큰 키|작은 키|장신|단신|체격|덩치|\d\s*cm/i], ['피부', /피부|살결/], ['이름', /풀네임|본명|이름은|성은/]];
 const topicOf = t => TOPIC.filter(([, re]) => re.test(String(t))).map(([k]) => k);
