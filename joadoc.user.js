@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.430
+// @version      0.3.431
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.430', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.431', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -2178,8 +2178,8 @@ Draw only the last moment. For each person set motion=run|jump|fall|kneel|squat|
 For each person in an ordinary scene, include numeric head and hip coordinates in fig.people, even if acts is empty. Return real JSON booleans for adult and minor. If adult and minor are both true, omit the drawing and all explanations.
 JSON only, in this order: {"adult":false,"minor":false,"plain":"","now":"","one":"","see":[],"acts":[],"pos":[],"fig":{"people":[],"things":[]},"mean":[],"odd":"","say":[]}`;
 const EZ_LEWD = /성기(?![사능])|음경|귀두|정액|애액|유두|음부|클리토리스|오르가[즘슴]|애무/, EZ_KID = /미성년|초등|중학|고등학|(?<![가-힣])[중고][1-3](?!\d)|[여남][중고]생|고교생|[초중고]딩|(?<![가-힣])초[1-6](?!\d)|열\s*(?:[한두세네]|다섯|여섯|일곱|여덟)\s*살|(?<!\d)1[0-8]\s*[살세](?![가-힣]*기)/, EZ_GRADE = /(?<!대학교?\s*)[1-3]\s*학년/;
-const EZ_NUM = '((?<!\\d)\\d{1,2}|열[ \\t]*(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉))[ \\t]*[살세]', EZ_GAP = new RegExp(EZ_NUM + '(?:이나|은|쯤|정도|의)?[ \\t]*(?:(?:나이[ \\t]*)?차이(?!나타)|나이[ \\t]*차(?=[가는])|(?:더[ \\t]*)?많(?:았[다던지고]|다(?![운고]))|터울|연상(?![되시케하]|[을를]|[ \\t]*취향)|연하(?![게고지여]|[을를]|[ \\t]*취향))|나이[ \\t]*차이?[는은가]?[ \\t]*' + EZ_NUM + '(?![ \\t]*[가-힣]{2,}[은는이가을를])|(?<=[가-힣](?<!무엇|누구|생각|보기|지금|예전|평소|그때|올해|작년)보다[ \\t]*)' + EZ_NUM + '(?:이나|은|쯤|정도)?[ \\t]*(?:더[ \\t]*)?(?:많(?:았|다|은[ \\t]*(?:연인|남편|남자))|어(?:렸|리다|린(?![ \\t]*(?:아이|애|소[녀년]|학생|나이|시절)))|위[였이]|아래[였이])', 'g');
-const ezCut = (x, ok) => x.replace(EZ_GAP, (m, a, b, c) => { const v = a || b || c, n = +v || 11 + ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'].indexOf(v.replace(/열\s*/, '')); return ok(n, m) ? '' : m; }).replace(/(?<!\d)\d{1,2}세트(?![윈레])|중2층/g, '').replace(/(?:강아지|고양이|반려[견묘])[는은가이도][ \t]*(?:올해[ \t]*)?\d+[ \t]*살(?=이[었다고에]|[.,]|$)/gm, y => /수인|인간/.test(x) ? y : '');
+const EZ_NUM = '((?<!\\d)\\d{1,2}|열[ \\t]*(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉))[ \\t]*[살세]', EZ_GAP = new RegExp(EZ_NUM + '(?:이나|은|쯤|정도|의)?[ \\t]*(?:(?:나이[ \\t]*)?차이(?!나타)|나이[ \\t]*차(?=[가는])|(?:더[ \\t]*)?많(?:았[다던지고]|다(?![운고]))|터울|연상(?![되시케하]|[을를]|[ \\t]*취향)|연하(?![게고지여]|[을를]|[ \\t]*취향))|나이[ \\t]*차이?[는은가]?[ \\t]*' + EZ_NUM + '(?![ \\t]*[가-힣]{2,}[은는이가을를])|(?<=[가-힣](?<!무엇|누구|생각|보기|지금|예전|평소|그때|올해|작년)보다[ \\t]*)' + EZ_NUM + '(?:이나|은|쯤|정도)?[ \\t]*(?:더[ \\t]*)?(?:많(?:았|다|은[ \\t]*(?:연인|남편|남자))|어(?:렸|려|리다|린(?![ \\t]*(?:아이|애|소[녀년]|학생|나이|시절)))|위[였이]|아래[였이])', 'g');
+const ezCut = (x, ok) => x.replace(EZ_GAP, (m, a, b, c) => { const v = a || b || c, n = +v || 11 + ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'].indexOf(v.replace(/열\s*/, '')); return ok(n, m) ? '' : m; }).replace(/(?<!\d)\d{1,2}세트(?![윈레])|중2층/g, '');
 function ezKid(sel, near, all, note) {
   let ok = () => true;
   const ps = note.split(/(?=【)/).map(b => [(b.match(/^【([^】]+)】/) || [])[1]?.trim(), b]).filter(p => p[0]), has = (t, p) => t.includes(p[0]) || /^[가-힣]{3}$/.test(p[0]) && t.includes(p[0].slice(1)), inn = t => ps.filter(p => has(t, p));
@@ -2191,7 +2191,8 @@ function ezKid(sel, near, all, note) {
   const ages = [...src.matchAll(/(?<!\d)(19|[2-9]\d)\s*[살세]|나이\s*[:：]\s*(19|[2-9]\d)(?!\d)/g)].map(m => +(m[1] || m[2])).concat([...src.matchAll(/(스물|스무|서른|마흔|쉰)\s*(한|두|세|네|다섯|여섯|일곱|여덟|아홉)?\s*살/g)].map(m => (Math.max(0, TEN.indexOf(m[1])) + 2) * 10 + 1 + ['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'].indexOf(m[2])));
   const pair = n => ages.some(a => ages.includes(a - n));
   ok = (n, m) => pair(n) || /차|터울/.test(m) || !ages.some(a => a - n < 19 && !ages.includes(a + n) && (a - n > 9 || !/연상|많/.test(m)));
-  const cut = x => ezCut(x, ok).replace(/(?<!\d)(\d{1,2})\s*살(?:이나|이|은|의|이라는|\s*(?:정도|가까이))?\s*(?:더\s*)?(?:나이\s*)?(?:차(?:[이가를로]|[.,]|$)|많[은다아이잖]|어(?:린|려|리)(?!\s*(?:아이|애(?!인)|소[녀년]|학생|나이|시절))|연[상하]|위[의였]|아래)|차이?[가는]?\s*(?:무려|자그마치|딱)?\s*(?<!\d)(\d{1,2})\s*살/g, (m, a, b) => pair(+(a || b)) ? '' : m);
+  const beast = /수인|인간|종족/.test(sel + near + all + note), kin2 = new RegExp('^\\s*(?:그녀|그[는가를의]|애인|연인|아내|남편|여자|남자' + P.map(p => '|' + p[0].replace(/[^가-힣A-Za-z0-9 ]/g, '.') + (/^[가-힣]{3}$/.test(p[0]) ? '|' + p[0].slice(1) : '')).join('') + ')');
+  const cut = x => ezCut(x, ok).replace(/(?:강아지|고양이|반려[견묘])[는은가이도][ \t]*(?:올해[ \t]*)?\d+[ \t]*살(?=이[었다고에]|[.,]|$)/gm, y => beast ? y : '').replace(/(?<!\d)(\d{1,2})\s*살(?:이나|이|은|의|이라는|\s*(?:정도|가까이))?\s*(?:더\s*)?(?:나이\s*)?(?:차(?:[이가를로]|[.,]|$)|많[은다아이잖]|어린|연[상하]|위[의였]|아래)|차이?[가는]?\s*(?:무려|자그마치|딱)?\s*(?<!\d)(\d{1,2})\s*살/g, (m, a, b, i, y) => pair(+(a || b)) && (!/어린$/.test(m) || kin2.test(y.slice(i + m.length))) ? '' : m);
   [sel, near, all, note] = [sel, near, all, note].map(cut); ps.forEach(p => { p[1] = cut(p[1]); });
   let L = inn(sel), t; if (L.length > 1 && !L.every(old)) t = L.some(p => !old(p) && kin(p)) ? all + note : sel + '\n' + (all + '\n' + L.map(p => p[1]).join('\n')).split(/[\n.!?]+/).filter(x => !/아들|딸|조카|동생|자녀/.test(x) || L.some(p => has(x, p)) || /그녀|그는|그가|[나너]는|내가|네가/.test(x)).join('\n').replace(/[초중고]등?학생\s*(?:아들|딸|조카|동생)[을를과와]/g, '');
   else if (L.length > 1) t = sel + '\n' + (all + '\n' + L.map(p => p[1]).join('\n')).split(/[\n.!?]+/).filter(x => (L.some(p => has(x, p)) || L.some(p => p[1].includes(x))) && !(/아들|딸|조카|아이|애들|자녀/.test(x) && !/1[0-8]\s*[살세]|미성년/.test(x))).join('\n');
