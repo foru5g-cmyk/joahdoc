@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.432
+// @version      0.3.433
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.432', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.433', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -645,8 +645,10 @@ async function askAI0(system, input, signal, o = {}) {
   const fetch = (u, o = {}) => window.fetch(u, { ...o, signal });
   const pv = o.pv || provNow(), key = keyNow0(pv), m = o.m || aiModelNow(), who = PROVS[pv][0];
   if (pv === 'sub') return await new Promise((res, rej) => {
+    if (o.what === '진단' && Date.now() < askAI0.dx) return rej(new Error('앞에 부른 진단이 아직 돌고 있어요 · 조금 뒤에 눌러 주세요'));
     const id = Math.random().toString(36).slice(2), done = e => { let d = {}; try { d = JSON.parse(e.detail || '{}'); } catch (_) {} if (d.id !== id) return; clearTimeout(tt); document.removeEventListener('joamemory:gptans', done); d.text ? res(String(d.text).replace(/^[^{]*/, '').replace(/[^}]*$/, '') || d.text) : rej(new Error(d.err || 'ChatGPT 답이 비었어요')); };
     const tt = setTimeout(() => { document.removeEventListener('joamemory:gptans', done); rej(new Error('조아메모리가 답이 없어요 · 조아메모리 6.0.193부터 돼요')); }, 300000);
+    if (o.what === '진단') { askAI0.dx = Date.now() + 9e5; const end = e => { try { if (JSON.parse(e.detail).id !== id) return; } catch (_) { return; } askAI0.dx = 0; document.removeEventListener('joamemory:gptans', end); }; document.addEventListener('joamemory:gptans', end); }
     document.addEventListener('joamemory:gptans', done); document.dispatchEvent(new CustomEvent('joadoc:gptask', { detail: JSON.stringify({ id, system, input }) })); });
   if (pv === 'firebase' && !String(LS.get('fproj', '')).trim()) throw new Error('Firebase 프로젝트 ID를 넣어 주세요');
   if (!key) throw new Error('설정에서 ' + who + ' 키를 넣어 주세요');
