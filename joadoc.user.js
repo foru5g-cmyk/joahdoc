@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         조아닥
 // @namespace    joadoc
-// @version      0.3.436
+// @version      0.3.437
 // @description  크랙 롤플이 굳는 걸 찾아서 이 방에 맞는 처방전을 숨겨 넣어 주는 조아메모리 짝꿍
 // @license      All Rights Reserved
 // @match        https://crack.wrtn.ai/*
@@ -19,7 +19,7 @@ try { const sj = JSON.parse(localStorage.getItem('joadoc:sibJudge') || '{}'); le
 
 const API = 'https://crack-api.wrtn.ai/crack-gen/v3/chats/';
 const AI_MODEL = 'gemini-3.5-flash-lite';
-const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.436', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
+const VER = (typeof GM_info !== 'undefined' && GM_info?.script?.version) || '0.3.437', RAW = 'https://raw.githubusercontent.com/foru5g-cmyk/joahdoc/refs/heads/main/joadoc.user.js';
 const BOARD = 'https://script.google.com/macros/s/AKfycbzKzS59Y0zwI2Rq7sZ1EQFXdxxRvl45eT5htk7r_2YDua9b7GZpDoVVaig1dzmC0Z4/exec';
 const SHEET = '16e0GUc61rTFVoM-ftyrlbNOsMuVDM0pIG7_fEKpt-sI';
 const SAVED = {};
@@ -746,7 +746,7 @@ const starSec = (first, recent, rs) => { const e = first?.star || starEarly(rs.f
   for (const [n, p, a] of out) { const ok = p && used[p.n].length === 1, ls = ok ? p.t.split(/[·\n]/).map(l => l.trim().replace(/^[-•▸*\s]+/, '')).slice(1).filter(l => l && !/성좌|^【/.test(l) && !n.includes(l) && !/은발|머리|눈동자|눈빛|제복|옷|장갑|날개|피부|체형|키\s*\d|얼굴|흉터|문신/.test(l)).sort((x, y) => /성격|말투|어조|태도|성향|원함|며|며\s/.test(y) - /성격|말투|어조|태도|성향|원함|며|며\s/.test(x)).slice(0, 2).map(l => l.slice(0, 60)) : [], blk = '\n▸「' + n + '」' + (ok ? ' = ' + p.n : '') + (ls.length ? '\n(노트) ' + ls.join(' / ') : '') + '\n' + a.join('\n'); if (blk.length <= room()) t += blk; }
   return t; };
 const fixedList = () => fixedNote().split(/\n(?=\s*▸)/).map(t => t.trim()).filter(Boolean).map(t => ({ h: t.split('\n')[0].replace(/^▸\s*/, '').trim(), t })).slice(0, 12);
-const fixedNote = () => { const m = [...String(S?.note || '').matchAll(/(?:^|\n)[ \t]*■[ \t]*고정 설정[ \t]*(?=\n)([\s\S]*?)(?=\n\s*■|$)/g)]; return m.length ? m[m.length - 1][1].replace(/^\s*※.*$/gm, '').trim().slice(0, 1200) : ''; };
+const fixedNote = () => { const m = [...String(S?.note || '').matchAll(/(?:^|\n)[ \t]*■[ \t]*고정 설정[ \t\r]*(?=\n)([\s\S]*?)(?=\n\s*■|$)/g)]; return m.length ? m[m.length - 1][1].replace(/^(?:\s*※[^\n]*(?:\n|$))+|\s*※ END OF NOTE[^\n]*\s*$/g, '').trim().slice(0, 1200) : ''; };
 const dxSys = t => { const has = { fix: /\[조아 고정 설정/.test(t), sib: /\[같은 캐릭터 다른 방|\[랙시들 방 인물별 평균 모습|\[인물별 평균 모습 · 같은 캐릭터 방|\[방 비교 판정/.test(t), hab: /\[랙시들 방 인물별 평균 모습|\[조아 노트|\[버릇 확인 기록/.test(t), mark: /\[사용자가 거슬려 한 문장\]/.test(t) };
   has.wr = rxOn || has.mark; has.rx = has.wr && /\[지금 처방전\]/.test(t); has.hf = has.hab; has.nx = /\[조아 노트/.test(t); has.nxs = has.nx && has.sib;
    const late = []; const s = DX_SYS.replace(/⟦(\w+)⟧([\s\S]*?)⟦\/\1⟧/g, (m, k, x) => { if (!has[k]) return ''; if (['fix', 'sib', 'wr', 'hf', 'nx', 'nxs'].includes(k)) return x; late.push(x); return ''; }); return late.length ? s + '\n' + late.join('') : s; };
